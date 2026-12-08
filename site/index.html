@@ -3,19 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Furnace Hosting - Free & Open-Source Minecraft Server Manager</title>
-  <meta name="description" content="Host and manage your own lag-free Minecraft server in one click without port forwarding. Free, open-source desktop tool with built-in Playit.gg tunneling and Modrinth support.">
-  <meta name="keywords" content="minecraft hosting, free minecraft server, local minecraft server, playit.gg minecraft, open source minecraft server manager, furnace hosting">
+  <title>Furnace Hosting - One-Click Local Minecraft Server Manager</title>
+  <meta name="description" content="Free, open-source desktop app to host a Minecraft server on your PC without port forwarding. Built-in Playit.gg tunnel, Modrinth installer, and live console.">
   <meta name="robots" content="index, follow">
-  <meta property="og:title" content="Furnace Hosting - One-Click Local Minecraft Server Manager">
-  <meta property="og:description" content="No monthly fees, no queues, and no router port forwarding. Free and open-source Minecraft server manager for Windows.">
-  <meta property="og:type" content="website">
-  <meta property="og:image" content="logo.png">
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -24,7 +19,7 @@
     "operatingSystem": "Windows 10, Windows 11",
     "applicationCategory": "GameApplication",
     "softwareVersion": "1.3.0",
-    "description": "Free and open-source local Minecraft server manager with built-in Playit.gg tunneling, one-click plugin/mod installer, and live console.",
+    "description": "Free and open-source local Minecraft server manager with built-in Playit.gg tunneling and one-click plugin/mod installation.",
     "license": "https://opensource.org/licenses/MIT",
     "downloadUrl": "https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe",
     "offers": {
@@ -36,17 +31,13 @@
   </script>
   <style>
     :root {
-      --bg-base: #0a0d14;
-      --bg-surface: #121723;
-      --bg-surface-hover: #171d2c;
-      --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-accent: rgba(255, 107, 0, 0.35);
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
+      --bg: #0a0d14;
+      --surface: #121723;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
       --accent: #ff6b00;
       --accent-hover: #ff8533;
-      --accent-soft: rgba(255, 107, 0, 0.12);
-      --accent-glow: rgba(255, 107, 0, 0.35);
     }
 
     * {
@@ -57,483 +48,192 @@
     }
 
     body {
-      background-color: var(--bg-base);
-      color: var(--text-primary);
-      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      position: relative;
-    }
-
-    .bg-glow {
-      position: absolute;
-      top: -160px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 640px;
-      height: 420px;
-      background: radial-gradient(circle, rgba(255, 107, 0, 0.16) 0%, rgba(10, 13, 20, 0) 70%);
-      filter: blur(80px);
-      pointer-events: none;
-      z-index: 0;
     }
 
     nav {
-      position: relative;
-      z-index: 10;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 22px 8%;
-      background: rgba(10, 13, 20, 0.85);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-subtle);
-      gap: 16px;
-      flex-wrap: wrap;
+      padding: 20px 8%;
+      border-bottom: 1px solid var(--border);
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       text-decoration: none;
-      color: var(--text-primary);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 800;
     }
 
     .brand img {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .brand-title {
-      font-size: 21px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      color: var(--text-primary);
-    }
-
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .nav-btn {
-      padding: 9px 18px;
-      font-size: 14px;
-      font-weight: 600;
-      border-radius: 99px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      text-decoration: none;
-      transition: all 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-
-    .nav-btn:hover {
-      background: var(--bg-surface-hover);
-      border-color: rgba(255, 255, 255, 0.18);
-    }
-
-    .nav-btn-primary {
-      background: var(--accent-soft);
-      border-color: var(--border-accent);
-      color: #fdba74;
-    }
-
-    .nav-btn-primary:hover {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
     }
 
     .lang-switcher {
       display: inline-flex;
-      align-items: center;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 99px;
       padding: 3px;
-      gap: 2px;
     }
 
     .lang-btn {
       border: none;
       background: transparent;
-      color: var(--text-secondary);
+      color: var(--muted);
       font-size: 12.5px;
       font-weight: 700;
-      padding: 6px 12px;
+      padding: 5px 12px;
       border-radius: 99px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: 0.2s;
     }
 
     .lang-btn.active {
       background: var(--accent);
-      color: #ffffff;
+      color: #fff;
     }
 
-    .lang-btn:not(.active):hover {
-      color: var(--text-primary);
-    }
-
-    .hero {
-      position: relative;
-      z-index: 10;
+    main {
+      max-width: 960px;
+      width: 100%;
+      margin: auto;
+      padding: 56px 24px;
       text-align: center;
-      padding: 72px 20px 48px;
-      max-width: 880px;
-      margin: 0 auto;
     }
 
-    .badge-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 24px;
-    }
-
-    .hero-badge,
-    .opensource-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 16px;
-      border-radius: 99px;
-      font-size: 13px;
-      font-weight: 600;
-      text-decoration: none;
-      transition: all 0.2s ease;
-    }
-
-    .hero-badge {
-      background: var(--accent-soft);
-      border: 1px solid var(--border-accent);
-      color: #fdba74;
-    }
-
-    .opensource-badge {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-    }
-
-    .opensource-badge:hover {
-      border-color: var(--border-accent);
-    }
-
-    .hero-title {
-      font-size: clamp(36px, 5.5vw, 58px);
-      font-weight: 800;
-      line-height: 1.15;
-      letter-spacing: -1.4px;
-      margin-bottom: 22px;
-      color: var(--text-primary);
-    }
-
-    .hero-title span {
-      color: var(--accent);
-    }
-
-    .hero-desc {
-      font-size: clamp(16px, 2vw, 18.5px);
-      color: var(--text-secondary);
-      line-height: 1.65;
-      max-width: 680px;
-      margin: 0 auto 36px;
-    }
-
-    .download-cta {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .download-group {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .btn-download {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 17px;
-      font-weight: 700;
-      padding: 16px 32px;
-      border-radius: 14px;
-      text-decoration: none;
-      box-shadow: 0 8px 24px var(--accent-glow);
-      transition: all 0.2s ease;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-    }
-
-    .btn-download i.fa-windows {
-      font-size: 21px;
-    }
-
-    .btn-download:hover {
-      background: var(--accent-hover);
-      transform: translateY(-2px);
-    }
-
-    .btn-github {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      font-size: 16px;
-      font-weight: 700;
-      padding: 16px 26px;
-      border-radius: 14px;
-      text-decoration: none;
-      border: 1px solid var(--border-subtle);
-      transition: all 0.2s ease;
-    }
-
-    .btn-github i.fa-github {
-      font-size: 20px;
-    }
-
-    .btn-github:hover {
-      background: var(--bg-surface-hover);
-      border-color: rgba(255, 255, 255, 0.2);
-      transform: translateY(-2px);
-    }
-
-    .btn-download-linux {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      background: var(--bg-surface);
-      color: var(--text-secondary);
-      font-size: 16px;
-      font-weight: 600;
-      padding: 16px 24px;
-      border-radius: 14px;
-      border: 1px solid var(--border-subtle);
-      cursor: default;
-    }
-
-    .btn-download-linux .badge-soon {
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-secondary);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 99px;
-      text-transform: uppercase;
-    }
-
-    .download-meta {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 13.5px;
-      color: var(--text-secondary);
-    }
-
-    .download-meta span {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .download-meta i {
-      color: var(--accent);
-    }
-
-    .about-section {
-      position: relative;
-      z-index: 10;
-      max-width: 1060px;
-      margin: 16px auto 24px;
-      padding: 0 24px;
-    }
-
-    .about-box {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 20px;
-      padding: 34px;
-    }
-
-    .about-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-bottom: 18px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .about-header h2 {
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--text-primary);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .about-header h2 i {
-      color: var(--accent);
-    }
-
-    .mit-pill {
+    .badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 6px 14px;
       border-radius: 99px;
-      background: var(--accent-soft);
-      border: 1px solid var(--border-accent);
+      background: rgba(255, 107, 0, 0.12);
+      border: 1px solid rgba(255, 107, 0, 0.3);
       color: #fdba74;
       font-size: 13px;
       font-weight: 600;
       text-decoration: none;
-    }
-
-    .mit-pill:hover {
-      background: var(--accent);
-      color: #ffffff;
-    }
-
-    .about-lead {
-      font-size: 15.5px;
-      color: var(--text-secondary);
-      line-height: 1.65;
       margin-bottom: 22px;
     }
 
-    .about-steps {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
+    h1 {
+      font-size: clamp(34px, 5vw, 52px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1px;
+      margin-bottom: 18px;
     }
 
-    .step-item {
-      background: var(--bg-base);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      padding: 20px;
+    h1 span {
+      color: var(--accent);
     }
 
-    .step-number {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      font-weight: 600;
-      color: #fdba74;
-      background: var(--accent-soft);
-      padding: 4px 10px;
-      border-radius: 6px;
-      display: inline-block;
-      margin-bottom: 10px;
+    .subtitle {
+      font-size: 17.5px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 620px;
+      margin: 0 auto 32px;
     }
 
-    .step-item h4 {
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px 28px;
+      border-radius: 12px;
       font-size: 16px;
       font-weight: 700;
-      color: var(--text-primary);
-      margin-bottom: 8px;
+      text-decoration: none;
+      transition: 0.2s;
     }
 
-    .step-item p {
-      font-size: 13.8px;
-      color: var(--text-secondary);
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+      transform: translateY(-2px);
+    }
+
+    .meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 52px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      text-align: left;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+    }
+
+    .card i {
+      color: var(--accent);
+      font-size: 20px;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .card p {
+      font-size: 14px;
+      color: var(--muted);
       line-height: 1.55;
     }
 
-    .features-section {
-      position: relative;
-      z-index: 10;
-      max-width: 1060px;
-      margin: 16px auto 80px;
-      padding: 0 24px;
-    }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
-    }
-
-    .feature-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      padding: 26px;
-      border-radius: 18px;
-      transition: border-color 0.2s ease, transform 0.2s ease;
-    }
-
-    .feature-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--border-accent);
-    }
-
-    .feature-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      margin-bottom: 18px;
-      border: 1px solid var(--border-accent);
-    }
-
-    .feature-title {
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 8px;
-      color: var(--text-primary);
-    }
-
-    .feature-desc {
-      font-size: 14.5px;
-      color: var(--text-secondary);
-      line-height: 1.6;
-    }
-
     footer {
-      margin-top: auto;
-      border-top: 1px solid var(--border-subtle);
-      padding: 28px 20px;
+      border-top: 1px solid var(--border);
+      padding: 22px;
       text-align: center;
-      font-size: 13.5px;
-      color: var(--text-secondary);
-      position: relative;
-      z-index: 10;
-      line-height: 1.7;
+      font-size: 13px;
+      color: var(--muted);
     }
 
     footer a {
@@ -541,247 +241,128 @@
       text-decoration: none;
       font-weight: 600;
     }
-
-    footer a:hover {
-      text-decoration: underline;
-    }
   </style>
 </head>
 <body>
 
-  <div class="bg-glow"></div>
-
   <nav>
     <a href="#" class="brand">
-      <img src="logo.png" alt="Furnace Hosting Logo">
-      <span class="brand-title">Furnace Hosting</span>
+      <img src="logo.png" alt="Furnace Hosting">
+      <span>Furnace Hosting</span>
     </a>
-    <div class="nav-actions">
-      <div class="lang-switcher" aria-label="Language Switcher">
-        <button type="button" class="lang-btn active" id="btn-en" onclick="setLanguage('en')">EN</button>
-        <button type="button" class="lang-btn" id="btn-tr" onclick="setLanguage('tr')">TR</button>
-      </div>
-      <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="nav-btn">
-        <i class="fa-brands fa-github"></i> <span data-i18n="navGithub">GitHub (Open Source)</span>
-      </a>
-      <a href="https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe" class="nav-btn nav-btn-primary">
-        <i class="fa-brands fa-windows"></i> <span data-i18n="navDownload">Download</span>
-      </a>
+    <div class="lang-switcher">
+      <button type="button" class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+      <button type="button" class="lang-btn" id="btn-tr" onclick="setLang('tr')">TR</button>
     </div>
   </nav>
 
   <main>
-    <section class="hero">
-      <div class="badge-row">
-        <div class="hero-badge">
-          <i class="fa-solid fa-sparkles"></i> <span data-i18n="heroBadge">Version v1.3.0 Out Now</span>
-        </div>
-        <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="opensource-badge">
-          <i class="fa-solid fa-code-branch"></i> <span data-i18n="openSourceBadge">100% Open Source (MIT License)</span>
-        </a>
+    <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="badge">
+      <i class="fa-brands fa-github"></i>
+      <span data-i18n="badge">100% Open Source (MIT) • v1.3.0</span>
+    </a>
+
+    <h1 data-i18n-html="title">Run Your Minecraft Server in <span>One Click</span></h1>
+    <p class="subtitle" data-i18n="subtitle">
+      A free, open-source desktop app that turns your PC into a lag-free Minecraft server—no monthly fees, no queues, and no router port forwarding.
+    </p>
+
+    <div class="actions">
+      <a href="https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe" class="btn-primary">
+        <i class="fa-brands fa-windows"></i>
+        <span data-i18n="download">Download for Windows</span>
+      </a>
+      <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+        <i class="fa-brands fa-github"></i>
+        <span data-i18n="github">GitHub Source</span>
+      </a>
+    </div>
+
+    <p class="meta" data-i18n="meta">Windows 10/11 (64-bit) • Free & Open Source • Linux version coming soon</p>
+
+    <div class="grid">
+      <div class="card">
+        <i class="fa-solid fa-server"></i>
+        <h3 data-i18n="c1Title">1. Auto Server Setup</h3>
+        <p data-i18n="c1Desc">Installs Paper, Purpur, Spigot, Fabric, or Vanilla and configures Java, EULA, and RAM automatically.</p>
       </div>
-
-      <h1 class="hero-title" data-i18n-html="heroTitle">
-        Manage & Host Your Minecraft Server in <span>One Click</span>
-      </h1>
-      <p class="hero-desc" data-i18n="heroDesc">
-        No monthly fees, no queues, and no router port forwarding. Furnace Hosting is a completely free, open-source desktop tool that runs a lag-free Minecraft server directly on your own PC and opens it to your friends in minutes.
-      </p>
-
-      <div class="download-cta">
-        <div class="download-group">
-          <a href="https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe" class="btn-download">
-            <i class="fa-brands fa-windows"></i>
-            <span data-i18n="btnWin">Download for Windows</span>
-          </a>
-          <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="btn-github">
-            <i class="fa-brands fa-github"></i>
-            <span data-i18n="btnSource">View Source Code</span>
-          </a>
-          <div class="btn-download-linux" id="linux-btn" title="Linux build is currently in development!">
-            <i class="fa-brands fa-linux"></i>
-            <span data-i18n="btnLinux">Download for Linux</span>
-            <span class="badge-soon" data-i18n="badgeSoon">Soon</span>
-          </div>
-        </div>
-        <div class="download-meta">
-          <span><i class="fa-solid fa-check"></i> <span data-i18n="metaWin">Windows 10 / 11 Ready</span></span>
-          <span>•</span>
-          <span><i class="fa-brands fa-github"></i> <span data-i18n="metaOs">Open Source & Transparent</span></span>
-          <span>•</span>
-          <span><i class="fa-solid fa-shield-halved"></i> <span data-i18n="metaFree">100% Free Forever</span></span>
-        </div>
+      <div class="card">
+        <i class="fa-solid fa-globe"></i>
+        <h3 data-i18n="c2Title">2. Zero Port Forwarding</h3>
+        <p data-i18n="c2Desc">Built-in Playit.gg tunnel gives you a shareable static IP without touching your router.</p>
       </div>
-    </section>
-
-    <section class="about-section">
-      <div class="about-box">
-        <div class="about-header">
-          <h2><i class="fa-solid fa-fire"></i> <span data-i18n="aboutTitle">What Does Furnace Hosting Exactly Do?</span></h2>
-          <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="mit-pill">
-            <i class="fa-brands fa-github"></i> <span data-i18n="aboutPill">Inspect Open Source Code on GitHub</span>
-          </a>
-        </div>
-        <p class="about-lead" data-i18n="aboutLead">
-          It eliminates long waiting queues, strict 2 GB RAM limits, and low performance found on free hosting websites. Furnace Hosting uses your own PC hardware to run your server locally and connects it to the internet effortlessly:
-        </p>
-        <div class="about-steps">
-          <div class="step-item">
-            <span class="step-number" data-i18n="step1Num">01 • Auto Setup</span>
-            <h4 data-i18n="step1Title">Installs Server Cores</h4>
-            <p data-i18n="step1Desc">Downloads Paper, Purpur, Spigot, Fabric, or Vanilla in one click, and automatically configures Java, EULA, and RAM flags.</p>
-          </div>
-          <div class="step-item">
-            <span class="step-number" data-i18n="step2Num">02 • Zero Port Forwarding</span>
-            <h4 data-i18n="step2Title">Playit.gg Tunneling</h4>
-            <p data-i18n="step2Desc">Creates a built-in secure tunnel without touching your router settings and gives you a static IP address to share with friends.</p>
-          </div>
-          <div class="step-item">
-            <span class="step-number" data-i18n="step3Num">03 • Full Control</span>
-            <h4 data-i18n="step3Title">Live Console & Backups</h4>
-            <p data-i18n="step3Desc">Monitor live server logs, create one-click world backups, manage player permissions, and install plugins or mods directly.</p>
-          </div>
-          <div class="step-item">
-            <span class="step-number" data-i18n="step4Num">04 • 100% Open Source</span>
-            <h4 data-i18n="step4Title">Transparent Architecture</h4>
-            <p data-i18n="step4Desc">Collects zero personal data on external servers; the entire source code and automated installer builds are publicly verifiable on GitHub.</p>
-          </div>
-        </div>
+      <div class="card">
+        <i class="fa-solid fa-puzzle-piece"></i>
+        <h3 data-i18n="c3Title">3. Plugins & Voice Chat</h3>
+        <p data-i18n="c3Desc">Install mods/plugins from Modrinth & CurseForge and set up Simple Voice Chat in one click.</p>
       </div>
-    </section>
-
-    <section class="features-section">
-      <div class="features-grid">
-        <div class="feature-card">
-          <div class="feature-icon">
-            <i class="fa-solid fa-globe"></i>
-          </div>
-          <h3 class="feature-title" data-i18n="feat1Title">Share Without Port Forwarding</h3>
-          <p class="feature-desc" data-i18n="feat1Desc">
-            Skip complex router configurations. Built-in Playit.gg integration lets your friends join immediately via a dedicated static IP.
-          </p>
-        </div>
-
-        <div class="feature-card">
-          <div class="feature-icon">
-            <i class="fa-solid fa-puzzle-piece"></i>
-          </div>
-          <h3 class="feature-title" data-i18n="feat2Title">Plugin & Mod Marketplace</h3>
-          <p class="feature-desc" data-i18n="feat2Desc">
-            Browse, download, and install Spigot, Paper, Purpur, and Fabric plugins or mods directly from Modrinth and CurseForge in one click.
-          </p>
-        </div>
-
-        <div class="feature-card">
-          <div class="feature-icon">
-            <i class="fa-solid fa-microphone-lines"></i>
-          </div>
-          <h3 class="feature-title" data-i18n="feat3Title">Simple Voice Chat Ready</h3>
-          <p class="feature-desc" data-i18n="feat3Desc">
-            Automatically configures the required UDP tunnel and plugin port for in-game proximity voice chat with a single click.
-          </p>
-        </div>
+      <div class="card">
+        <i class="fa-solid fa-shield-halved"></i>
+        <h3 data-i18n="c4Title">4. Transparent & Local</h3>
+        <p data-i18n="c4Desc">Runs 100% on your hardware with live console, backups, and publicly auditable code on GitHub.</p>
       </div>
-    </section>
+    </div>
   </main>
 
   <footer>
-    <p data-i18n-html="footerMain">© 2026 <strong>Furnace Hosting</strong> — Open-Source Local Minecraft Server Manager. <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i> Visit GitHub Repository</a></p>
-    <p data-i18n="footerSub">Minecraft is a registered trademark of Mojang Synergies AB.</p>
+    <span data-i18n-html="footer">© 2026 Furnace Hosting • Open-Source under MIT License • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">GitHub</a></span>
   </footer>
 
   <script>
-    const translations = {
+    const i18n = {
       en: {
-        pageTitle: "Furnace Hosting - Free & Open-Source Minecraft Server Manager",
-        navGithub: "GitHub (Open Source)",
-        navDownload: "Download",
-        heroBadge: "Version v1.3.0 Out Now",
-        openSourceBadge: "100% Open Source (MIT License)",
-        heroTitle: 'Manage & Host Your Minecraft Server in <span>One Click</span>',
-        heroDesc: "No monthly fees, no queues, and no router port forwarding. Furnace Hosting is a completely free, open-source desktop tool that runs a lag-free Minecraft server directly on your own PC and opens it to your friends in minutes.",
-        btnWin: "Download for Windows",
-        btnSource: "View Source Code",
-        btnLinux: "Download for Linux",
-        badgeSoon: "Soon",
-        linuxTitle: "Linux build is currently in development!",
-        metaWin: "Windows 10 / 11 Ready",
-        metaOs: "Open Source & Transparent",
-        metaFree: "100% Free Forever",
-        aboutTitle: "What Does Furnace Hosting Exactly Do?",
-        aboutPill: "Inspect Open Source Code on GitHub",
-        aboutLead: "It eliminates long waiting queues, strict 2 GB RAM limits, and low performance found on free hosting websites. Furnace Hosting uses your own PC hardware to run your server locally and connects it to the internet effortlessly:",
-        step1Num: "01 • Auto Setup",
-        step1Title: "Installs Server Cores",
-        step1Desc: "Downloads Paper, Purpur, Spigot, Fabric, or Vanilla in one click, and automatically configures Java, EULA, and RAM flags.",
-        step2Num: "02 • Zero Port Forwarding",
-        step2Title: "Playit.gg Tunneling",
-        step2Desc: "Creates a built-in secure tunnel without touching your router settings and gives you a static IP address to share with friends.",
-        step3Num: "03 • Full Control",
-        step3Title: "Live Console & Backups",
-        step3Desc: "Monitor live server logs, create one-click world backups, manage player permissions, and install plugins or mods directly.",
-        step4Num: "04 • 100% Open Source",
-        step4Title: "Transparent Architecture",
-        step4Desc: "Collects zero personal data on external servers; the entire source code and automated installer builds are publicly verifiable on GitHub.",
-        feat1Title: "Share Without Port Forwarding",
-        feat1Desc: "Skip complex router configurations. Built-in Playit.gg integration lets your friends join immediately via a dedicated static IP.",
-        feat2Title: "Plugin & Mod Marketplace",
-        feat2Desc: "Browse, download, and install Spigot, Paper, Purpur, and Fabric plugins or mods directly from Modrinth and CurseForge in one click.",
-        feat3Title: "Simple Voice Chat Ready",
-        feat3Desc: "Automatically configures the required UDP tunnel and plugin port for in-game proximity voice chat with a single click.",
-        footerMain: '© 2026 <strong>Furnace Hosting</strong> — Open-Source Local Minecraft Server Manager. <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i> Visit GitHub Repository</a>',
-        footerSub: "Minecraft is a registered trademark of Mojang Synergies AB."
+        badge: "100% Open Source (MIT) • v1.3.0",
+        title: "Run Your Minecraft Server in <span>One Click</span>",
+        subtitle: "A free, open-source desktop app that turns your PC into a lag-free Minecraft server—no monthly fees, no queues, and no router port forwarding.",
+        download: "Download for Windows",
+        github: "GitHub Source",
+        meta: "Windows 10/11 (64-bit) • Free & Open Source • Linux version coming soon",
+        c1Title: "1. Auto Server Setup",
+        c1Desc: "Installs Paper, Purpur, Spigot, Fabric, or Vanilla and configures Java, EULA, and RAM automatically.",
+        c2Title: "2. Zero Port Forwarding",
+        c2Desc: "Built-in Playit.gg tunnel gives you a shareable static IP without touching your router.",
+        c3Title: "3. Plugins & Voice Chat",
+        c3Desc: "Install mods/plugins from Modrinth & CurseForge and set up Simple Voice Chat in one click.",
+        c4Title: "4. Transparent & Local",
+        c4Desc: "Runs 100% on your hardware with live console, backups, and publicly auditable code on GitHub.",
+        footer: '© 2026 Furnace Hosting • Open-Source under MIT License • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">GitHub</a>'
       },
       tr: {
-        pageTitle: "Furnace Hosting - Ücretsiz ve Açık Kaynak Minecraft Sunucu Yöneticisi",
-        navGithub: "GitHub (Açık Kaynak)",
-        navDownload: "İndir",
-        heroBadge: "Sürüm v1.3.0 Şimdi Yayında",
-        openSourceBadge: "%100 Açık Kaynak (MIT Lisanslı)",
-        heroTitle: 'Minecraft Sunucunu <span>Tek Tıkla</span> Yönet ve Dünyaya Aç',
-        heroDesc: "Furnace Hosting; aylık kira ödemeden, sıra beklemeden ve modemden port açmadan kendi bilgisayarında lagsız Minecraft sunucusu kurmanı sağlayan tamamen ücretsiz ve açık kaynaklı bir masaüstü yönetim aracıdır.",
-        btnWin: "Windows İçin İndir",
-        btnSource: "Kaynak Kodunu İncele",
-        btnLinux: "Linux İçin İndir",
-        badgeSoon: "Yakında",
-        linuxTitle: "Linux sürümü üzerinde çalışılıyor!",
-        metaWin: "Windows 10 / 11 Destekli",
-        metaOs: "Açık Kaynak & Şeffaf Kod",
-        metaFree: "Tamamen Ücretsiz",
-        aboutTitle: "Furnace Hosting Tam Olarak Ne Yapar?",
-        aboutPill: "GitHub'da Açık Kaynak Kodları Gör",
-        aboutLead: "Ücretsiz hosting sitelerindeki saatlerce süren sıra bekleme, 2 GB RAM sınırı ve düşük performans sorunlarını ortadan kaldırır. Bilgisayarının kendi donanım gücünü kullanarak sunucunu yerel olarak başlatır ve internet üzerinden arkadaşlarına açar:",
-        step1Num: "01 • Otomatik Kurulum",
-        step1Title: "Sunucu Çekirdeğini Kurar",
-        step1Desc: "Paper, Purpur, Spigot, Fabric veya Vanilla sürümlerini tek tıkla indirir; Java, EULA ve RAM ayarlarını otomatik yapılandırır.",
-        step2Num: "02 • Portsuz Bağlantı",
-        step2Title: "Playit.gg ile Dünyaya Açar",
-        step2Desc: "Modem arayüzüne girip port yönlendirmesi yapmana gerek kalmadan dahili tünel oluşturur ve arkadaşlarınla paylaşacağın sabit IP adresini verir.",
-        step3Num: "03 • Tam Kontrol Paneli",
-        step3Title: "Canlı Konsol ve Yedekleme",
-        step3Desc: "Sunucu konsolunu canlı izlemeni, tek tuşla dünya yedeği almanı, oyuncu yetkilerini yönetmeni ve tek tıkla plugin/mod kurmanı sağlar.",
-        step4Num: "04 • %100 Açık Kaynak",
-        step4Title: "Şeffaf ve Güvenilir Mimari",
-        step4Desc: "Hiçbir verini dış sunuculara toplamaz; tüm kaynak kodları ve kurulum derlemeleri GitHub üzerinde herkese açık şekilde incelenebilir.",
-        feat1Title: "Port Açmadan Paylaş",
-        feat1Desc: "Modem ayarlarıyla uğraşmadan, entegre Playit.gg altyapısı sayesinde arkadaşlarına anında sabit bir IP vererek sunucuna katılmalarını sağla.",
-        feat2Title: "Eklenti & Mod Mağazası",
-        feat2Desc: "Spigot, Paper, Purpur ve Fabric eklentilerini doğrudan Modrinth ve CurseForge üzerinden tek tıkla ara, indir ve kur.",
-        feat3Title: "Simple Voice Chat Desteği",
-        feat3Desc: "Oyun içi yakınlık bazlı sesli sohbet için gerekli özel UDP tünelini ve eklenti portunu tek tıkla otomatik olarak yapılandır.",
-        footerMain: '© 2026 <strong>Furnace Hosting</strong> — Açık Kaynaklı Yerel Minecraft Sunucu Yönetim Aracı. <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i> GitHub Deposunu Ziyaret Et</a>',
-        footerSub: "Minecraft, Mojang Synergies AB'nin tescilli ticari markasıdır."
+        badge: "%100 Açık Kaynak (MIT) • v1.3.0",
+        title: "Minecraft Sunucunu <span>Tek Tıkla</span> Kur",
+        subtitle: "Bilgisayarını lagsız bir Minecraft sunucusuna dönüştüren ücretsiz ve açık kaynaklı masaüstü uygulaması—kira yok, sıra yok, port açmak yok.",
+        download: "Windows İçin İndir",
+        github: "GitHub Kaynak Kodu",
+        meta: "Windows 10/11 (64-bit) • Ücretsiz & Açık Kaynak • Linux sürümü yakında",
+        c1Title: "1. Otomatik Kurulum",
+        c1Desc: "Paper, Purpur, Spigot, Fabric veya Vanilla indirir; Java, EULA ve RAM ayarlarını otomatik yapar.",
+        c2Title: "2. Port Açmadan Paylaş",
+        c2Desc: "Dahili Playit.gg tüneli ile modem ayarına dokunmadan arkadaşlarına sabit IP adresi verir.",
+        c3Title: "3. Eklenti & Sesli Sohbet",
+        c3Desc: "Modrinth ve CurseForge'dan tek tıkla eklenti/mod kurar, Simple Voice Chat portunu otomatik açar.",
+        c4Title: "4. Şeffaf & Yerel",
+        c4Desc: "Canlı konsol ve yedekleme ile tamamen kendi bilgisayarında çalışır; tüm kodları GitHub'da açıktır.",
+        footer: '© 2026 Furnace Hosting • MIT Lisanslı Açık Kaynak Proje • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">GitHub</a>'
       }
     };
 
-    function setLanguage(lang) {
-      const dict = translations[lang] || translations.en;
+    function setLang(lang) {
+      const t = i18n[lang] || i18n.en;
       document.documentElement.lang = lang;
-      document.title = dict.pageTitle;
-
       document.querySelectorAll("[data-i18n]").forEach(el => {
-        const key = el.getAttribute("data-i18n");
-        if (dict[key]) el.textContent = dict[key];
+        el.textContent = t[el.dataset.i18n];
       });
+      document.querySelectorAll("[data-i18n-html]").forEach(el => {
+        el.innerHTML = t[el.dataset.i18nHtml];
+      });
+      document.getElementById("btn-en").classList.toggle("active", lang === "en");
+      document.getElementById("btn-tr").classList.toggle("active", lang === "tr");
+      localStorage.setItem("fh_lang", lang);
+    }
 
-      document.query
+    const saved = localStorage.getItem("fh_lang");
+    if (saved && i18n[saved]) setLang(saved);
+  </script>
+
+</body>
+</html>
