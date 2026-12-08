@@ -1,0 +1,50 @@
+# Python & Build Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+installer_output/
+*.egg-info/
+*.exe
+
+# Environment Variables, Secrets & Credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*secret*
+*password*
+*credentials*
+settings.json
+
+# Logs
+logs/
+*.log
+
+# Minecraft Server Data, Jars & Test Folders
+*.jar
+servers_data/
+world/
+world_nether/
+world_the_end/
+worlds/
+backups/
+plugins/
+crash-reports/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local Helper / Scratch Assets
+app.pyw
+apply_logo.py
+clean_site.py
+generate_download_page.py
+logo_base64.txt
+user_logo.png
+web_index.html
