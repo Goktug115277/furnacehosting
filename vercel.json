@@ -1,6 +1,5 @@
 {
-  "rewrites": [
-    { "source": "/", "destination": "/download.html" },
-    { "source": "/index.html", "destination": "/download.html" }
+  "redirects": [
+    { "source": "/", "destination": "/site/index.html", "permanent": false }
   ]
 }
