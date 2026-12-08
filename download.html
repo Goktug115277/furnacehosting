@@ -1,549 +1,221 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Furnace Hosting - Kendi Minecraft Sunucunu Tek Tıkla Kur</title>
+  <title>Furnace Hosting - Local Minecraft Server Manager</title>
+  <meta name="description" content="Free, open-source desktop app to host Minecraft servers on your PC without port forwarding.">
+  <meta name="robots" content="index, follow">
   <link rel="icon" type="image/png" href="logo.png">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --primary: #ff6b00;
-      --primary-hover: #ff8533;
-      --primary-glow: rgba(255, 107, 0, 0.45);
-      --accent-blue: #3b82f6;
-      --accent-green: #10b981;
-      --bg-dark: #0a0d14;
-      --bg-card: rgba(18, 22, 34, 0.75);
-      --border-card: rgba(255, 255, 255, 0.08);
-      --border-glow: rgba(255, 107, 0, 0.3);
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
+      --bg: #11141a;
+      --surface: #191e27;
+      --border: #262d3a;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #ff6b00;
+      --accent-hover: #e56000;
     }
 
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     body {
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      position: relative;
-    }
-
-    .bg-blobs {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 100%;
-      overflow: hidden;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .blob-1 {
-      position: absolute;
-      top: -150px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 650px;
-      height: 450px;
-      background: radial-gradient(circle, rgba(255, 107, 0, 0.22) 0%, rgba(10, 13, 20, 0) 70%);
-      filter: blur(80px);
-    }
-
-    .blob-2 {
-      position: absolute;
-      top: 350px;
-      right: -100px;
-      width: 450px;
-      height: 450px;
-      background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, rgba(10, 13, 20, 0) 70%);
-      filter: blur(80px);
     }
 
     nav {
-      position: relative;
-      z-index: 10;
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 24px 8%;
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-card);
-      gap: 16px;
-      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
       text-decoration: none;
-      color: #fff;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 18px;
     }
 
     .brand img {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      object-fit: cover;
-      box-shadow: 0 4px 16px rgba(255, 107, 0, 0.35);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
     }
 
-    .brand-title {
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      background: linear-gradient(135deg, #ffffff 40%, #fdba74 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .nav-actions {
+    .nav-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .nav-btn {
-      padding: 10px 20px;
-      font-size: 14px;
-      font-weight: 600;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-card);
-      color: #fff;
-      text-decoration: none;
-      transition: all 0.25s ease;
+    .lang-switch {
       display: inline-flex;
-      align-items: center;
-      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
     }
 
-    .nav-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.2);
-      transform: translateY(-1px);
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 4px;
+      cursor: pointer;
     }
 
-    .nav-btn-primary {
-      background: rgba(255, 107, 0, 0.15);
-      border-color: rgba(255, 107, 0, 0.35);
-      color: #fdba74;
-    }
-
-    .nav-btn-primary:hover {
-      background: rgba(255, 107, 0, 0.25);
-      border-color: rgba(255, 107, 0, 0.55);
+    .lang-btn.active {
+      background: var(--accent);
       color: #fff;
+    }
+
+    main {
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 56px 24px 72px;
     }
 
     .hero {
-      position: relative;
-      z-index: 10;
-      text-align: center;
-      padding: 72px 20px 50px;
-      max-width: 920px;
-      margin: 0 auto;
+      max-width: 640px;
+      margin-bottom: 44px;
     }
 
-    .badge-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 26px;
-    }
-
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 18px;
-      border-radius: 99px;
-      background: rgba(255, 107, 0, 0.1);
-      border: 1px solid rgba(255, 107, 0, 0.3);
+    .tag {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
       color: #fdba74;
-      font-size: 13.5px;
-      font-weight: 600;
-    }
-
-    .opensource-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 18px;
-      border-radius: 99px;
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #6ee7b7;
-      font-size: 13.5px;
-      font-weight: 600;
+      margin-bottom: 12px;
       text-decoration: none;
-      transition: all 0.25s ease;
     }
 
-    .opensource-badge:hover {
-      background: rgba(16, 185, 129, 0.2);
-      transform: translateY(-1px);
-    }
-
-    .hero-title {
-      font-size: clamp(38px, 6vw, 62px);
+    h1 {
+      font-size: clamp(30px, 4.5vw, 44px);
       font-weight: 800;
       line-height: 1.15;
-      letter-spacing: -1.5px;
-      margin-bottom: 24px;
-      background: linear-gradient(180deg, #ffffff 30%, #94a3b8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
     }
 
-    .hero-title span {
-      background: linear-gradient(135deg, #ff6b00 0%, #ffa500 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    h1 span {
+      color: var(--accent);
     }
 
-    .hero-desc {
-      font-size: clamp(16px, 2.2vw, 19px);
-      color: var(--text-muted);
-      line-height: 1.6;
-      max-width: 700px;
-      margin: 0 auto 38px;
-    }
-
-    .download-cta {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .download-group {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .btn-download {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      background: linear-gradient(135deg, #ff6b00 0%, #e05500 100%);
-      color: #ffffff;
-      font-size: 18px;
-      font-weight: 700;
-      padding: 18px 34px;
-      border-radius: 16px;
-      text-decoration: none;
-      box-shadow: 0 10px 30px var(--primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      cursor: pointer;
-    }
-
-    .btn-download i.fa-windows {
-      font-size: 24px;
-    }
-
-    .btn-download:hover {
-      transform: translateY(-3px) scale(1.02);
-      box-shadow: 0 16px 40px rgba(255, 107, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-      background: linear-gradient(135deg, #ff7a1a 0%, #ea5c00 100%);
-    }
-
-    .btn-github {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      background: rgba(255, 255, 255, 0.06);
-      color: #f8fafc;
-      font-size: 17px;
-      font-weight: 700;
-      padding: 18px 28px;
-      border-radius: 16px;
-      text-decoration: none;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .btn-github i.fa-github {
-      font-size: 23px;
-    }
-
-    .btn-github:hover {
-      transform: translateY(-2px);
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.32);
-      color: #ffffff;
-    }
-
-    .btn-download-linux {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      background: linear-gradient(145deg, #181c24 0%, #0d1017 100%);
-      color: #cbd5e1;
-      font-size: 17px;
-      font-weight: 700;
-      padding: 18px 28px;
-      border-radius: 16px;
-      text-decoration: none;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      cursor: pointer;
-    }
-
-    .btn-download-linux i.fa-linux {
-      font-size: 23px;
-      color: #f1f5f9;
-    }
-
-    .btn-download-linux .badge-soon {
-      background: rgba(255, 255, 255, 0.1);
-      color: #94a3b8;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 99px;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-
-    .btn-download-linux:hover {
-      transform: translateY(-2px);
-      border-color: rgba(255, 255, 255, 0.28);
-      color: #ffffff;
-    }
-
-    .download-meta {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 13.5px;
-      color: var(--text-muted);
-    }
-
-    .download-meta span {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .download-meta .open-source-text {
-      color: #6ee7b7;
-      font-weight: 600;
-    }
-
-    .about-section {
-      position: relative;
-      z-index: 10;
-      max-width: 1100px;
-      margin: 20px auto 30px;
-      padding: 0 24px;
-    }
-
-    .about-box {
-      background: linear-gradient(145deg, rgba(22, 28, 44, 0.85) 0%, rgba(14, 18, 29, 0.9) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 24px;
-      padding: 36px;
-      backdrop-filter: blur(18px);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-    }
-
-    .about-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-bottom: 20px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--border-card);
-    }
-
-    .about-header h2 {
-      font-size: 24px;
-      font-weight: 800;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .about-header h2 i {
-      color: var(--primary);
-    }
-
-    .mit-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 99px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      color: #6ee7b7;
-      font-size: 13px;
-      font-weight: 700;
-      text-decoration: none;
-    }
-
-    .about-lead {
+    .hero p {
+      color: var(--muted);
       font-size: 16px;
-      color: #cbd5e1;
-      line-height: 1.7;
-      margin-bottom: 24px;
+      margin-bottom: 28px;
     }
 
-    .about-steps {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 16px;
+    .buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
     }
 
-    .step-item {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 16px;
-      padding: 20px;
-    }
-
-    .step-number {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12.5px;
+    .btn-primary,
+    .btn-secondary {
+      text-decoration: none;
       font-weight: 600;
-      color: #fdba74;
-      background: rgba(255, 107, 0, 0.14);
-      padding: 4px 10px;
+      font-size: 15px;
+      padding: 12px 22px;
       border-radius: 8px;
-      display: inline-block;
-      margin-bottom: 10px;
+      transition: 0.15s;
     }
 
-    .step-item h4 {
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: #4b5563;
+    }
+
+    .note {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .preview-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+      margin-bottom: 44px;
+      line-height: 0;
+    }
+
+    .preview-box img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      border-top: 1px solid var(--border);
+      padding-top: 36px;
+    }
+
+    .feature h3 {
       font-size: 16px;
       font-weight: 700;
-      color: #fff;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
-    .step-item p {
-      font-size: 13.8px;
-      color: var(--text-muted);
-      line-height: 1.55;
-    }
-
-    .features-section {
-      position: relative;
-      z-index: 10;
-      max-width: 1100px;
-      margin: 20px auto 90px;
-      padding: 0 24px;
-    }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 22px;
-    }
-
-    .feature-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
-      padding: 28px;
-      border-radius: 20px;
-      backdrop-filter: blur(16px);
-      transition: all 0.3s ease;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .feature-card:hover {
-      transform: translateY(-4px);
-      border-color: var(--border-glow);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
-    }
-
-    .feature-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: rgba(255, 107, 0, 0.12);
-      color: #ff6b00;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      margin-bottom: 20px;
-      border: 1px solid rgba(255, 107, 0, 0.2);
-    }
-
-    .feature-card:nth-child(2) .feature-icon {
-      background: rgba(59, 130, 246, 0.12);
-      color: #3b82f6;
-      border-color: rgba(59, 130, 246, 0.2);
-    }
-
-    .feature-card:nth-child(3) .feature-icon {
-      background: rgba(16, 185, 129, 0.12);
-      color: #10b981;
-      border-color: rgba(16, 185, 129, 0.2);
-    }
-
-    .feature-title {
-      font-size: 19px;
-      font-weight: 700;
-      margin-bottom: 10px;
-      color: #fff;
-    }
-
-    .feature-desc {
-      font-size: 14.5px;
-      color: var(--text-muted);
-      line-height: 1.6;
+    .feature p {
+      font-size: 14px;
+      color: var(--muted);
     }
 
     footer {
       margin-top: auto;
-      border-top: 1px solid var(--border-card);
-      padding: 30px 20px;
+      border-top: 1px solid var(--border);
+      padding: 24px;
       text-align: center;
-      font-size: 14px;
-      color: #64748b;
-      position: relative;
-      z-index: 10;
-      line-height: 1.7;
+      font-size: 13px;
+      color: var(--muted);
     }
 
     footer a {
-      color: #fdba74;
+      color: var(--text);
       text-decoration: none;
       font-weight: 600;
     }
@@ -555,143 +227,114 @@
 </head>
 <body>
 
-  <div class="bg-blobs">
-    <div class="blob-1"></div>
-    <div class="blob-2"></div>
-  </div>
-
   <nav>
     <a href="#" class="brand">
-      <img src="logo.png" alt="Furnace Hosting Logo">
-      <span class="brand-title">Furnace Hosting</span>
+      <img src="logo.png" alt="Furnace Hosting" onerror="this.style.display='none'">
+      <span>Furnace Hosting</span>
     </a>
-    <div class="nav-actions">
-      <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="nav-btn">
-        <i class="fa-brands fa-github"></i> GitHub (Açık Kaynak)
-      </a>
-      <a href="https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe" class="nav-btn nav-btn-primary">
-        <i class="fa-brands fa-windows"></i> İndir
-      </a>
+    <div class="nav-right">
+      <div class="lang-switch">
+        <button type="button" class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+        <button type="button" class="lang-btn" id="btn-tr" onclick="setLang('tr')">TR</button>
+      </div>
     </div>
   </nav>
 
-  <section class="hero">
-    <div class="badge-row">
-      <div class="hero-badge">
-        <i class="fa-solid fa-sparkles"></i> Sürüm v1.3.0 Şimdi Yayında
-      </div>
-      <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="opensource-badge">
-        <i class="fa-solid fa-code-branch"></i> %100 Açık Kaynak (MIT Lisanslı)
+  <main>
+    <section class="hero">
+      <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="tag" data-i18n="tag">
+        Open Source (MIT) • v1.3.0
       </a>
-    </div>
-
-    <h1 class="hero-title">
-      Minecraft Sunucunu <span>Tek Tıkla</span> Yönet ve Dünyaya Aç
-    </h1>
-    <p class="hero-desc">
-      Furnace Hosting; aylık kira ödemeden, sıra beklemeden ve modemden port açmadan kendi bilgisayarında lagsız Minecraft sunucusu kurmanı sağlayan tamamen ücretsiz ve açık kaynaklı bir masaüstü yönetim aracıdır.
-    </p>
-
-    <div class="download-cta">
-      <div class="download-group">
-        <a href="https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe" class="btn-download">
-          <i class="fa-brands fa-windows"></i>
-          <span>Windows İçin İndir</span>
-        </a>
-        <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="btn-github">
-          <i class="fa-brands fa-github"></i>
-          <span>Kaynak Kodunu İncele</span>
-        </a>
-        <div class="btn-download-linux" title="Linux sürümü üzerinde çalışılıyor!">
-          <i class="fa-brands fa-linux"></i>
-          <span>Linux İçin İndir</span>
-          <span class="badge-soon">Yakında</span>
-        </div>
-      </div>
-      <div class="download-meta">
-        <span><i class="fa-solid fa-check"></i> Windows 10 / 11 Destekli</span>
-        <span>•</span>
-        <span class="open-source-text"><i class="fa-brands fa-github"></i> Açık Kaynak & Şeffaf Kod</span>
-        <span>•</span>
-        <span><i class="fa-solid fa-shield-halved"></i> Tamamen Ücretsiz</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="about-section">
-    <div class="about-box">
-      <div class="about-header">
-        <h2><i class="fa-solid fa-fire"></i> Furnace Hosting Tam Olarak Ne Yapar?</h2>
-        <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="mit-pill">
-          <i class="fa-brands fa-github"></i> GitHub'da Açık Kaynak Kodları Gör
-        </a>
-      </div>
-      <p class="about-lead">
-        Ücretsiz hosting sitelerindeki saatlerce süren sıra bekleme, 2 GB RAM sınırı ve düşük performans sorunlarını ortadan kaldırır. Bilgisayarının kendi donanım gücünü kullanarak sunucunu yerel olarak başlatır ve internet üzerinden arkadaşlarına açar:
+      <h1 data-i18n-html="title">Run a Minecraft server on your PC <span>without port forwarding</span>.</h1>
+      <p data-i18n="desc">
+        Furnace Hosting sets up Paper, Purpur, Spigot, Fabric, or Vanilla locally and connects it to the internet via Playit.gg. Manage plugins, console logs, and players from one simple desktop app.
       </p>
-      <div class="about-steps">
-        <div class="step-item">
-          <span class="step-number">01 • Otomatik Kurulum</span>
-          <h4>Sunucu Çekirdeğini Kurar</h4>
-          <p>Paper, Purpur, Spigot, Fabric veya Vanilla sürümlerini tek tıkla indirir; Java, EULA ve RAM ayarlarını otomatik yapılandırır.</p>
-        </div>
-        <div class="step-item">
-          <span class="step-number">02 • Portsuz Bağlantı</span>
-          <h4>Playit.gg ile Dünyaya Açar</h4>
-          <p>Modem arayüzüne girip port yönlendirmesi yapmana gerek kalmadan dahili tünel oluşturur ve arkadaşlarınla paylaşacağın sabit IP adresini verir.</p>
-        </div>
-        <div class="step-item">
-          <span class="step-number">03 • Tam Kontrol Paneli</span>
-          <h4>Canlı Konsol ve Yedekleme</h4>
-          <p>Sunucu konsolunu canlı izlemeni, tek tuşla dünya yedeği almanı, oyuncu yetkilerini yönetmeni ve tek tıkla plugin/mod kurmanı sağlar.</p>
-        </div>
-        <div class="step-item">
-          <span class="step-number">04 • %100 Açık Kaynak</span>
-          <h4>Şeffaf ve Güvenilir Mimari</h4>
-          <p>Hiçbir verini dış sunuculara toplamaz; tüm kaynak kodları ve kurulum derlemeleri GitHub üzerinde herkese açık şekilde incelenebilir.</p>
-        </div>
+      <div class="buttons">
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe" class="btn-primary" data-i18n="dlBtn">
+          Download for Windows
+        </a>
+        <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="btn-secondary" data-i18n="srcBtn">
+          GitHub Repository
+        </a>
       </div>
+      <div class="note" data-i18n="note">Windows 10/11 (64-bit) • Free & open source • Linux coming soon</div>
+    </section>
+
+    <div class="preview-box" id="preview-box">
+      <img src="dashboard.png" alt="Furnace Hosting Dashboard" onerror="document.getElementById('preview-box').style.display='none'">
     </div>
-  </section>
 
-  <section class="features-section">
-    <div class="features-grid">
-      <div class="feature-card">
-        <div class="feature-icon">
-          <i class="fa-solid fa-globe"></i>
-        </div>
-        <h3 class="feature-title">Port Açmadan Paylaş</h3>
-        <p class="feature-desc">
-          Modem ayarlarıyla uğraşmadan, entegre Playit.gg altyapısı sayesinde arkadaşlarına anında sabit bir IP vererek sunucuna katılmalarını sağla.
-        </p>
+    <section class="features">
+      <div class="feature">
+        <h3 data-i18n="f1Title">No Port Forwarding</h3>
+        <p data-i18n="f1Desc">Built-in Playit.gg tunnel gives you a shareable IP address automatically, including UDP setup for Simple Voice Chat.</p>
       </div>
-
-      <div class="feature-card">
-        <div class="feature-icon">
-          <i class="fa-solid fa-puzzle-piece"></i>
-        </div>
-        <h3 class="feature-title">Eklenti & Mod Mağazası</h3>
-        <p class="feature-desc">
-          Spigot, Paper, Purpur ve Fabric eklentilerini doğrudan Modrinth ve CurseForge üzerinden tek tıkla ara, indir ve kur.
-        </p>
+      <div class="feature">
+        <h3 data-i18n="f2Title">1-Click Plugins & Mods</h3>
+        <p data-i18n="f2Desc">Search and install compatible plugins or mods straight from Modrinth and CurseForge without manual downloads.</p>
       </div>
-
-      <div class="feature-card">
-        <div class="feature-icon">
-          <i class="fa-solid fa-microphone-lines"></i>
-        </div>
-        <h3 class="feature-title">Simple Voice Chat Desteği</h3>
-        <p class="feature-desc">
-          Oyun içi yakınlık bazlı sesli sohbet için gerekli özel UDP tünelini ve eklenti portunu tek tıkla otomatik olarak yapılandır.
-        </p>
+      <div class="feature">
+        <h3 data-i18n="f3Title">Full Local Control</h3>
+        <p data-i18n="f3Desc">Live console, MOTD color editor, player permissions, and backups running directly on your own hardware.</p>
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
 
   <footer>
-    <p>© 2026 <strong>Furnace Hosting</strong> — Açık Kaynaklı Yerel Minecraft Sunucu Yönetim Aracı. <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i> GitHub Deposunu Ziyaret Et</a></p>
-    <p>Minecraft, Mojang Synergies AB'nin tescilli ticari markasıdır.</p>
+    <span data-i18n-html="footer">Open-source under MIT License • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">Goktug115277/furnacehosting</a></span>
   </footer>
+
+  <script>
+    const i18n = {
+      en: {
+        tag: "Open Source (MIT) • v1.3.0",
+        title: "Run a Minecraft server on your PC <span>without port forwarding</span>.",
+        desc: "Furnace Hosting sets up Paper, Purpur, Spigot, Fabric, or Vanilla locally and connects it to the internet via Playit.gg. Manage plugins, console logs, and players from one simple desktop app.",
+        dlBtn: "Download for Windows",
+        srcBtn: "GitHub Repository",
+        note: "Windows 10/11 (64-bit) • Free & open source • Linux coming soon",
+        f1Title: "No Port Forwarding",
+        f1Desc: "Built-in Playit.gg tunnel gives you a shareable IP address automatically, including UDP setup for Simple Voice Chat.",
+        f2Title: "1-Click Plugins & Mods",
+        f2Desc: "Search and install compatible plugins or mods straight from Modrinth and CurseForge without manual downloads.",
+        f3Title: "Full Local Control",
+        f3Desc: "Live console, MOTD color editor, player permissions, and backups running directly on your own hardware.",
+        footer: 'Open-source under MIT License • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">Goktug115277/furnacehosting</a>'
+      },
+      tr: {
+        tag: "Açık Kaynak (MIT) • v1.3.0",
+        title: "Modemden port açmadan <span>bilgisayarında Minecraft sunucusu</span> kur.",
+        desc: "Furnace Hosting; Paper, Purpur, Spigot, Fabric veya Vanilla sunucularını yerel olarak kurar ve Playit.gg ile internete bağlar. Eklentileri, canlı konsolu ve oyuncuları tek uygulamadan yönet.",
+        dlBtn: "Windows İçin İndir",
+        srcBtn: "GitHub Deposu",
+        note: "Windows 10/11 (64-bit) • Ücretsiz & açık kaynak • Linux yakında",
+        f1Title: "Port Açmaya Gerek Yok",
+        f1Desc: "Dahili Playit.gg tüneli otomatik olarak paylaşılabilir IP adresi verir, Simple Voice Chat için UDP portunu tek tıkla ayarlar.",
+        f2Title: "Tek Tıkla Eklenti & Mod",
+        f2Desc: "Uyumlu eklenti ve modları tarayıcıyla uğraşmadan doğrudan Modrinth ve CurseForge üzerinden indirip kurar.",
+        f3Title: "Tam Yerel Kontrol",
+        f3Desc: "Canlı konsol, renkli MOTD düzenleyici, oyuncu yetkileri ve yedekleme araçları doğrudan kendi bilgisayarında çalışır.",
+        footer: 'MIT Lisanslı Açık Kaynak Proje • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">Goktug115277/furnacehosting</a>'
+      }
+    };
+
+    function setLang(lang) {
+      const t = i18n[lang] || i18n.en;
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        el.textContent = t[el.dataset.i18n];
+      });
+      document.querySelectorAll("[data-i18n-html]").forEach(el => {
+        el.innerHTML = t[el.dataset.i18nHtml];
+      });
+      document.getElementById("btn-en").classList.toggle("active", lang === "en");
+      document.getElementById("btn-tr").classList.toggle("active", lang === "tr");
+      localStorage.setItem("fh_lang", lang);
+    }
+
+    const saved = localStorage.getItem("fh_lang");
+    if (saved && i18n[saved]) setLang(saved);
+  </script>
 
 </body>
 </html>
