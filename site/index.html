@@ -15,6 +15,7 @@
       --primary-hover: #ff8533;
       --primary-glow: rgba(255, 107, 0, 0.45);
       --accent-blue: #3b82f6;
+      --accent-green: #10b981;
       --bg-dark: #0a0d14;
       --bg-card: rgba(18, 22, 34, 0.75);
       --border-card: rgba(255, 255, 255, 0.08);
@@ -40,7 +41,6 @@
       position: relative;
     }
 
-    /* Arka plan parlama efektleri */
     .bg-blobs {
       position: absolute;
       top: 0;
@@ -73,7 +73,6 @@
       filter: blur(80px);
     }
 
-    /* Navbar */
     nav {
       position: relative;
       z-index: 10;
@@ -83,6 +82,8 @@
       padding: 24px 8%;
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-card);
+      gap: 16px;
+      flex-wrap: wrap;
     }
 
     .brand {
@@ -111,8 +112,14 @@
       -webkit-text-fill-color: transparent;
     }
 
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
     .nav-btn {
-      padding: 10px 22px;
+      padding: 10px 20px;
       font-size: 14px;
       font-weight: 600;
       border-radius: 99px;
@@ -121,7 +128,7 @@
       color: #fff;
       text-decoration: none;
       transition: all 0.25s ease;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 8px;
     }
@@ -132,14 +139,34 @@
       transform: translateY(-1px);
     }
 
-    /* Hero Section */
+    .nav-btn-primary {
+      background: rgba(255, 107, 0, 0.15);
+      border-color: rgba(255, 107, 0, 0.35);
+      color: #fdba74;
+    }
+
+    .nav-btn-primary:hover {
+      background: rgba(255, 107, 0, 0.25);
+      border-color: rgba(255, 107, 0, 0.55);
+      color: #fff;
+    }
+
     .hero {
       position: relative;
       z-index: 10;
       text-align: center;
-      padding: 80px 20px 60px;
-      max-width: 900px;
+      padding: 72px 20px 50px;
+      max-width: 920px;
       margin: 0 auto;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
     }
 
     .hero-badge {
@@ -153,7 +180,26 @@
       color: #fdba74;
       font-size: 13.5px;
       font-weight: 600;
-      margin-bottom: 28px;
+    }
+
+    .opensource-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      border-radius: 99px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.25s ease;
+    }
+
+    .opensource-badge:hover {
+      background: rgba(16, 185, 129, 0.2);
+      transform: translateY(-1px);
     }
 
     .hero-title {
@@ -177,23 +223,22 @@
       font-size: clamp(16px, 2.2vw, 19px);
       color: var(--text-muted);
       line-height: 1.6;
-      max-width: 680px;
-      margin: 0 auto 40px;
+      max-width: 700px;
+      margin: 0 auto 38px;
     }
 
-    /* Ana İndirme Butonu */
     .download-cta {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
     }
 
     .download-group {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
     }
 
@@ -206,7 +251,7 @@
       color: #ffffff;
       font-size: 18px;
       font-weight: 700;
-      padding: 18px 36px;
+      padding: 18px 34px;
       border-radius: 16px;
       text-decoration: none;
       box-shadow: 0 10px 30px var(--primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
@@ -225,11 +270,34 @@
       background: linear-gradient(135deg, #ff7a1a 0%, #ea5c00 100%);
     }
 
-    .btn-download:active {
-      transform: translateY(-1px) scale(0.99);
+    .btn-github {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+      font-size: 17px;
+      font-weight: 700;
+      padding: 18px 28px;
+      border-radius: 16px;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* Siyah Yanan Linux Butonu */
+    .btn-github i.fa-github {
+      font-size: 23px;
+    }
+
+    .btn-github:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.32);
+      color: #ffffff;
+    }
+
     .btn-download-linux {
       display: inline-flex;
       align-items: center;
@@ -239,18 +307,17 @@
       color: #cbd5e1;
       font-size: 17px;
       font-weight: 700;
-      padding: 18px 34px;
+      padding: 18px 28px;
       border-radius: 16px;
       text-decoration: none;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), 0 0 15px rgba(255, 255, 255, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.15);
       transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       cursor: pointer;
-      position: relative;
     }
 
     .btn-download-linux i.fa-linux {
-      font-size: 24px;
+      font-size: 23px;
       color: #f1f5f9;
     }
 
@@ -268,22 +335,16 @@
 
     .btn-download-linux:hover {
       transform: translateY(-2px);
-      background: linear-gradient(145deg, #222733 0%, #11151f 100%);
-      border-color: rgba(255, 255, 255, 0.3);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.9), 0 0 20px rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.28);
       color: #ffffff;
-    }
-
-    .btn-download-linux:hover .badge-soon {
-      background: rgba(255, 255, 255, 0.18);
-      color: #e2e8f0;
-      border-color: rgba(255, 255, 255, 0.3);
     }
 
     .download-meta {
       display: flex;
       align-items: center;
-      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
       font-size: 13.5px;
       color: var(--text-muted);
     }
@@ -294,12 +355,116 @@
       gap: 6px;
     }
 
-    /* Özellik Kartları Grid */
+    .download-meta .open-source-text {
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+
+    .about-section {
+      position: relative;
+      z-index: 10;
+      max-width: 1100px;
+      margin: 20px auto 30px;
+      padding: 0 24px;
+    }
+
+    .about-box {
+      background: linear-gradient(145deg, rgba(22, 28, 44, 0.85) 0%, rgba(14, 18, 29, 0.9) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 36px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .about-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-card);
+    }
+
+    .about-header h2 {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .about-header h2 i {
+      color: var(--primary);
+    }
+
+    .mit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .about-lead {
+      font-size: 16px;
+      color: #cbd5e1;
+      line-height: 1.7;
+      margin-bottom: 24px;
+    }
+
+    .about-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+
+    .step-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .step-number {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #fdba74;
+      background: rgba(255, 107, 0, 0.14);
+      padding: 4px 10px;
+      border-radius: 8px;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+
+    .step-item h4 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .step-item p {
+      font-size: 13.8px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
     .features-section {
       position: relative;
       z-index: 10;
       max-width: 1100px;
-      margin: 40px auto 90px;
+      margin: 20px auto 90px;
       padding: 0 24px;
     }
 
@@ -365,7 +530,6 @@
       line-height: 1.6;
     }
 
-    /* Footer */
     footer {
       margin-top: auto;
       border-top: 1px solid var(--border-card);
@@ -375,11 +539,13 @@
       color: #64748b;
       position: relative;
       z-index: 10;
+      line-height: 1.7;
     }
 
     footer a {
       color: #fdba74;
       text-decoration: none;
+      font-weight: 600;
     }
 
     footer a:hover {
@@ -389,41 +555,52 @@
 </head>
 <body>
 
-  <!-- Arka Plan Efektleri -->
   <div class="bg-blobs">
     <div class="blob-1"></div>
     <div class="blob-2"></div>
   </div>
 
-  <!-- Üst Menü -->
   <nav>
     <a href="#" class="brand">
       <img src="logo.png" alt="Furnace Hosting Logo">
       <span class="brand-title">Furnace Hosting</span>
     </a>
-    <a href="https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe" class="nav-btn">
-      <i class="fa-brands fa-windows"></i> İndir
-    </a>
+    <div class="nav-actions">
+      <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="nav-btn">
+        <i class="fa-brands fa-github"></i> GitHub (Açık Kaynak)
+      </a>
+      <a href="https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe" class="nav-btn nav-btn-primary">
+        <i class="fa-brands fa-windows"></i> İndir
+      </a>
+    </div>
   </nav>
 
-  <!-- Hero Bölümü -->
   <section class="hero">
-    <div class="hero-badge">
-      <i class="fa-solid fa-sparkles"></i> Sürüm v1.3.0 Şimdi Yayında
+    <div class="badge-row">
+      <div class="hero-badge">
+        <i class="fa-solid fa-sparkles"></i> Sürüm v1.3.0 Şimdi Yayında
+      </div>
+      <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="opensource-badge">
+        <i class="fa-solid fa-code-branch"></i> %100 Açık Kaynak (MIT Lisanslı)
+      </a>
     </div>
+
     <h1 class="hero-title">
       Minecraft Sunucunu <span>Tek Tıkla</span> Yönet ve Dünyaya Aç
     </h1>
     <p class="hero-desc">
-      Port açma zahmetine ve karmaşık panel ayarlarına son. Furnace Hosting; dahili Playit.gg tüneli, tek tıkla eklenti & mod mağazası, canlı konsol ve sesli sohbet desteğiyle sunucunu dakikalar içinde hazır eder.
+      Furnace Hosting; aylık kira ödemeden, sıra beklemeden ve modemden port açmadan kendi bilgisayarında lagsız Minecraft sunucusu kurmanı sağlayan tamamen ücretsiz ve açık kaynaklı bir masaüstü yönetim aracıdır.
     </p>
 
-    <!-- İndirme Çağrısı -->
     <div class="download-cta">
       <div class="download-group">
         <a href="https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe" class="btn-download">
           <i class="fa-brands fa-windows"></i>
           <span>Windows İçin İndir</span>
+        </a>
+        <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="btn-github">
+          <i class="fa-brands fa-github"></i>
+          <span>Kaynak Kodunu İncele</span>
         </a>
         <div class="btn-download-linux" title="Linux sürümü üzerinde çalışılıyor!">
           <i class="fa-brands fa-linux"></i>
@@ -434,14 +611,49 @@
       <div class="download-meta">
         <span><i class="fa-solid fa-check"></i> Windows 10 / 11 Destekli</span>
         <span>•</span>
-        <span><i class="fa-solid fa-shield-halved"></i> Güvenli & Ücretsiz</span>
+        <span class="open-source-text"><i class="fa-brands fa-github"></i> Açık Kaynak & Şeffaf Kod</span>
         <span>•</span>
-        <span><i class="fa-solid fa-microchip"></i> 64-bit Kurulum Sihirbazı</span>
+        <span><i class="fa-solid fa-shield-halved"></i> Tamamen Ücretsiz</span>
       </div>
     </div>
   </section>
 
-  <!-- Özellikler -->
+  <section class="about-section">
+    <div class="about-box">
+      <div class="about-header">
+        <h2><i class="fa-solid fa-fire"></i> Furnace Hosting Tam Olarak Ne Yapar?</h2>
+        <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="mit-pill">
+          <i class="fa-brands fa-github"></i> GitHub'da Açık Kaynak Kodları Gör
+        </a>
+      </div>
+      <p class="about-lead">
+        Ücretsiz hosting sitelerindeki saatlerce süren sıra bekleme, 2 GB RAM sınırı ve düşük performans sorunlarını ortadan kaldırır. Bilgisayarının kendi donanım gücünü kullanarak sunucunu yerel olarak başlatır ve internet üzerinden arkadaşlarına açar:
+      </p>
+      <div class="about-steps">
+        <div class="step-item">
+          <span class="step-number">01 • Otomatik Kurulum</span>
+          <h4>Sunucu Çekirdeğini Kurar</h4>
+          <p>Paper, Purpur, Spigot, Fabric veya Vanilla sürümlerini tek tıkla indirir; Java, EULA ve RAM ayarlarını otomatik yapılandırır.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-number">02 • Portsuz Bağlantı</span>
+          <h4>Playit.gg ile Dünyaya Açar</h4>
+          <p>Modem arayüzüne girip port yönlendirmesi yapmana gerek kalmadan dahili tünel oluşturur ve arkadaşlarınla paylaşacağın sabit IP adresini verir.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-number">03 • Tam Kontrol Paneli</span>
+          <h4>Canlı Konsol ve Yedekleme</h4>
+          <p>Sunucu konsolunu canlı izlemeni, tek tuşla dünya yedeği almanı, oyuncu yetkilerini yönetmeni ve tek tıkla plugin/mod kurmanı sağlar.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-number">04 • %100 Açık Kaynak</span>
+          <h4>Şeffaf ve Güvenilir Mimari</h4>
+          <p>Hiçbir verini dış sunuculara toplamaz; tüm kaynak kodları ve kurulum derlemeleri GitHub üzerinde herkese açık şekilde incelenebilir.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="features-section">
     <div class="features-grid">
       <div class="feature-card">
@@ -476,9 +688,9 @@
     </div>
   </section>
 
-  <!-- Footer -->
   <footer>
-    <p>© 2026 <strong>Furnace Hosting</strong>. Tüm hakları saklıdır. Minecraft Mojang Synergies AB'nin tescilli ticari markasıdır.</p>
+    <p>© 2026 <strong>Furnace Hosting</strong> — Açık Kaynaklı Yerel Minecraft Sunucu Yönetim Aracı. <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i> GitHub Deposunu Ziyaret Et</a></p>
+    <p>Minecraft, Mojang Synergies AB'nin tescilli ticari markasıdır.</p>
   </footer>
 
 </body>
