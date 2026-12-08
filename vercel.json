@@ -1,8 +1,6 @@
 {
   "rewrites": [
-    {
-      "source": "/",
-      "destination": "/site/index.html"
-    }
+    { "source": "/", "destination": "/download.html" },
+    { "source": "/index.html", "destination": "/download.html" }
   ]
 }
