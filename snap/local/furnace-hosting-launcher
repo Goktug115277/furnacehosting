@@ -64,14 +64,26 @@ elif [ -n "${BUNDLED_JAVA_HOME}" ]; then
   export PATH="${PATH}:${BUNDLED_JAVA_HOME}/bin"
 fi
 
-# --- GUI backend (pywebview -> Qt6 WebEngine) ---
+# --- Python, SSL, Graphics & GUI backend (pywebview -> Qt6 WebEngine) ---
+export PYTHONHOME="${SNAP}/usr"
+export PYTHONNOUSERSITE=1
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="${SNAP}/lib/python3.12/site-packages:${SNAP}/usr/lib/python3/dist-packages:${SNAP}/usr/lib/python3.12:${SNAP}/usr/lib/python3.12/lib-dynload"
+export SSL_CERT_FILE="${SNAP}/etc/ssl/certs/ca-certificates.crt"
+export REQUESTS_CA_BUNDLE="${SSL_CERT_FILE}"
+export LD_LIBRARY_PATH="${SNAP}/usr/lib/x86_64-linux-gnu:${SNAP}/lib/x86_64-linux-gnu:${SNAP}/usr/lib/x86_64-linux-gnu/mesa${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+export LIBGL_DRIVERS_PATH="${SNAP}/usr/lib/x86_64-linux-gnu/dri"
+export __EGL_VENDOR_LIBRARY_DIRS="${SNAP}/usr/share/glvnd/egl_vendor.d"
 export PYWEBVIEW_GUI="${PYWEBVIEW_GUI:-qt}"
 export QT_API="${QT_API:-pyqt6}"
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+export QT_XCB_GL_INTEGRATION="${QT_XCB_GL_INTEGRATION:-none}"
+export QT_QUICK_BACKEND="${QT_QUICK_BACKEND:-software}"
+export LIBGL_ALWAYS_SOFTWARE="${LIBGL_ALWAYS_SOFTWARE:-1}"
 # Chromium's sandbox needs unprivileged user namespaces, which Ubuntu 24.04+ restricts
 # for unconfined binaries; the embedded page is the app's own local UI.
 export QTWEBENGINE_DISABLE_SANDBOX=1
-export PYTHONNOUSERSITE=1
-export PYTHONDONTWRITEBYTECODE=1
+export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox --disable-gpu --disable-gpu-compositing"
 
 # app.py resolves some Windows-only %LOCALAPPDATA% paths relative to the working
 # directory; keep them inside the hidden runtime folder.

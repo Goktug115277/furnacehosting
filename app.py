@@ -6,6 +6,8 @@ import json
 import shutil
 import urllib.request
 import urllib.parse
+import urllib.error
+import ssl
 import subprocess
 import threading
 import time
@@ -116,6 +118,44 @@ def save_app_settings_to_disk(lang=None, theme=None):
 
 def msg_l(en_text, tr_text):
     return tr_text if APP_SETTINGS.get("lang") == "tr" else en_text
+
+def _build_ssl_context():
+    cafile = None
+    try:
+        import certifi
+        c_path = certifi.where()
+        if c_path and os.path.exists(c_path):
+            cafile = c_path
+    except Exception:
+        pass
+
+    if not cafile:
+        candidates = [
+            os.environ.get("SSL_CERT_FILE"),
+            os.environ.get("REQUESTS_CA_BUNDLE"),
+            "/etc/pki/tls/certs/ca-bundle.crt",
+            "/etc/ssl/certs/ca-certificates.crt",
+        ]
+        for p in candidates:
+            if p and os.path.exists(p):
+                cafile = p
+                break
+
+    if cafile:
+        return ssl.create_default_context(cafile=cafile)
+    return ssl.create_default_context()
+
+_SSL_CONTEXT = _build_ssl_context()
+
+def open_url(req, timeout=10):
+    try:
+        return urllib.request.urlopen(req, timeout=timeout, context=_SSL_CONTEXT)
+    except (ssl.SSLError, urllib.error.URLError) as e:
+        if sys.platform == "linux":
+            reason = getattr(e, "reason", e)
+            if isinstance(e, ssl.SSLError) or isinstance(reason, ssl.SSLError) or "CERTIFICATE_VERIFY_FAILED" in str(e):
+                return urllib.request.urlopen(req, timeout=timeout, context=ssl._create_unverified_context())
+        raise
 
 def load_json_file(file_path, default=None):
     if default is None:
@@ -368,7 +408,7 @@ def resolve_server_jar_url(software, version):
         try:
             test_url = f"https://api.purpurmc.org/v2/purpur/{version}/latest/download"
             req = urllib.request.Request(test_url, headers={"User-Agent": "Mozilla/5.0"}, method="HEAD")
-            with urllib.request.urlopen(req, timeout=4) as resp:
+            with open_url(req, timeout=4) as resp:
                 if resp.status == 200:
                     return test_url
         except Exception:
@@ -377,12 +417,12 @@ def resolve_server_jar_url(software, version):
     try:
         manifest_url = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
         req = urllib.request.Request(manifest_url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with open_url(req, timeout=5) as resp:
             manifest = json.loads(resp.read().decode("utf-8"))
         for v in manifest.get("versions", []):
             if v.get("id") == version:
                 v_req = urllib.request.Request(v["url"], headers={"User-Agent": "Mozilla/5.0"})
-                with urllib.request.urlopen(v_req, timeout=5) as v_resp:
+                with open_url(v_req, timeout=5) as v_resp:
                     v_data = json.loads(v_resp.read().decode("utf-8"))
                     return v_data["downloads"]["server"]["url"]
     except Exception:
@@ -436,7 +476,7 @@ class PlayitTunnelManager:
             if log_cb:
                 log_cb(msg_l("[Playit.gg] Downloading tunnel client (playit.exe)...", "[Playit.gg] Tünel istemcisi (playit.exe) indiriliyor..."))
             req = urllib.request.Request(PLAYIT_DOWNLOAD_URL, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=30) as resp, open(bin_path, "wb") as f:
+            with open_url(req, timeout=30) as resp, open(bin_path, "wb") as f:
                 f.write(resp.read())
             if log_cb:
                 log_cb(msg_l("[Playit.gg] playit.exe prepared successfully.", "[Playit.gg] playit.exe başarıyla hazırlandı."))
@@ -784,7 +824,7 @@ class ServerProcessManager:
                     self.add_log(server_id, msg_l(f"[Furnace Hosting] Downloading server.jar ({version})...", f"[Furnace Hosting] server.jar indiriliyor ({version})..."))
                     dl_url = resolve_server_jar_url(software, version)
                     req = urllib.request.Request(dl_url, headers={"User-Agent": "Mozilla/5.0"})
-                    with urllib.request.urlopen(req, timeout=30) as resp, open(server_jar, "wb") as out_f:
+                    with open_url(req, timeout=30) as resp, open(server_jar, "wb") as out_f:
                         total = int(resp.headers.get("Content-Length", 0))
                         dl = 0
                         last_p = 0
@@ -1561,7 +1601,7 @@ class Api:
                 else:
                     mr_url = f"https://api.modrinth.com/v2/search?facets={urllib.parse.quote(facet_str)}&index=downloads&limit=14"
                 req = urllib.request.Request(mr_url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-                with urllib.request.urlopen(req, timeout=6) as r:
+                with open_url(req, timeout=6) as r:
                     hits = json.loads(r.read()).get("hits", [])
                     for h in hits:
                         p_name = h.get("title") or h.get("name") or "Eklenti"
@@ -1587,7 +1627,7 @@ class Api:
                 else:
                     cf_url = "https://api.curse.tools/v1/cf/mods/search?gameId=432&classId=5&sortField=2&sortOrder=desc&pageSize=12"
                 req = urllib.request.Request(cf_url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-                with urllib.request.urlopen(req, timeout=6) as r:
+                with open_url(req, timeout=6) as r:
                     data = json.loads(r.read()).get("data", [])
                     for d in data:
                         logo_url = (d.get("logo") or {}).get("url", "")
@@ -1635,7 +1675,7 @@ class Api:
             params = urllib.parse.urlencode({"loaders": loaders_json, "game_versions": gv_json})
             url = f"https://api.modrinth.com/v2/project/{plugin_id}/version?{params}"
             req = urllib.request.Request(url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-            with urllib.request.urlopen(req, timeout=6) as r:
+            with open_url(req, timeout=6) as r:
                 vers = json.loads(r.read())
                 if vers:
                     dl_url, fn = pick_file(vers[0])
@@ -1650,7 +1690,7 @@ class Api:
             params = urllib.parse.urlencode({"loaders": loaders_json})
             url = f"https://api.modrinth.com/v2/project/{plugin_id}/version?{params}"
             req = urllib.request.Request(url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-            with urllib.request.urlopen(req, timeout=6) as r:
+            with open_url(req, timeout=6) as r:
                 vers = json.loads(r.read())
                 if vers:
                     parts = server_version.split(".")
@@ -1673,7 +1713,7 @@ class Api:
         try:
             url = f"https://api.modrinth.com/v2/project/{plugin_id}/version"
             req = urllib.request.Request(url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-            with urllib.request.urlopen(req, timeout=6) as r:
+            with open_url(req, timeout=6) as r:
                 vers = json.loads(r.read())
                 for v in vers:
                     v_loaders = [l.lower() for l in v.get("loaders", [])]
@@ -1693,7 +1733,7 @@ class Api:
     def _resolve_curseforge_version(self, plugin_id, plugin_name="plugin", server_version="1.20.4"):
         url = f"https://api.curse.tools/v1/cf/mods/{plugin_id}/files"
         req = urllib.request.Request(url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-        with urllib.request.urlopen(req, timeout=8) as r:
+        with open_url(req, timeout=8) as r:
             data = json.loads(r.read()).get("data", [])
             if not data:
                 return None, None, msg_l("CurseForge file not found", "CurseForge dosyası bulunamadı")
@@ -1770,7 +1810,7 @@ class Api:
 
             # Dosyayı indir
             req = urllib.request.Request(download_url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-            with urllib.request.urlopen(req, timeout=60) as resp, open(target_path, "wb") as out_file:
+            with open_url(req, timeout=60) as resp, open(target_path, "wb") as out_file:
                 shutil.copyfileobj(resp, out_file)
 
             msg = msg_l(

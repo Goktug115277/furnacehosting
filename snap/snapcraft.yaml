@@ -49,11 +49,17 @@ parts:
     build-attributes:
       - enable-patchelf
     stage-packages:
+      - ca-certificates
       - libpython3.12-minimal
       - libpython3.12-stdlib
       - python3.12-minimal
       - python3.12-venv
-      # Qt6 xcb / WebEngine runtime libraries that are often missing on minimal installs
+      # OpenGL / EGL / Mesa / Qt6 xcb / WebEngine runtime libraries
+      - libgl1
+      - libegl1
+      - libglx-mesa0
+      - libgl1-mesa-dri
+      - libgbm1
       - libxcb-cursor0
       - libxcb-icccm4
       - libxcb-image0
@@ -130,10 +136,16 @@ parts:
   # Pre-generated Java TLS trust store. The staged JRE's cacerts is an absolute symlink
   # to /etc/ssl/certs/java/cacerts, which may not exist on the host in a classic snap.
   java-truststore:
+    after: [python-runtime]
     plugin: nil
     build-packages:
+      - ca-certificates
       - ca-certificates-java
       - openjdk-21-jre-headless
     override-build: |
       mkdir -p "${CRAFT_PART_INSTALL}/etc/furnace-hosting"
       cp -L /etc/ssl/certs/java/cacerts "${CRAFT_PART_INSTALL}/etc/furnace-hosting/java-cacerts"
+      if [ ! -s "${CRAFT_STAGE}/etc/ssl/certs/ca-certificates.crt" ] && [ -s /etc/ssl/certs/ca-certificates.crt ]; then
+        mkdir -p "${CRAFT_PART_INSTALL}/etc/ssl/certs"
+        cp -L /etc/ssl/certs/ca-certificates.crt "${CRAFT_PART_INSTALL}/etc/ssl/certs/ca-certificates.crt"
+      fi
