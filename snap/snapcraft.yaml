@@ -1,0 +1,139 @@
+name: furnace-hosting
+title: Furnace Hosting
+base: core24
+version: '1.3.0'
+summary: Create, manage and share Minecraft servers without port forwarding
+description: |
+  Furnace Hosting is a lightweight, self-hosted Minecraft server control panel.
+
+  - Zero port-forwarding thanks to the built-in Playit.gg tunnel agent
+  - Paper / Purpur / Vanilla / Fabric / Forge servers (Minecraft 1.19 - 26.x)
+  - Live console, CPU / RAM monitor, start / stop / restart / kill controls
+  - Visual server.properties editor with live MOTD preview
+  - Player manager (OP, whitelist, kick, ban, gamemode, teleport)
+  - Plugin store (Modrinth & CurseForge), backups and world reset
+  - Simple Voice Chat UDP port auto-configuration
+  - 5 themes, English / Turkish UI
+
+  All server files, logs, backups and the Playit.gg agent link are kept in
+  ~/FurnaceHosting (override with the FURNACE_HOME environment variable).
+
+  A Java 21 runtime is bundled and used automatically when the system has no
+  Java 21+ installed. Minecraft 26.x requires Java 25, which must be installed
+  on the host system.
+grade: stable
+confinement: classic
+license: MIT
+icon: snap/gui/furnace-hosting.png
+website: https://github.com/Goktug115277/furnacehosting
+source-code: https://github.com/Goktug115277/furnacehosting
+issues: https://github.com/Goktug115277/furnacehosting/issues
+
+platforms:
+  amd64:
+
+apps:
+  furnace-hosting:
+    command: bin/furnace-hosting
+    # Desktop entry is picked up automatically from snap/gui/furnace-hosting.desktop
+
+parts:
+  # Python runtime + Linux GUI dependencies (pywebview with the Qt6 WebEngine backend).
+  # The Python interpreter itself is staged so the classic snap never depends on the
+  # host's Python version.
+  python-runtime:
+    plugin: python
+    source: snap/local
+    python-requirements:
+      - requirements-linux.txt
+    build-attributes:
+      - enable-patchelf
+    stage-packages:
+      - libpython3.12-minimal
+      - libpython3.12-stdlib
+      - python3.12-minimal
+      - python3.12-venv
+      # Qt6 xcb / WebEngine runtime libraries that are often missing on minimal installs
+      - libxcb-cursor0
+      - libxcb-icccm4
+      - libxcb-image0
+      - libxcb-keysyms1
+      - libxcb-render-util0
+      - libxcb-shape0
+      - libxcb-xinerama0
+      - libxcb-xkb1
+      - libxkbcommon-x11-0
+      - libxkbfile1
+      - libxcomposite1
+      - libxdamage1
+      - libxrandr2
+      - libxtst6
+      - libnss3
+      - libnspr4
+      - libasound2t64
+
+  # Furnace Hosting application files (taken unchanged from the Windows project).
+  furnace-app:
+    plugin: dump
+    source: .
+    organize:
+      app.py: app/app.py
+      index.html: app/index.html
+      logo.png: app/logo.png
+      icon.ico: app/icon.ico
+    stage:
+      - app/app.py
+      - app/index.html
+      - app/logo.png
+      - app/icon.ico
+
+  # Launcher that prepares the writable ~/FurnaceHosting directory and the environment.
+  launcher:
+    plugin: dump
+    source: snap/local
+    organize:
+      furnace-hosting-launcher: bin/furnace-hosting
+    stage:
+      - bin/furnace-hosting
+    override-build: |
+      craftctl default
+      chmod 0755 "${CRAFT_PART_INSTALL}/furnace-hosting-launcher"
+
+  # Native Linux Playit.gg tunnel agent (the app looks for "playit.exe" next to app.py;
+  # the launcher links this binary under that name, so app.py stays untouched).
+  playit-agent:
+    plugin: nil
+    build-packages:
+      - curl
+      - ca-certificates
+    override-build: |
+      PLAYIT_VERSION="v0.15.26"
+      case "${CRAFT_ARCH_BUILD_FOR}" in
+        amd64) PLAYIT_ASSET="playit-linux-amd64" ;;
+        arm64) PLAYIT_ASSET="playit-linux-aarch64" ;;
+        armhf) PLAYIT_ASSET="playit-linux-armv7" ;;
+        *) echo "Unsupported architecture: ${CRAFT_ARCH_BUILD_FOR}"; exit 1 ;;
+      esac
+      mkdir -p "${CRAFT_PART_INSTALL}/bin"
+      curl -fsSL --retry 3 -o "${CRAFT_PART_INSTALL}/bin/playit" \
+        "https://github.com/playit-cloud/playit-agent/releases/download/${PLAYIT_VERSION}/${PLAYIT_ASSET}"
+      chmod 0755 "${CRAFT_PART_INSTALL}/bin/playit"
+
+  # Bundled Java 21 runtime so Minecraft 1.19 - 1.21.x servers work even without host Java.
+  java-runtime:
+    plugin: nil
+    build-attributes:
+      - enable-patchelf
+    stage-packages:
+      - openjdk-21-jre-headless
+
+  # Pre-generated Java TLS trust store. The staged JRE's cacerts is an absolute symlink
+  # to /etc/ssl/certs/java/cacerts, which may not exist on the host in a classic snap.
+  java-truststore:
+    plugin: nil
+    build-packages:
+      - ca-certificates-java
+      - openjdk-21-jre-headless
+    override-build: |
+      mkdir -p "${CRAFT_PART_INSTALL}/etc/furnace-hosting"
+      cp -L /etc/ssl/certs/java/cacerts "${CRAFT_PART_INSTALL}/etc/furnace-hosting/java-cacerts"

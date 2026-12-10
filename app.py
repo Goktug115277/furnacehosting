@@ -66,7 +66,13 @@ def get_resource_path(relative_path):
 
 DATA_DIR = os.path.join(get_base_dir(), "servers_data")
 SERVERS_JSON = os.path.join(DATA_DIR, "servers.json")
-LOCAL_APPDATA_SETTINGS_DIR = os.path.join(os.path.expandvars(r"%LOCALAPPDATA%"), "FurnaceHosting")
+if sys.platform == "linux":
+    LOCAL_APPDATA_SETTINGS_DIR = os.path.join(
+        os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"),
+        "furnace-hosting",
+    )
+else:
+    LOCAL_APPDATA_SETTINGS_DIR = os.path.join(os.path.expandvars(r"%LOCALAPPDATA%"), "FurnaceHosting")
 APPDATA_SETTINGS_JSON = os.path.join(LOCAL_APPDATA_SETTINGS_DIR, "settings.json")
 LOCAL_SETTINGS_JSON = os.path.join(DATA_DIR, "settings.json")
 
@@ -1041,12 +1047,28 @@ class Api:
                     silent_run([bin_path, "reset"], capture_output=True, timeout=5)
                 except Exception:
                     pass
-            toml_path = os.path.expandvars(r"%LOCALAPPDATA%\playit_gg\playit.toml")
-            if os.path.exists(toml_path):
-                try:
-                    os.remove(toml_path)
-                except Exception:
-                    pass
+            if sys.platform == "linux":
+                linux_toml_paths = [
+                    os.path.join(
+                        os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"),
+                        "playit_gg",
+                        "playit.toml",
+                    ),
+                    os.path.expanduser("~/.config/playit_gg/playit.toml"),
+                ]
+                for toml_path in dict.fromkeys(linux_toml_paths):
+                    if os.path.exists(toml_path):
+                        try:
+                            os.remove(toml_path)
+                        except Exception:
+                            pass
+            else:
+                toml_path = os.path.expandvars(r"%LOCALAPPDATA%\playit_gg\playit.toml")
+                if os.path.exists(toml_path):
+                    try:
+                        os.remove(toml_path)
+                    except Exception:
+                        pass
             playit_manager.claim_url = None
             playit_manager.tunnel_address = None
             playit_manager.status = "idle"
@@ -1795,6 +1817,16 @@ class Api:
         os.makedirs(srv_folder, exist_ok=True)
         if os.name == 'nt':
             os.startfile(srv_folder)
+        elif sys.platform == "linux":
+            try:
+                subprocess.Popen(
+                    ["xdg-open", srv_folder],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+            except Exception:
+                pass
         return {"success": True}
 
     def open_plugins_folder(self, server_id=None):
@@ -1805,6 +1837,16 @@ class Api:
         os.makedirs(plugins_dir, exist_ok=True)
         if os.name == 'nt':
             os.startfile(plugins_dir)
+        elif sys.platform == "linux":
+            try:
+                subprocess.Popen(
+                    ["xdg-open", plugins_dir],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+            except Exception:
+                pass
         return {"success": True, "path": plugins_dir}
 
     def create_backup(self, server_id):

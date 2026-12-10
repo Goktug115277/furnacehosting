@@ -1,0 +1,90 @@
+#!/bin/bash
+# Furnace Hosting snap launcher
+#
+# app.py stores everything next to itself (servers_data/, playit.exe, settings).
+# Because $SNAP is read-only, we create a writable home (~/FurnaceHosting) that
+# contains symlinks to the read-only application files, then run app.py from there.
+set -euo pipefail
+
+SNAP_DIR="${SNAP:?This launcher must be run from the snap}"
+SNAP_STABLE="/snap/${SNAP_INSTANCE_NAME:-${SNAP_NAME:-furnace-hosting}}/current"
+[ -d "${SNAP_STABLE}" ] || SNAP_STABLE="${SNAP_DIR}"
+
+FH_HOME="${FURNACE_HOME:-${HOME}/FurnaceHosting}"
+mkdir -p "${FH_HOME}" "${FH_HOME}/servers_data" "${FH_HOME}/logs" "${FH_HOME}/.runtime"
+
+if [ ! -w "${FH_HOME}" ]; then
+  echo "Furnace Hosting: ${FH_HOME} is not writable." >&2
+  exit 1
+fi
+
+# --- Application files (symlinks via /snap/<name>/current survive snap refreshes) ---
+for f in app.py index.html logo.png icon.ico; do
+  ln -sfn "${SNAP_STABLE}/app/${f}" "${FH_HOME}/${f}"
+done
+
+# --- Playit.gg agent ---
+# app.py searches for "playit.exe" next to app.py and would otherwise download the
+# Windows build. Always (re)link the native Linux agent under that name.
+ln -sfn "${SNAP_STABLE}/bin/playit" "${FH_HOME}/playit.exe"
+
+# --- Java selection ---
+# Prefer the host Java if it is 21 or newer (needed for 26.x servers that require Java 25),
+# otherwise fall back to the bundled OpenJDK 21 runtime.
+java_major() {
+  local out
+  out="$("$1" -version 2>&1 | head -n 1)" || return 1
+  echo "${out}" | sed -n 's/.*version "\([0-9]*\)\(\.\([0-9]*\)\)\{0,1\}.*/\1 \3/p' |
+    awk '{ if ($1 == 1 && $2 != "") print $2; else print $1 }'
+}
+
+BUNDLED_JAVA_HOME="$(ls -d "${SNAP_DIR}"/usr/lib/jvm/java-21-openjdk-* 2>/dev/null | head -n 1 || true)"
+USE_BUNDLED_JAVA=1
+case "${FURNACE_JAVA:-auto}" in
+  host)    USE_BUNDLED_JAVA=0 ;;
+  bundled) USE_BUNDLED_JAVA=1 ;;
+  *)
+    if HOST_JAVA="$(command -v java 2>/dev/null)"; then
+      HOST_MAJOR="$(java_major "${HOST_JAVA}" 2>/dev/null || echo 0)"
+      if [ "${HOST_MAJOR:-0}" -ge 21 ] 2>/dev/null; then
+        USE_BUNDLED_JAVA=0
+      fi
+    fi
+    ;;
+esac
+
+if [ "${USE_BUNDLED_JAVA}" = "1" ] && [ -n "${BUNDLED_JAVA_HOME}" ] && [ -x "${BUNDLED_JAVA_HOME}/bin/java" ]; then
+  export JAVA_HOME="${BUNDLED_JAVA_HOME}"
+  export PATH="${BUNDLED_JAVA_HOME}/bin:${PATH}"
+  if [ ! -s /etc/ssl/certs/java/cacerts ] && [ -s "${SNAP_DIR}/etc/furnace-hosting/java-cacerts" ]; then
+    export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Djavax.net.ssl.trustStore=${SNAP_DIR}/etc/furnace-hosting/java-cacerts -Djavax.net.ssl.trustStorePassword=changeit"
+  fi
+elif [ -n "${BUNDLED_JAVA_HOME}" ]; then
+  # Keep the bundled runtime available as a last resort.
+  export PATH="${PATH}:${BUNDLED_JAVA_HOME}/bin"
+fi
+
+# --- GUI backend (pywebview -> Qt6 WebEngine) ---
+export PYWEBVIEW_GUI="${PYWEBVIEW_GUI:-qt}"
+export QT_API="${QT_API:-pyqt6}"
+# Chromium's sandbox needs unprivileged user namespaces, which Ubuntu 24.04+ restricts
+# for unconfined binaries; the embedded page is the app's own local UI.
+export QTWEBENGINE_DISABLE_SANDBOX=1
+export PYTHONNOUSERSITE=1
+export PYTHONDONTWRITEBYTECODE=1
+
+# app.py resolves some Windows-only %LOCALAPPDATA% paths relative to the working
+# directory; keep them inside the hidden runtime folder.
+cd "${FH_HOME}/.runtime"
+
+PYTHON_BIN="${SNAP_DIR}/bin/python3"
+LOG_FILE="${FH_HOME}/logs/furnace-hosting.log"
+
+if [ -t 1 ]; then
+  exec "${PYTHON_BIN}" "${FH_HOME}/app.py" "$@"
+else
+  {
+    echo "===== Furnace Hosting started $(date -Iseconds) ====="
+  } >> "${LOG_FILE}"
+  exec "${PYTHON_BIN}" "${FH_HOME}/app.py" "$@" >> "${LOG_FILE}" 2>&1
+fi

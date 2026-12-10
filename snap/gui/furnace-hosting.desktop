@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Furnace Hosting
+GenericName=Minecraft Server Manager
+Comment=Create, manage and share Minecraft servers without port forwarding
+Exec=furnace-hosting
+Icon=${SNAP}/meta/gui/furnace-hosting.png
+Terminal=false
+Categories=Game;Utility;Network;
+Keywords=minecraft;server;hosting;playit;paper;
+StartupNotify=true

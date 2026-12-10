@@ -1,0 +1,7 @@
+# Linux runtime dependencies for the Furnace Hosting snap.
+# (The Windows requirements.txt also lists PyInstaller, which is not needed here.)
+pywebview>=6.0,<7
+QtPy>=2.4
+PyQt6>=6.7
+PyQt6-WebEngine>=6.7
+psutil>=7.0
