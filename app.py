@@ -157,6 +157,219 @@ def open_url(req, timeout=10):
                 return urllib.request.urlopen(req, timeout=timeout, context=ssl._create_unverified_context())
         raise
 
+# ==================== LINUX SNAP HARİCİ KOMUT & PANO YARDIMCILARI ====================
+_LINUX_SNAP_ENV_KEYS = (
+    "LD_LIBRARY_PATH",
+    "PYTHONHOME",
+    "PYTHONPATH",
+    "QT_QPA_PLATFORM",
+    "QT_XCB_GL_INTEGRATION",
+    "QT_QUICK_BACKEND",
+    "LIBGL_DRIVERS_PATH",
+    "__EGL_VENDOR_LIBRARY_DIRS",
+    "QTWEBENGINE_CHROMIUM_FLAGS",
+)
+
+def _clean_linux_env():
+    env = os.environ.copy()
+    for key in _LINUX_SNAP_ENV_KEYS:
+        env.pop(key, None)
+    return env
+
+def _open_external_linux(target):
+    target_str = str(target or "").strip()
+    if not target_str:
+        return False
+    clean_env = _clean_linux_env()
+    subprocess.Popen(
+        ["xdg-open", target_str],
+        env=clean_env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    return True
+
+def _copy_to_clipboard_linux(text):
+    text_str = "" if text is None else str(text)
+    encoded = text_str.encode("utf-8")
+    clean_env = _clean_linux_env()
+
+    tools = []
+    if clean_env.get("WAYLAND_DISPLAY"):
+        tools.append(["wl-copy"])
+    tools.extend([
+        ["xclip", "-selection", "clipboard"],
+        ["xsel", "--clipboard", "--input"],
+    ])
+    if not clean_env.get("WAYLAND_DISPLAY"):
+        tools.append(["wl-copy"])
+
+    for cmd in tools:
+        exe = shutil.which(cmd[0], path=clean_env.get("PATH"))
+        if not exe:
+            continue
+        try:
+            res = subprocess.run(
+                [exe] + cmd[1:],
+                input=encoded,
+                env=clean_env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=3,
+            )
+            if res.returncode == 0:
+                return True
+        except Exception:
+            continue
+
+    # Sistemde wl-copy / xclip / xsel yoksa QApplication.clipboard().setText() ana Qt iş parçacığında çağrılır
+    try:
+        try:
+            from PyQt6.QtCore import QTimer
+            from PyQt6.QtWidgets import QApplication
+        except ImportError:
+            from qtpy.QtCore import QTimer
+            from qtpy.QtWidgets import QApplication
+
+        app_inst = QApplication.instance()
+        if app_inst is not None:
+            def _set_qt_clipboard():
+                try:
+                    cb = QApplication.clipboard()
+                    if cb is not None:
+                        cb.setText(text_str)
+                except Exception:
+                    pass
+            try:
+                QTimer.singleShot(0, app_inst, _set_qt_clipboard)
+            except TypeError:
+                QTimer.singleShot(0, _set_qt_clipboard)
+            return True
+    except Exception:
+        pass
+    return False
+
+_LINUX_WEBVIEW_BRIDGE_JS = r"""
+(function () {
+  if (window.__furnaceLinuxHooksInstalled) return;
+  window.__furnaceLinuxHooksInstalled = true;
+
+  const origWindowOpen = window.open ? window.open.bind(window) : null;
+  window.open = function (url, target, features) {
+    try {
+      const urlStr = String(url || '');
+      if (/^https?:\/\//i.test(urlStr) && window.pywebview && window.pywebview.api && window.pywebview.api.open_external_url) {
+        window.pywebview.api.open_external_url(urlStr);
+        return null;
+      }
+    } catch (e) {}
+    return origWindowOpen ? origWindowOpen(url, target, features) : null;
+  };
+
+  function safeLinuxCopy(text) {
+    const str = String(text ?? '');
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.copy_to_clipboard) {
+      return Promise.resolve(window.pywebview.api.copy_to_clipboard(str)).then((res) => {
+        if (res && res.success === false) {
+          throw new Error(res.error || 'Clipboard copy failed');
+        }
+      });
+    }
+    return Promise.reject(new Error('Clipboard bridge unavailable'));
+  }
+
+  try {
+    const safeClipboard = { writeText: safeLinuxCopy };
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      get: () => safeClipboard,
+    });
+  } catch (e) {
+    try {
+      if (navigator.clipboard) navigator.clipboard.writeText = safeLinuxCopy;
+    } catch (e2) {}
+  }
+
+  const origExecCommand = document.execCommand ? document.execCommand.bind(document) : null;
+  document.execCommand = function (cmd, showUI, value) {
+    if (String(cmd || '').toLowerCase() === 'copy') {
+      try {
+        let txt = '';
+        const ae = document.activeElement;
+        if (ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT') && typeof ae.value === 'string') {
+          const s = ae.selectionStart;
+          const eIdx = ae.selectionEnd;
+          txt = (typeof s === 'number' && typeof eIdx === 'number' && eIdx > s) ? ae.value.slice(s, eIdx) : ae.value;
+        } else if (window.getSelection) {
+          txt = String(window.getSelection() || '');
+        }
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.copy_to_clipboard) {
+          window.pywebview.api.copy_to_clipboard(txt);
+          return true;
+        }
+      } catch (e) {}
+    }
+    return origExecCommand ? origExecCommand(cmd, showUI, value) : false;
+  };
+})();
+"""
+
+def _install_linux_runtime_hooks():
+    if sys.platform != "linux":
+        return
+
+    def _linux_webbrowser_open(url, new=0, autoraise=True):
+        try:
+            return _open_external_linux(url)
+        except Exception:
+            return False
+
+    webbrowser.open = _linux_webbrowser_open
+    webbrowser.open_new = lambda url: _linux_webbrowser_open(url, new=1)
+    webbrowser.open_new_tab = lambda url: _linux_webbrowser_open(url, new=2)
+
+    try:
+        try:
+            from PyQt6.QtGui import QDesktopServices
+        except ImportError:
+            from qtpy.QtGui import QDesktopServices
+
+        _orig_open_url = QDesktopServices.openUrl
+
+        def _patched_open_url(qurl):
+            try:
+                url_str = qurl.toString() if hasattr(qurl, "toString") else str(qurl)
+                if url_str:
+                    return _open_external_linux(url_str)
+            except Exception:
+                pass
+            return _orig_open_url(qurl)
+
+        QDesktopServices.openUrl = staticmethod(_patched_open_url)
+    except Exception:
+        pass
+
+    try:
+        import webview.platforms.qt as _wv_qt
+        _nav_cls = getattr(getattr(_wv_qt, "BrowserView", None), "NavigationHandler", None)
+        if _nav_cls is not None and hasattr(_nav_cls, "acceptNavigationRequest"):
+            _orig_accept = _nav_cls.acceptNavigationRequest
+
+            def _patched_accept(self, url, nav_type, is_main_frame):
+                try:
+                    url_str = url.toString() if hasattr(url, "toString") else str(url)
+                    if url_str.startswith(("http://", "https://")) and not url_str.startswith(("http://127.0.0.1", "http://localhost")):
+                        _open_external_linux(url_str)
+                        return False
+                except Exception:
+                    pass
+                return _orig_accept(self, url, nav_type, is_main_frame)
+
+            _nav_cls.acceptNavigationRequest = _patched_accept
+    except Exception:
+        pass
+
 def load_json_file(file_path, default=None):
     if default is None:
         default = []
@@ -1061,11 +1274,37 @@ class Api:
         except Exception as e:
             return {"success": False, "error": str(e)}
 
+    # Harici Link Açma & Pano Kopyalama
+    def open_external_url(self, url):
+        target_url = str(url or "").strip()
+        if not target_url:
+            return {"success": False, "error": "Empty URL"}
+        try:
+            if sys.platform == "linux":
+                _open_external_linux(target_url)
+            else:
+                webbrowser.open(target_url)
+            return {"success": True, "url": target_url}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def copy_to_clipboard(self, text):
+        try:
+            if sys.platform == "linux":
+                ok = _copy_to_clipboard_linux(text)
+                return {"success": ok}
+            return {"success": False, "error": "Not needed on this platform"}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
     # Playit Link Açma
     def open_playit_claim(self):
         target_url = playit_manager.claim_url or "https://playit.gg/account/setup/new-tunnel"
         try:
-            webbrowser.open(target_url)
+            if sys.platform == "linux":
+                _open_external_linux(target_url)
+            else:
+                webbrowser.open(target_url)
             return {"success": True, "url": target_url}
         except Exception as e:
             return {"success": False, "error": str(e)}
@@ -1073,7 +1312,10 @@ class Api:
     def open_playit_panel(self):
         target_url = "https://playit.gg/account/setup/new-tunnel"
         try:
-            webbrowser.open(target_url)
+            if sys.platform == "linux":
+                _open_external_linux(target_url)
+            else:
+                webbrowser.open(target_url)
             return {"success": True, "url": target_url}
         except Exception as e:
             return {"success": False, "error": str(e)}
@@ -1859,12 +2101,7 @@ class Api:
             os.startfile(srv_folder)
         elif sys.platform == "linux":
             try:
-                subprocess.Popen(
-                    ["xdg-open", srv_folder],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    start_new_session=True,
-                )
+                _open_external_linux(srv_folder)
             except Exception:
                 pass
         return {"success": True}
@@ -1879,12 +2116,7 @@ class Api:
             os.startfile(plugins_dir)
         elif sys.platform == "linux":
             try:
-                subprocess.Popen(
-                    ["xdg-open", plugins_dir],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    start_new_session=True,
-                )
+                _open_external_linux(plugins_dir)
             except Exception:
                 pass
         return {"success": True, "path": plugins_dir}
@@ -2021,6 +2253,8 @@ class Api:
             return {"success": False, "error": str(e)}
 
 def main():
+    if sys.platform == "linux":
+        _install_linux_runtime_hooks()
     settings = load_app_settings()
     ensure_data_dirs()
     html_path = get_resource_path("index.html")
@@ -2079,6 +2313,11 @@ def main():
             pass
 
     def on_loaded():
+        if sys.platform == "linux":
+            try:
+                window.evaluate_js(_LINUX_WEBVIEW_BRIDGE_JS)
+            except Exception:
+                pass
         threading.Thread(target=set_win32_window_icon, daemon=True).start()
 
     window.events.loaded += on_loaded
