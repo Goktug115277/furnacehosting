@@ -1,22 +1,34 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta name="google-site-verification" content="dCCZlB2fUTJ1oZtDuYZ7CSWlouRUHlulxOw4IENb7Ng" />
+  <meta name="google-site-verification" content="pisfYMuq-0er1ol-ktGAdnuDW0fPIdLNC_yd6h5_xHo" />
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Furnace Hosting - Local Minecraft Server Manager</title>
-  <meta name="description" content="Free, open-source desktop app to host Minecraft servers on your PC without port forwarding.">
+  <title>Furnace Hosting - Free Minecraft Server Hosting Without Port Forwarding | Custom Subdomain</title>
+  <meta name="description" content="Host a free, lag-free Minecraft server on your own PC without port forwarding or Playit.gg. Pick your own portless .furnacemc.xyz IP. Best Aternos & SquidServers alternative for Windows and Linux. Ücretsiz, port açmadan kendi bilgisayarında Minecraft sunucusu kur.">
+  <meta name="keywords" content="free minecraft server, minecraft server hosting, host minecraft server on pc, minecraft server without port forwarding, no playit minecraft server, custom minecraft ip, aternos alternative, squidservers alternative, local minecraft server manager, paper server maker, fabric server host, ücretsiz minecraft sunucu, ücretsiz minecraft server kurma, port açmadan minecraft sunucu, bilgisayardan minecraft sunucu açma, aternos alternatifi, lagsız minecraft sunucu, kendi ipni seç minecraft, furnace hosting, furnacemc">
   <meta name="robots" content="index, follow">
-  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="canonical" href="https://furnacehosting.com/">
+  <meta property="og:title" content="Furnace Hosting - Free Portless Minecraft Server on Your PC">
+  <meta property="og:description" content="No port forwarding, no Playit.gg, no queues. Pick your own custom .furnacemc.xyz address and host lag-free Minecraft servers on Windows & Linux.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://furnacehosting.com/">
+  <meta property="og:image" content="https://furnacehosting.com/logo.jpg">
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
+  <link rel="apple-touch-icon" href="logo.jpg">
   <style>
     :root {
       --bg: #11141a;
       --surface: #191e27;
+      --surface-highlight: #1f2532;
       --border: #262d3a;
       --text: #f3f4f6;
       --muted: #9ca3af;
       --accent: #ff6b00;
       --accent-hover: #e56000;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
     }
 
     * {
@@ -60,6 +72,7 @@
       width: 32px;
       height: 32px;
       border-radius: 7px;
+      object-fit: cover;
     }
 
     .lang-switch {
@@ -94,7 +107,7 @@
     }
 
     .hero {
-      max-width: 640px;
+      max-width: 680px;
       margin-bottom: 48px;
     }
 
@@ -103,7 +116,11 @@
       font-size: 13px;
       font-weight: 600;
       color: #fdba74;
-      margin-bottom: 12px;
+      background: rgba(255, 107, 0, 0.12);
+      border: 1px solid rgba(255, 107, 0, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 16px;
       text-decoration: none;
     }
 
@@ -122,7 +139,43 @@
     .hero p {
       color: var(--muted);
       font-size: 16px;
-      margin-bottom: 28px;
+      margin-bottom: 20px;
+    }
+
+    .ip-preview {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 24px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      flex-wrap: wrap;
+    }
+
+    .ip-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .ip-text strong {
+      color: var(--accent);
+    }
+
+    .ip-badge {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green);
+      background: rgba(34, 197, 94, 0.12);
+      padding: 2px 8px;
+      border-radius: 4px;
     }
 
     .buttons {
@@ -166,16 +219,17 @@
       color: var(--muted);
     }
 
-    .screenshots-section {
+    .screenshots-section,
+    .compare-section {
       border-top: 1px solid var(--border);
       padding-top: 32px;
       margin-bottom: 44px;
     }
 
     .section-title {
-      font-size: 15px;
+      font-size: 18px;
       font-weight: 700;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       color: var(--text);
     }
 
@@ -225,17 +279,84 @@
       gap: 20px;
       border-top: 1px solid var(--border);
       padding-top: 32px;
+      margin-bottom: 44px;
+    }
+
+    .feature {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
     }
 
     .feature h3 {
       font-size: 16px;
       font-weight: 700;
       margin-bottom: 6px;
+      color: var(--text);
     }
 
     .feature p {
       font-size: 14px;
       color: var(--muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      min-width: 600px;
+    }
+
+    th, td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      font-weight: 700;
+      color: var(--text);
+      background: #141820;
+    }
+
+    th.col-fh, td.col-fh {
+      background: rgba(255, 107, 0, 0.08);
+      border-left: 1px solid rgba(255, 107, 0, 0.25);
+      border-right: 1px solid rgba(255, 107, 0, 0.25);
+    }
+
+    th.col-fh {
+      color: var(--accent);
+    }
+
+    td.col-label {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .yes {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .no {
+      color: var(--red);
+    }
+
+    .warn {
+      color: var(--yellow);
     }
 
     .lightbox {
@@ -323,7 +444,7 @@
 
   <nav>
     <a href="#" class="brand">
-      <img src="logo.png" alt="Furnace Hosting" onerror="this.style.display='none'">
+      <img src="logo.jpg" alt="Furnace Hosting" onerror="this.style.display='none'">
       <span>Furnace Hosting</span>
     </a>
     <div class="lang-switch">
@@ -335,64 +456,123 @@
   <main>
     <section class="hero">
       <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="tag" data-i18n="tag">
-        Open Source (MIT) • v1.3.0
+        No Playit.gg • Custom Portless IP • Open Source (MIT)
       </a>
-      <h1 data-i18n-html="title">Run a Minecraft server on your PC <span>without port forwarding</span>.</h1>
+      <h1 data-i18n-html="title">Host a free Minecraft server with <span>your own custom IP</span>.</h1>
       <p data-i18n="desc">
-        Furnace Hosting sets up Paper, Purpur, Spigot, Fabric, or Vanilla locally and connects it to the internet via Playit.gg. Manage plugins, console logs, and players from one simple desktop app.
+        No port forwarding, no Playit.gg, and no queues. Furnace Hosting runs Paper, Purpur, Spigot, Fabric, or Vanilla on your own PC and connects it instantly via our built-in native tunnel.
       </p>
+      <div class="ip-preview">
+        <span class="ip-dot"></span>
+        <span class="ip-text"><strong>smp</strong>.furnacemc.xyz</span>
+        <span class="ip-badge" data-i18n="ipBadge">Portless & Instant</span>
+      </div>
       <div class="buttons">
-        <a href="https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe" class="btn-primary" data-i18n="dlBtn">
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.4.0/FurnaceHosting_Setup.exe" class="btn-primary" data-i18n="dlBtn">
           Download for Windows
         </a>
-        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.3.0(linux)/furnace-hosting-snap.zip" class="btn-primary" data-i18n="dlLinuxBtn">
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.4.0/furnace-hosting_1.4.0_amd64.snap" class="btn-primary" data-i18n="dlLinuxBtn">
           Download for Linux
         </a>
         <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="btn-secondary" data-i18n="srcBtn">
           GitHub Repository
         </a>
       </div>
-      <div class="note" data-i18n="note">Windows 10/11 (64-bit) & Linux (Snap) • Free & open source</div>
+      <div class="note" data-i18n="note">Windows 10/11 (64-bit) & Linux (Snap) • Free, ad-free & open source</div>
+    </section>
+
+    <section class="features">
+      <div class="feature">
+        <h3 data-i18n="f1Title">Pick Your Own .furnacemc.xyz IP</h3>
+        <p data-i18n="f1Desc">Forget ugly random Playit addresses and port numbers. Choose your own clean subdomain like smp.furnacemc.xyz and share it with friends.</p>
+      </div>
+      <div class="feature">
+        <h3 data-i18n="f2Title">Built-In Fast Native Tunnel</h3>
+        <p data-i18n="f2Desc">Powered by our own lightweight tunnel built right into the app—no Playit.gg, no extra downloads, and instant low-latency joins.</p>
+      </div>
+      <div class="feature">
+        <h3 data-i18n="f3Title">1-Click Plugins, Mods & Full Control</h3>
+        <p data-i18n="f3Desc">Install from Modrinth & CurseForge in one click, customize RAM, edit MOTD colors, manage backups, and run lag-free on your own hardware.</p>
+      </div>
+    </section>
+
+    <section class="compare-section">
+      <h2 class="section-title" data-i18n="cmpTitle">Furnace Hosting vs SquidServers vs Aternos</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thFeature">Feature</th>
+              <th class="col-fh">Furnace Hosting</th>
+              <th>SquidServers</th>
+              <th>Aternos</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-label" data-i18n="r1Label">Custom Subdomain (Portless)</td>
+              <td class="col-fh yes" data-i18n="r1Fh">✓ Yes (name.furnacemc.xyz)</td>
+              <td class="no" data-i18n="r1Sq">✗ Random Playit IP + Port</td>
+              <td class="yes" data-i18n="r1At">✓ Yes (.aternos.me)</td>
+            </tr>
+            <tr>
+              <td class="col-label" data-i18n="r2Label">No Playit.gg / 3rd-Party Tunnel</td>
+              <td class="col-fh yes" data-i18n="r2Fh">✓ Built-in native tunnel</td>
+              <td class="no" data-i18n="r2Sq">✗ Depends on Playit.gg</td>
+              <td class="yes" data-i18n="r2At">✓ Cloud hosted</td>
+            </tr>
+            <tr>
+              <td class="col-label" data-i18n="r3Label">Queue & Ads</td>
+              <td class="col-fh yes" data-i18n="r3Fh">✓ Zero queue, zero ads</td>
+              <td class="yes" data-i18n="r3Sq">✓ No queue</td>
+              <td class="no" data-i18n="r3At">✗ Wait queues & heavy ads</td>
+            </tr>
+            <tr>
+              <td class="col-label" data-i18n="r4Label">RAM & Performance</td>
+              <td class="col-fh yes" data-i18n="r4Fh">✓ Unlimited (Your PC)</td>
+              <td class="yes" data-i18n="r4Sq">✓ Your PC</td>
+              <td class="no" data-i18n="r4At">✗ Strict RAM limits & lag</td>
+            </tr>
+            <tr>
+              <td class="col-label" data-i18n="r5Label">Open Source</td>
+              <td class="col-fh yes" data-i18n="r5Fh">✓ Yes (MIT License)</td>
+              <td class="no" data-i18n="r5Sq">✗ Closed source</td>
+              <td class="no" data-i18n="r5At">✗ Closed source</td>
+            </tr>
+            <tr>
+              <td class="col-label" data-i18n="r6Label">OS Support</td>
+              <td class="col-fh yes" data-i18n="r6Fh">✓ Windows & Linux (Snap)</td>
+              <td class="warn" data-i18n="r6Sq">⚠ Mainly Windows</td>
+              <td class="yes" data-i18n="r6At">✓ Web Browser</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="screenshots-section">
       <h2 class="section-title" data-i18n="ssTitle">Screenshots</h2>
       <div class="thumbs-grid">
         <button type="button" class="thumb-card" onclick="openLightbox('dashboard.png', 's1')">
-          <img src="dashboard.png" alt="Dashboard" onerror="this.parentElement.style.display='none'">
+          <img src="dashboard.png" alt="Furnace Hosting Dashboard" onerror="this.parentElement.style.display='none'">
           <span data-i18n="s1">Dashboard</span>
         </button>
         <button type="button" class="thumb-card" onclick="openLightbox('plugins.png', 's2')">
-          <img src="plugins.png" alt="Plugin Store" onerror="this.parentElement.style.display='none'">
+          <img src="plugins.png" alt="Minecraft Plugin Store" onerror="this.parentElement.style.display='none'">
           <span data-i18n="s2">Plugin Store</span>
         </button>
         <button type="button" class="thumb-card" onclick="openLightbox('console.png', 's3')">
-          <img src="console.png" alt="Live Console" onerror="this.parentElement.style.display='none'">
+          <img src="console.png" alt="Live Minecraft Console" onerror="this.parentElement.style.display='none'">
           <span data-i18n="s3">Live Console</span>
         </button>
         <button type="button" class="thumb-card" onclick="openLightbox('properties.png', 's4')">
-          <img src="properties.png" alt="MOTD & Settings" onerror="this.parentElement.style.display='none'">
+          <img src="properties.png" alt="MOTD and Server Settings" onerror="this.parentElement.style.display='none'">
           <span data-i18n="s4">MOTD & Settings</span>
         </button>
         <button type="button" class="thumb-card" onclick="openLightbox('players.png', 's5')">
-          <img src="players.png" alt="Players" onerror="this.parentElement.style.display='none'">
+          <img src="players.png" alt="Minecraft Player Manager" onerror="this.parentElement.style.display='none'">
           <span data-i18n="s5">Players</span>
         </button>
-      </div>
-    </section>
-
-    <section class="features">
-      <div class="feature">
-        <h3 data-i18n="f1Title">No Port Forwarding</h3>
-        <p data-i18n="f1Desc">Built-in Playit.gg tunnel gives you a shareable IP address automatically, including UDP setup for Simple Voice Chat.</p>
-      </div>
-      <div class="feature">
-        <h3 data-i18n="f2Title">1-Click Plugins & Mods</h3>
-        <p data-i18n="f2Desc">Search and install compatible plugins or mods straight from Modrinth and CurseForge without manual downloads.</p>
-      </div>
-      <div class="feature">
-        <h3 data-i18n="f3Title">Full Local Control</h3>
-        <p data-i18n="f3Desc">Live console, MOTD color editor, player permissions, and backups running directly on your own hardware.</p>
       </div>
     </section>
   </main>
@@ -416,47 +596,101 @@
 
     const i18n = {
       en: {
-        tag: "Open Source (MIT) • v1.3.0",
-        title: "Run a Minecraft server on your PC <span>without port forwarding</span>.",
-        desc: "Furnace Hosting sets up Paper, Purpur, Spigot, Fabric, or Vanilla locally and connects it to the internet via Playit.gg. Manage plugins, console logs, and players from one simple desktop app.",
+        tag: "No Playit.gg • Custom Portless IP • Open Source (MIT)",
+        title: "Host a free Minecraft server with <span>your own custom IP</span>.",
+        desc: "No port forwarding, no Playit.gg, and no queues. Furnace Hosting runs Paper, Purpur, Spigot, Fabric, or Vanilla on your own PC and connects it instantly via our built-in native tunnel.",
+        ipBadge: "Portless & Instant",
         dlBtn: "Download for Windows",
         dlLinuxBtn: "Download for Linux",
         srcBtn: "GitHub Repository",
-        note: "Windows 10/11 (64-bit) & Linux (Snap) • Free & open source",
+        note: "Windows 10/11 (64-bit) & Linux (Snap) • Free, ad-free & open source",
+        f1Title: "Pick Your Own .furnacemc.xyz IP",
+        f1Desc: "Forget ugly random Playit addresses and port numbers. Choose your own clean subdomain like smp.furnacemc.xyz and share it with friends.",
+        f2Title: "Built-In Fast Native Tunnel",
+        f2Desc: "Powered by our own lightweight tunnel built right into the app—no Playit.gg, no extra downloads, and instant low-latency joins.",
+        f3Title: "1-Click Plugins, Mods & Full Control",
+        f3Desc: "Install from Modrinth & CurseForge in one click, customize RAM, edit MOTD colors, manage backups, and run lag-free on your own hardware.",
+        cmpTitle: "Furnace Hosting vs SquidServers vs Aternos",
+        thFeature: "Feature",
+        r1Label: "Custom Subdomain (Portless)",
+        r1Fh: "✓ Yes (name.furnacemc.xyz)",
+        r1Sq: "✗ Random Playit IP + Port",
+        r1At: "✓ Yes (.aternos.me)",
+        r2Label: "No Playit.gg / 3rd-Party Tunnel",
+        r2Fh: "✓ Built-in native tunnel",
+        r2Sq: "✗ Depends on Playit.gg",
+        r2At: "✓ Cloud hosted",
+        r3Label: "Queue & Ads",
+        r3Fh: "✓ Zero queue, zero ads",
+        r3Sq: "✓ No queue",
+        r3At: "✗ Wait queues & heavy ads",
+        r4Label: "RAM & Performance",
+        r4Fh: "✓ Unlimited (Your PC)",
+        r4Sq: "✓ Your PC",
+        r4At: "✗ Strict RAM limits & lag",
+        r5Label: "Open Source",
+        r5Fh: "✓ Yes (MIT License)",
+        r5Sq: "✗ Closed source",
+        r5At: "✗ Closed source",
+        r6Label: "OS Support",
+        r6Fh: "✓ Windows & Linux (Snap)",
+        r6Sq: "⚠ Mainly Windows",
+        r6At: "✓ Web Browser",
         ssTitle: "Screenshots",
         s1: "Dashboard",
         s2: "Plugin Store",
         s3: "Live Console",
         s4: "MOTD & Settings",
         s5: "Players",
-        f1Title: "No Port Forwarding",
-        f1Desc: "Built-in Playit.gg tunnel gives you a shareable IP address automatically, including UDP setup for Simple Voice Chat.",
-        f2Title: "1-Click Plugins & Mods",
-        f2Desc: "Search and install compatible plugins or mods straight from Modrinth and CurseForge without manual downloads.",
-        f3Title: "Full Local Control",
-        f3Desc: "Live console, MOTD color editor, player permissions, and backups running directly on your own hardware.",
         footer: 'Open-source under MIT License • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">Goktug115277/furnacehosting</a>'
       },
       tr: {
-        tag: "Açık Kaynak (MIT) • v1.3.0",
-        title: "Modemden port açmadan <span>bilgisayarında Minecraft sunucusu</span> kur.",
-        desc: "Furnace Hosting; Paper, Purpur, Spigot, Fabric veya Vanilla sunucularını yerel olarak kurar ve Playit.gg ile internete bağlar. Eklentileri, canlı konsolu ve oyuncuları tek uygulamadan yönet.",
+        tag: "Playit.gg Yok • Portsuz Özel IP • Açık Kaynak (MIT)",
+        title: "Kendi seçtiğin IP ile <span>ücretsiz Minecraft sunucusu</span> kur.",
+        desc: "Modemden port açma yok, Playit.gg yok, sıra beklemek yok. Furnace Hosting; Paper, Purpur, Spigot, Fabric veya Vanilla sunucularını kendi bilgisayarında çalıştırır ve dahili tüneliyle anında internete bağlar.",
+        ipBadge: "Portsuz & Anında Bağlantı",
         dlBtn: "Windows İçin İndir",
         dlLinuxBtn: "Linux İçin İndir",
         srcBtn: "GitHub Deposu",
-        note: "Windows 10/11 (64-bit) & Linux (Snap) • Ücretsiz & açık kaynak",
-        ssTitle: "Screenshots",
+        note: "Windows 10/11 (64-bit) & Linux (Snap) • Ücretsiz, reklamsız & açık kaynak",
+        f1Title: "Kendi .furnacemc.xyz Adresini Seç",
+        f1Desc: "Playit'in verdiği rastgele adresleri ve port numaralarını unut. smp.furnacemc.xyz gibi kendi temiz subdomain'ini seç ve arkadaşlarına at.",
+        f2Title: "Hızlı Dahili Tünel",
+        f2Desc: "Doğrudan uygulamanın içine gömülü hafif tünel altyapısıyla çalışır—Playit.gg yok, ekstra kurulum yok, saniyesinde dünyaya bağlanır.",
+        f3Title: "Tek Tıkla Eklenti, Mod & Tam Kontrol",
+        f3Desc: "Modrinth ve CurseForge'dan tek tıkla kurulum, özel RAM ayarı, renkli MOTD düzenleyici ve yedekleme araçlarıyla kendi donanımında lagsız oyna.",
+        cmpTitle: "Furnace Hosting vs SquidServers vs Aternos",
+        thFeature: "Özellik",
+        r1Label: "Kendi IP'ni Seçme (Portsuz)",
+        r1Fh: "✓ Var (isim.furnacemc.xyz)",
+        r1Sq: "✗ Rastgele Playit IP + Port",
+        r1At: "✓ Var (.aternos.me)",
+        r2Label: "Playit.gg / Harici Tünel Bağımlılığı",
+        r2Fh: "✓ Yok (Kendi dahili tüneli)",
+        r2Sq: "✗ Playit.gg'ye bağımlı",
+        r2At: "✓ Bulut tabanlı",
+        r3Label: "Sıra Bekleme & Reklamlar",
+        r3Fh: "✓ Sıra yok, reklam yok",
+        r3Sq: "✓ Sıra yok",
+        r3At: "✗ Uzun sıralar & bol reklam",
+        r4Label: "RAM & Performans",
+        r4Fh: "✓ Limitsiz (Kendi PC gücün)",
+        r4Sq: "✓ Kendi PC gücün",
+        r4At: "✗ Kısıtlı RAM & lag",
+        r5Label: "Açık Kaynak",
+        r5Fh: "✓ Evet (MIT Lisansı)",
+        r5Sq: "✗ Kapalı kaynak",
+        r5At: "✗ Kapalı kaynak",
+        r6Label: "İşletim Sistemi Desteği",
+        r6Fh: "✓ Windows & Linux (Snap)",
+        r6Sq: "⚠ Ağırlıklı Windows",
+        r6At: "✓ Web Tarayıcı",
+        ssTitle: "Ekran Görüntüleri",
         s1: "Kontrol Paneli",
         s2: "Eklenti Mağazası",
         s3: "Canlı Konsol",
         s4: "MOTD & Ayarlar",
         s5: "Oyuncular",
-        f1Title: "Port Açmaya Gerek Yok",
-        f1Desc: "Dahili Playit.gg tüneli otomatik olarak paylaşılabilir IP adresi verir, Simple Voice Chat için UDP portunu tek tıkla ayarlar.",
-        f2Title: "Tek Tıkla Eklenti & Mod",
-        f2Desc: "Uyumlu eklenti ve modları tarayıcıyla uğraşmadan doğrudan Modrinth ve CurseForge üzerinden indirip kurar.",
-        f3Title: "Tam Yerel Kontrol",
-        f3Desc: "Canlı konsol, renkli MOTD düzenleyici, oyuncu yetkileri ve yedekleme araçları doğrudan kendi bilgisayarında çalışır.",
         footer: 'MIT Lisanslı Açık Kaynak Proje • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">Goktug115277/furnacehosting</a>'
       }
     };
