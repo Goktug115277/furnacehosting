@@ -22,6 +22,31 @@ import struct
 import hashlib
 import uuid
 import ctypes
+from furnace_tunnel import (
+    FurnaceTunnelManager,
+    TUNNEL_DOMAIN,
+    validate_subdomain,
+    suggest_subdomain,
+    detect_simple_voice_chat,
+    read_server_port,
+    read_voicechat_config,
+    write_voicechat_config,
+)
+from server_tools import (
+    ADOPTIUM_SUPPORTED_MAJORS,
+    JavaRuntimeManager,
+    FileManagerHelper,
+    analyze_server_crash,
+    safe_restore_backup,
+    prune_auto_backups,
+    save_server_icon_dataurl,
+    get_server_icon_dataurl,
+    delete_server_icon,
+    required_java_major_for_mc,
+    is_java_compatible_with_mc,
+    parse_tps_from_log_line,
+    analyze_plugin_performance,
+)
 
 # Set explicit Windows AppUserModelID so taskbar groups properly and displays application icon
 if os.name == 'nt':
@@ -77,6 +102,60 @@ else:
     LOCAL_APPDATA_SETTINGS_DIR = os.path.join(os.path.expandvars(r"%LOCALAPPDATA%"), "FurnaceHosting")
 APPDATA_SETTINGS_JSON = os.path.join(LOCAL_APPDATA_SETTINGS_DIR, "settings.json")
 LOCAL_SETTINGS_JSON = os.path.join(DATA_DIR, "settings.json")
+
+ANTIBOT_SOURCE = "FurnaceAntiBot"
+ANTIBOT_REASON = "Too many connections from the same IP (Anti-Bot Protection)"
+ANTIBOT_DEFAULT_MAX_PER_IP = 7
+
+def get_server_antibot_config(server_id):
+    if not server_id:
+        return False, ANTIBOT_DEFAULT_MAX_PER_IP
+    try:
+        servers = load_json_file(SERVERS_JSON, default=[])
+        for s in servers:
+            if s.get("id") == server_id:
+                enabled = bool(s.get("anti_bot_enabled", False))
+                max_ip = int(s.get("anti_bot_max_per_ip", ANTIBOT_DEFAULT_MAX_PER_IP) or ANTIBOT_DEFAULT_MAX_PER_IP)
+                return enabled, max(2, min(50, max_ip))
+    except Exception:
+        pass
+    return False, ANTIBOT_DEFAULT_MAX_PER_IP
+
+def add_ip_ban_to_disk(srv_folder, ip_addr, reason=ANTIBOT_REASON):
+    if not srv_folder or not ip_addr:
+        return
+    ip_path = os.path.join(srv_folder, "banned-ips.json")
+    ip_list = load_json_file(ip_path, default=[])
+    if not isinstance(ip_list, list):
+        ip_list = []
+    if not any(isinstance(entry, dict) and str(entry.get("ip", "")).strip() == ip_addr for entry in ip_list):
+        ip_list.append({
+            "ip": ip_addr,
+            "created": datetime.now().strftime("%Y-%m-%d %H:%M:%S +0000"),
+            "source": ANTIBOT_SOURCE,
+            "expires": "forever",
+            "reason": reason,
+        })
+        save_json_file(ip_path, ip_list)
+
+def remove_ip_ban_from_disk(srv_folder, ip_addr):
+    if not srv_folder or not ip_addr:
+        return
+    ip_path = os.path.join(srv_folder, "banned-ips.json")
+    ip_list = load_json_file(ip_path, default=[])
+    if not isinstance(ip_list, list):
+        return
+    filtered = [entry for entry in ip_list if not (isinstance(entry, dict) and str(entry.get("ip", "")).strip() == ip_addr)]
+    if len(filtered) != len(ip_list):
+        save_json_file(ip_path, filtered)
+
+def get_system_ram_info():
+    try:
+        total_gb = max(4, int(round(psutil.virtual_memory().total / (1024 ** 3))))
+    except Exception:
+        total_gb = 16
+    max_alloc = max(4, min(32, total_gb - 2 if total_gb > 6 else total_gb))
+    return {"total_ram_gb": total_gb, "max_alloc_ram_gb": max_alloc}
 
 APP_SETTINGS = {"lang": "en", "theme": "black"}
 
@@ -477,123 +556,206 @@ def read_player_nbt_info(srv_folder, uuid_str):
 
 _JAVA_CACHE = None
 
+java_manager = JavaRuntimeManager(
+    settings_dir=LOCAL_APPDATA_SETTINGS_DIR,
+    data_dir=DATA_DIR,
+    open_url_fn=open_url,
+    msg_l_fn=msg_l,
+)
+
 def detect_java_paths(force_refresh=False):
     global _JAVA_CACHE
     if _JAVA_CACHE is not None and not force_refresh:
         return _JAVA_CACHE
 
     found = []
+    portable_entries = {}
     try:
-        output = silent_check_output(["where.exe", "java"], stderr=subprocess.DEVNULL, text=True)
-        for line in output.strip().splitlines():
-            line = line.strip()
-            if os.path.exists(line) and line not in found:
-                found.append(line)
+        for pj in java_manager.find_portable_javas():
+            p = pj["path"]
+            if os.path.exists(p) and p not in found:
+                found.append(p)
+                portable_entries[p] = pj
     except Exception:
         pass
 
-    search_dirs = [
-        r"C:\Program Files\Eclipse Adoptium",
-        r"C:\Program Files\Java",
-        r"C:\Program Files\Microsoft",
-        r"C:\Program Files\BellSoft",
-        r"C:\Program Files (x86)\Java"
-    ]
-    for sdir in search_dirs:
-        if os.path.exists(sdir):
-            for root, dirs, files in os.walk(sdir):
-                if "java.exe" in files:
-                    p = os.path.join(root, "java.exe")
-                    if p not in found:
-                        found.append(p)
+    if os.name == 'nt':
+        try:
+            output = silent_check_output(["where.exe", "java"], stderr=subprocess.DEVNULL, text=True)
+            for line in output.strip().splitlines():
+                line = line.strip()
+                if os.path.exists(line) and line not in found:
+                    found.append(line)
+        except Exception:
+            pass
+
+        search_dirs = [
+            r"C:\Program Files\Eclipse Adoptium",
+            r"C:\Program Files\Java",
+            r"C:\Program Files\Microsoft",
+            r"C:\Program Files\BellSoft",
+        ]
+        for sdir in search_dirs:
+            if os.path.exists(sdir):
+                for root, dirs, files in os.walk(sdir):
+                    if "java.exe" in files:
+                        p = os.path.join(root, "java.exe")
+                        if p not in found:
+                            found.append(p)
+    else:
+        which_java = shutil.which("java")
+        if which_java and os.path.exists(which_java) and which_java not in found:
+            found.append(which_java)
+        linux_dirs = ["/usr/lib/jvm"]
+        snap_dir = os.environ.get("SNAP")
+        if snap_dir:
+            linux_dirs.append(os.path.join(snap_dir, "usr", "lib", "jvm"))
+        for sdir in linux_dirs:
+            if os.path.isdir(sdir):
+                for root, _dirs, files in os.walk(sdir):
+                    if "java" in files and os.path.basename(root) == "bin":
+                        p = os.path.join(root, "java")
+                        if p not in found:
+                            found.append(p)
 
     result = []
     for p in found:
-        try:
-            ver_out = silent_check_output([p, "-version"], stderr=subprocess.STDOUT, text=True, timeout=2)
-            first_line = ver_out.splitlines()[0] if ver_out else "Java"
-            result.append({"path": p, "name": f"{first_line} ({p})"})
-        except Exception:
-            result.append({"path": p, "name": p})
+        major, is_64bit, first_line = get_java_version_info(p)
+        if p in portable_entries:
+            result.append({
+                "path": p,
+                "name": portable_entries[p]["name"],
+                "major": major or portable_entries[p].get("major", 0),
+                "is_64bit": True,
+                "portable": True,
+            })
+            continue
+        # Ignore 32-bit Java installations — they crash whenever -Xmx >= 2G!
+        if not is_64bit:
+            continue
+        result.append({
+            "path": p,
+            "name": f"{first_line} ({p})" if first_line else p,
+            "major": major,
+            "is_64bit": True,
+            "portable": False,
+        })
 
     if not result:
-        result.append({"path": "java", "name": msg_l("System Default (java)", "Sistem Varsayılanı (java)")})
+        sys_major, sys_64, _ = get_java_version_info("java")
+        result.append({
+            "path": "java",
+            "name": msg_l("System Default (java)", "Sistem Varsayılanı (java)"),
+            "major": sys_major if sys_64 else 0,
+            "is_64bit": sys_64,
+            "portable": False,
+        })
 
     _JAVA_CACHE = result
     return result
 
-def get_java_major_version(java_path):
+def get_java_version_info(java_path):
+    """Return (major_version: int, is_64bit: bool, first_line: str)."""
+    if not java_path:
+        return 0, False, ""
+    low_path = str(java_path).lower()
     try:
         ver_out = silent_check_output([java_path, "-version"], stderr=subprocess.STDOUT, text=True, timeout=3)
+        first_line = ver_out.splitlines()[0].strip() if ver_out else ""
+        major = 0
         m = re.search(r'version "(\d+)(?:\.(\d+))?', ver_out)
         if m:
-            major = int(m.group(1))
-            if major == 1 and m.group(2):
-                return int(m.group(2))
-            return major
+            maj = int(m.group(1))
+            major = int(m.group(2)) if (maj == 1 and m.group(2)) else maj
+        low_out = ver_out.lower()
+        is_64bit = ("64-bit" in low_out or "amd64" in low_out or "aarch64" in low_out) and ("program files (x86)" not in low_path)
+        return major, is_64bit, first_line
     except Exception:
-        pass
-    return 0
+        return 0, False, ""
+
+def get_java_major_version(java_path):
+    major, _, _ = get_java_version_info(java_path)
+    return major
+
+def is_java_64bit(java_path):
+    _, is_64, _ = get_java_version_info(java_path)
+    return is_64
+
+def get_missing_java_major(version, resolved_java):
+    ver_str = str(version or "").strip()
+    if not resolved_java:
+        return required_java_major_for_mc(ver_str)
+    major, is_64, _ = get_java_version_info(resolved_java)
+    if (not is_64) or (not is_java_compatible_with_mc(ver_str, major)):
+        return required_java_major_for_mc(ver_str)
+    return None
 
 def resolve_java_for_version(version, requested_java_path=None):
     all_javas = detect_java_paths()
-    ver_str = str(version).strip()
-    is_26_plus = ver_str.startswith("26.")
+    ver_str = str(version or "").strip()
+    ideal_major = required_java_major_for_mc(ver_str)
 
-    if is_26_plus:
-        # 26.1+ için Java 25 gereklidir
-        if requested_java_path and get_java_major_version(requested_java_path) >= 25:
+    # 1. If the user's configured Java path is 64-bit AND compatible with this MC version, keep it
+    if requested_java_path and (requested_java_path == "java" or os.path.exists(requested_java_path)):
+        req_maj, req_64, _ = get_java_version_info(requested_java_path)
+        if req_64 and is_java_compatible_with_mc(ver_str, req_maj):
             return requested_java_path, None
-        for j in all_javas:
-            if get_java_major_version(j["path"]) >= 25:
-                return j["path"], msg_l(
-                    f"[Furnace Hosting] ℹ️ Minecraft {version} requires Java 25. Automatically selected Java 25 found on system: {j['path']}",
-                    f"[Furnace Hosting] ℹ️ Minecraft {version} sürümü Java 25 gerektirir. Sistemde bulunan Java 25 otomatik seçildi: {j['path']}"
-                )
-        return requested_java_path or "java", msg_l(
-            f"[Furnace Hosting] ❌ ERROR: Minecraft {version} requires Java 25! Java 25 was not found on your system.",
-            f"[Furnace Hosting] ❌ HATA: Minecraft {version} Java 25 gerektirir! Sisteminizde Java 25 bulunamadı."
-        )
-    else:
-        # 1.21.x ve altı
-        if requested_java_path and os.path.exists(requested_java_path):
-            return requested_java_path, None
-        for j in all_javas:
-            if get_java_major_version(j["path"]) == 21:
-                return j["path"], None
-        if all_javas:
-            return all_javas[0]["path"], None
-        return "java", None
+
+    # 2. Prefer exact ideal 64-bit Java major (e.g. Java 8 for MC 1.9, Java 17 for 1.18, Java 21 for 1.21, Java 25 for 26.x)
+    for j in all_javas:
+        if not j.get("is_64bit", False):
+            continue
+        jm = j.get("major") or get_java_major_version(j["path"])
+        if jm == ideal_major:
+            return j["path"], msg_l(
+                f"[Furnace Hosting] Minecraft {ver_str} requires 64-bit Java {ideal_major}. Auto-selected: {j['path']}",
+                f"[Furnace Hosting] Minecraft {ver_str} için 64-bit Java {ideal_major} otomatik seçildi: {j['path']}"
+            )
+
+    # 3. Any other compatible 64-bit Java installed on the system/portable dir
+    for j in all_javas:
+        if not j.get("is_64bit", False):
+            continue
+        jm = j.get("major") or get_java_major_version(j["path"])
+        if is_java_compatible_with_mc(ver_str, jm):
+            return j["path"], msg_l(
+                f"[Furnace Hosting] Auto-selected compatible 64-bit Java {jm} for Minecraft {ver_str}: {j['path']}",
+                f"[Furnace Hosting] Minecraft {ver_str} ile uyumlu 64-bit Java {jm} otomatik seçildi: {j['path']}"
+            )
+
+    # 4. Not installed (or only 32-bit Java exists) -> start_real_server will auto-download 64-bit Portable Java {ideal_major}!
+    return requested_java_path or "java", msg_l(
+        f"[Furnace Hosting] Minecraft {ver_str} requires 64-bit Java {ideal_major}. Preparing automatic Portable Java {ideal_major} (x64) download...",
+        f"[Furnace Hosting] Minecraft {ver_str} sürümü 64-bit Java {ideal_major} gerektiriyor. Taşınabilir 64-bit Java {ideal_major} otomatik indiriliyor..."
+    )
+
+_LATEST_MC_CACHE = {"version": None, "ts": 0.0}
+FALLBACK_LATEST_MC = "26.4"
+
+def get_latest_mc_version(force=False):
+    now = time.time()
+    if not force and _LATEST_MC_CACHE["version"] and (now - _LATEST_MC_CACHE["ts"]) < 600:
+        return _LATEST_MC_CACHE["version"]
+    try:
+        manifest_url = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+        req = urllib.request.Request(manifest_url, headers={"User-Agent": "FurnaceHosting/1.3"})
+        with open_url(req, timeout=5) as resp:
+            manifest = json.loads(resp.read().decode("utf-8"))
+        latest_rel = (manifest.get("latest") or {}).get("release")
+        if latest_rel:
+            _LATEST_MC_CACHE["version"] = str(latest_rel).strip()
+            _LATEST_MC_CACHE["ts"] = now
+            return _LATEST_MC_CACHE["version"]
+    except Exception:
+        pass
+    return _LATEST_MC_CACHE["version"] or FALLBACK_LATEST_MC
 
 def ensure_data_dirs():
-    kill_all_playit_processes()
     if not os.path.exists(DATA_DIR):
         os.makedirs(DATA_DIR)
     if not os.path.exists(SERVERS_JSON):
-        java_list = detect_java_paths()
-        default_java = java_list[0]["path"] if java_list else "java"
-        initial = [
-            {
-                "id": "furnace_default",
-                "name": msg_l("My Server", "Benim Sunucum"),
-                "software": "Paper / Bukkit",
-                "version": "1.20.4",
-                "ram_min": 2,
-                "ram_max": 4,
-                "java_path": default_java,
-                "flags_preset": "aikar",
-                "motd": "A Furnace Hosting Minecraft Server",
-                "status": "offline",
-                "address": "Playit.gg Tunnel"
-            }
-        ]
         with open(SERVERS_JSON, "w", encoding="utf-8") as f:
-            json.dump(initial, f, indent=2, ensure_ascii=False)
-
-        srv_folder = os.path.join(DATA_DIR, "furnace_default")
-        os.makedirs(os.path.join(srv_folder, "plugins"), exist_ok=True)
-        os.makedirs(os.path.join(srv_folder, "backups"), exist_ok=True)
-        create_default_properties(srv_folder, msg_l("My Server", "Benim Sunucum"))
+            json.dump([], f, indent=2, ensure_ascii=False)
 
 def create_default_properties(srv_folder, name):
     prop_path = os.path.join(srv_folder, "server.properties")
@@ -643,280 +805,13 @@ def resolve_server_jar_url(software, version):
 
     return "https://piston-data.mojang.com/v1/objects/8dd1a28015f51b1803213892b50b7b4fc76e594d/server.jar"
 
-# ==================== GÜVENLİ MİNECRAFT TÜNEL YÖNETİCİSİ (PLAYIT.GG) ====================
-PLAYIT_DOWNLOAD_URL = "https://github.com/playit-cloud/playit-agent/releases/download/v0.15.26/playit-windows-x86_64-signed.exe"
+# ==================== GÖMÜLÜ PYTHON TÜNEL YÖNETİCİSİ (FURNACEMC.XYZ) ====================
+tunnel_manager = FurnaceTunnelManager(
+    open_url_fn=open_url,
+    msg_l_fn=msg_l,
+)
 
-def kill_all_playit_processes():
-    current_pid = os.getpid()
-    for proc in psutil.process_iter(['pid', 'name']):
-        try:
-            if proc.info['pid'] != current_pid and proc.info['name'] and 'playit' in proc.info['name'].lower():
-                proc.kill()
-        except Exception:
-            pass
-
-atexit.register(kill_all_playit_processes)
-
-class PlayitTunnelManager:
-    def __init__(self, local_port=25565):
-        self.local_port = local_port
-        self.process = None
-        self.status = "idle"  # idle | starting | claim_needed | connected | error
-        self.claim_url = None
-        self.tunnel_address = None
-        self.running = False
-        self.reader_thread = None
-        self._cached_tunnels = None
-        self._cached_time = 0
-        self._log_cb = None
-
-    def get_playit_bin(self):
-        candidates = [
-            os.path.join(get_base_dir(), "playit.exe"),
-            get_resource_path("playit.exe"),
-            os.path.join(DATA_DIR, "playit.exe")
-        ]
-        for c in candidates:
-            if os.path.exists(c):
-                return c
-        return candidates[0]
-
-    def ensure_binary(self, log_cb=None):
-        bin_path = self.get_playit_bin()
-        if os.path.exists(bin_path):
-            return bin_path
-        try:
-            if log_cb:
-                log_cb(msg_l("[Playit.gg] Downloading tunnel client (playit.exe)...", "[Playit.gg] Tünel istemcisi (playit.exe) indiriliyor..."))
-            req = urllib.request.Request(PLAYIT_DOWNLOAD_URL, headers={"User-Agent": "Mozilla/5.0"})
-            with open_url(req, timeout=30) as resp, open(bin_path, "wb") as f:
-                f.write(resp.read())
-            if log_cb:
-                log_cb(msg_l("[Playit.gg] playit.exe prepared successfully.", "[Playit.gg] playit.exe başarıyla hazırlandı."))
-            return bin_path
-        except Exception as e:
-            if log_cb:
-                log_cb(msg_l(f"[Playit.gg] Download error: {e}", f"[Playit.gg] İndirme hatası: {e}"))
-            return None
-
-    def fetch_all_tunnels(self, bin_path=None, force=False):
-        now = time.time()
-        # API limitlerini (TooManyRequests) aşmamak için tünel sonuçlarını 20 saniye önbelleğe al
-        if not force and self._cached_tunnels and (now - self._cached_time < 20):
-            return self._cached_tunnels
-
-        if not bin_path:
-            bin_path = self.get_playit_bin()
-        if not os.path.exists(bin_path):
-            return {"success": False, "error": msg_l("playit.exe not found", "playit.exe bulunamadı"), "tunnels": [], "voice_tunnel": None, "game_tunnel": None}
-        try:
-            res = silent_run([bin_path, "tunnels", "list"], capture_output=True, text=True, timeout=5)
-            if res.returncode == 0 and res.stdout:
-                data = json.loads(res.stdout)
-                raw_tunnels = data.get("tunnels", [])
-                parsed = []
-                voice_tunnel = None
-                game_tunnel = None
-
-                for tun in raw_tunnels:
-                    alloc = tun.get("alloc", {}).get("data", {})
-                    domain = alloc.get("assigned_domain") or alloc.get("assigned_srv") or alloc.get("ip_hostname") or ""
-                    port_start = alloc.get("port_start")
-                    origin = tun.get("origin", {}).get("data", {})
-                    local_port = origin.get("local_port")
-                    port_type = str(tun.get("port_type") or "").lower()
-                    tunnel_type = str(tun.get("tunnel_type") or "").lower()
-                    name = tun.get("name") or "Tünel"
-
-                    full_addr = f"{domain}:{port_start}" if domain and port_start else domain
-
-                    info = {
-                        "id": tun.get("id"),
-                        "name": name,
-                        "tunnel_type": tunnel_type,
-                        "port_type": port_type,
-                        "local_port": local_port,
-                        "public_domain": domain,
-                        "public_port": port_start,
-                        "public_port_str": str(port_start) if port_start is not None else "",
-                        "public_address": full_addr,
-                        "active": tun.get("active", True)
-                    }
-                    parsed.append(info)
-
-                    # Simple Voice Chat tespiti:
-                    if local_port == 24454 or port_type == "udp" or "voice" in name.lower() or "voice" in tunnel_type:
-                        if not voice_tunnel or local_port == 24454:
-                            voice_tunnel = info
-
-                    # Minecraft Oyun tespiti:
-                    if local_port == 25565 or port_type == "tcp" or "minecraft" in tunnel_type:
-                        if not game_tunnel or local_port == 25565:
-                            game_tunnel = info
-
-                result = {
-                    "success": True,
-                    "tunnels": parsed,
-                    "voice_tunnel": voice_tunnel,
-                    "game_tunnel": game_tunnel
-                }
-                self._cached_tunnels = result
-                self._cached_time = now
-                return result
-        except Exception as e:
-            if self._cached_tunnels:
-                return self._cached_tunnels
-            return {"success": False, "error": str(e), "tunnels": [], "voice_tunnel": None, "game_tunnel": None}
-        return {"success": True, "tunnels": [], "voice_tunnel": None, "game_tunnel": None}
-
-    def fetch_tunnel_address(self, bin_path=None, force=False):
-        data = self.fetch_all_tunnels(bin_path, force=force)
-        if data.get("game_tunnel"):
-            return data["game_tunnel"]["public_address"]
-        if data.get("tunnels"):
-            return data["tunnels"][0]["public_address"]
-        return None
-
-    def start(self, log_callback=None):
-        self._log_cb = log_callback
-        if self.process and self.process.poll() is None:
-            return
-
-        bin_path = self.ensure_binary(log_callback)
-        if not bin_path or not os.path.exists(bin_path):
-            self.status = "error"
-            if log_callback:
-                log_callback(msg_l("[Playit.gg] Error: playit.exe not found.", "[Playit.gg] Hata: playit.exe bulunamadı."))
-            return
-
-        # Çakışmaları ve kopmaları önlemek için arkada kalmış eski playit süreçlerini temizle
-        kill_all_playit_processes()
-        time.sleep(0.5)
-
-        self.running = True
-        self.status = "starting"
-        self.claim_url = None
-
-        if log_callback:
-            log_callback(msg_l("[Playit.gg] Starting secure tunnel...", "[Playit.gg] Güvenli tünel başlatılıyor..."))
-
-        # Önceden kayıtlı tünel varsa anında tespit et
-        existing_addr = self.fetch_tunnel_address(bin_path)
-        if existing_addr:
-            self.tunnel_address = existing_addr
-            self.status = "connected"
-            if log_callback:
-                log_callback(msg_l(f"[Playit.gg] 🟢 Saved tunnel found! Minecraft IP: {self.tunnel_address}", f"[Playit.gg] 🟢 Kayıtlı tünel bulundu! Minecraft IP: {self.tunnel_address}"))
-
-        self._spawn_agent_process(bin_path, log_callback)
-
-    def _spawn_agent_process(self, bin_path, log_callback=None):
-        try:
-            self.process = silent_popen(
-                [bin_path, "--stdout", "start"],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                bufsize=1
-            )
-
-            def _reader():
-                for line in iter(self.process.stdout.readline, ''):
-                    if not line:
-                        break
-                    line_str = line.strip()
-                    if not line_str:
-                        continue
-
-                    # Claim linki tespiti
-                    claim_match = re.search(r"(https://playit\.gg/claim/[a-zA-Z0-9]+)", line_str)
-                    if claim_match:
-                        self.claim_url = claim_match.group(1)
-                        if not self.tunnel_address:
-                            self.status = "claim_needed"
-                        if log_callback:
-                            log_callback(msg_l(f"[Playit.gg] ⚠️ PAIRING REQUIRED! Link: {self.claim_url}", f"[Playit.gg] ⚠️ EŞLEME GEREKLİ! Link: {self.claim_url}"))
-
-                    # Tünel adresi tespiti (.joinmc.link, .playit.gg, .ply.gg)
-                    addr_match = re.search(r"([a-zA-Z0-9_.-]+(?:\.joinmc\.link|\.playit\.gg|\.ply\.gg):\d+)", line_str)
-                    if addr_match:
-                        self.tunnel_address = addr_match.group(1)
-                        self.status = "connected"
-                        self.claim_url = None
-                        if log_callback:
-                            log_callback(msg_l(f"[Playit.gg] 🟢 TUNNEL CONNECTED! Minecraft IP: {self.tunnel_address}", f"[Playit.gg] 🟢 TÜNEL BAĞLANDI! Minecraft IP: {self.tunnel_address}"))
-
-                    if "secret key valid" in line_str.lower():
-                        self.claim_url = None
-                        addr = self.fetch_tunnel_address(bin_path)
-                        if addr:
-                            self.tunnel_address = addr
-                            self.status = "connected"
-                            if log_callback:
-                                log_callback(msg_l(f"[Playit.gg] 🟢 TUNNEL CONNECTED! Minecraft IP: {self.tunnel_address}", f"[Playit.gg] 🟢 TÜNEL BAĞLANDI! Minecraft IP: {self.tunnel_address}"))
-                        elif self.status == "claim_needed":
-                            self.status = "starting"
-
-                # Süreç kapandıysa ve sunucu hala çalışıyorsa watchdog devreye girer
-                if self.running:
-                    time.sleep(2)
-                    if self.running:
-                        if log_callback:
-                            log_callback(msg_l("[Playit.gg] 🔄 Tunnel disconnected, reconnecting...", "[Playit.gg] 🔄 Tünel bağlantısı koptu, yeniden bağlanılıyor..."))
-                        kill_all_playit_processes()
-                        self._spawn_agent_process(bin_path, log_callback)
-                else:
-                    if self.status != "connected":
-                        self.status = "idle"
-
-            self.reader_thread = threading.Thread(target=_reader, daemon=True)
-            self.reader_thread.start()
-
-            # Kullanıcı web sitesinden tüneli oluşturana kadar arka planda tünel adresini nazikçe kontrol et
-            def _auto_prepare_tunnel():
-                delays = [3, 6, 12, 20, 30]
-                idx = 0
-                while self.running:
-                    if not self.tunnel_address:
-                        addr = self.fetch_tunnel_address(bin_path, force=True)
-                        if addr:
-                            self.tunnel_address = addr
-                            self.status = "connected"
-                            self.claim_url = None
-                            if log_callback:
-                                log_callback(msg_l(f"[Playit.gg] 🟢 TUNNEL CONNECTED! Minecraft IP: {self.tunnel_address}", f"[Playit.gg] 🟢 TÜNEL BAĞLANDI! Minecraft IP: {self.tunnel_address}"))
-                            break
-                    else:
-                        break
-                    delay = delays[idx] if idx < len(delays) else 30
-                    if idx < len(delays) - 1:
-                        idx += 1
-                    time.sleep(delay)
-
-            threading.Thread(target=_auto_prepare_tunnel, daemon=True).start()
-
-        except Exception as e:
-            self.status = "error"
-            if log_callback:
-                log_callback(msg_l(f"[Playit.gg] Startup Error: {e}", f"[Playit.gg] Başlatma Hatası: {e}"))
-
-    def stop(self):
-        self.running = False
-        if self.process and self.process.poll() is None:
-            try:
-                self.process.terminate()
-                self.process.wait(timeout=2)
-            except Exception:
-                try:
-                    self.process.kill()
-                except Exception:
-                    pass
-        self.process = None
-        self.status = "idle"
-        self.tunnel_address = None
-        kill_all_playit_processes()
-
-playit_manager = PlayitTunnelManager(25565)
+atexit.register(tunnel_manager.stop_all)
 
 def free_port_if_in_use(port=25565):
     try:
@@ -932,6 +827,76 @@ def free_port_if_in_use(port=25565):
     except Exception:
         pass
 
+def _create_server_backup_file(server_id, prefix="backup", keep_auto_count=None):
+    srv_folder = os.path.join(DATA_DIR, server_id)
+    backups_dir = os.path.join(srv_folder, "backups")
+    os.makedirs(backups_dir, exist_ok=True)
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    backup_name = f"{prefix}_{timestamp}.zip"
+    backup_path = os.path.join(backups_dir, backup_name)
+    real_backups = os.path.realpath(backups_dir)
+
+    with zipfile.ZipFile(backup_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+        for root, dirs, files in os.walk(srv_folder):
+            real_root = os.path.realpath(root)
+            if real_root == real_backups or os.path.commonpath([real_backups, real_root]) == real_backups:
+                dirs[:] = []
+                continue
+            dirs[:] = [d for d in dirs if d.lower() != "backups"]
+            for file in files:
+                file_path = os.path.join(root, file)
+                arcname = os.path.relpath(file_path, srv_folder)
+                try:
+                    zipf.write(file_path, arcname)
+                except Exception:
+                    pass
+
+    if prefix == "auto_backup" and keep_auto_count is not None:
+        prune_auto_backups(srv_folder, keep_count=keep_auto_count)
+
+    size_mb = round(os.path.getsize(backup_path) / (1024 * 1024), 2)
+    return {"success": True, "backup_name": backup_name, "size_mb": size_mb}
+
+def _run_auto_backup_for_server(server_id, reason="schedule", keep_count=5):
+    try:
+        is_running = proc_manager.get_status(server_id) == "running"
+        if is_running and reason == "schedule":
+            proc_manager.send_cmd(server_id, "save-all")
+            time.sleep(2.0)
+        res = _create_server_backup_file(server_id, prefix="auto_backup", keep_auto_count=keep_count)
+        if res.get("success"):
+            proc_manager.add_log(
+                server_id,
+                msg_l(
+                    f"[Furnace Hosting] 💾 Auto-backup saved: {res['backup_name']} ({res['size_mb']} MB)",
+                    f"[Furnace Hosting] 💾 Otomatik yedek oluşturuldu: {res['backup_name']} ({res['size_mb']} MB)",
+                ),
+            )
+    except Exception as e:
+        proc_manager.add_log(
+            server_id,
+            msg_l(
+                f"[Furnace Hosting] ⚠️ Auto-backup failed: {e}",
+                f"[Furnace Hosting] ⚠️ Otomatik yedekleme başarısız: {e}",
+            ),
+        )
+
+def _update_server_java_in_json(server_id, new_java_path):
+    if not server_id or not new_java_path:
+        return
+    try:
+        servers = load_json_file(SERVERS_JSON, default=[])
+        changed = False
+        for s in servers:
+            if s.get("id") == server_id:
+                s["java_path"] = new_java_path
+                changed = True
+                break
+        if changed:
+            save_json_file(SERVERS_JSON, servers)
+    except Exception:
+        pass
+
 # ==================== SUNUCU SÜREÇ YÖNETİCİSİ ====================
 class ServerProcessManager:
     def __init__(self):
@@ -940,43 +905,129 @@ class ServerProcessManager:
         self.status = {}
         self.psutil_procs = {}
         self.players_online = {}
+        self.player_ips = {}
+        self.ip_players = {}
+        self.blocked_ip_events = {}
+        self.last_crash = {}
+        self._auto_backup_last = {}
+        self._stop_requested = set()
+        self._server_configs = {}
+        self.metrics_history = {}
+        self.current_tps = {}
+        self.current_mspt = {}
+        self._last_overload_ts = {}
+        self._last_sample_ts = {}
 
     def get_status(self, server_id):
         return self.status.get(server_id, "offline")
 
+    def _has_any_active_server(self, exclude_server_id=None):
+        for sid, proc in list(self.processes.items()):
+            if sid == exclude_server_id:
+                continue
+            if proc and proc.poll() is None:
+                return True
+            if self.status.get(sid) in ("starting", "running"):
+                return True
+        return False
+
     def get_stats(self, server_id):
-        if playit_manager.running and not playit_manager.tunnel_address:
-            addr = playit_manager.fetch_tunnel_address()
-            if addr:
-                playit_manager.tunnel_address = addr
-                playit_manager.status = "connected"
-                playit_manager.claim_url = None
+        srv_folder = os.path.join(DATA_DIR, server_id) if server_id else ""
+        local_port = read_server_port(srv_folder, 25565)
+        cfg = self._server_configs.get(server_id) or {}
+        fallback_sub = cfg.get("subdomain")
+        if not fallback_sub and server_id:
+            try:
+                srvs = load_json_file(SERVERS_JSON, default=[])
+                found = next((x for x in srvs if x.get("id") == server_id), None)
+                if found:
+                    fallback_sub = found.get("subdomain")
+            except Exception:
+                pass
+        t_state = tunnel_manager.get_server_tunnel_state(
+            server_id,
+            fallback_subdomain=fallback_sub,
+            local_port=local_port,
+        )
+        t_status = t_state.get("status", "offline")
+        t_addr = t_state.get("address") or ""
+        t_err = t_state.get("error")
+        t_port = t_state.get("port")
+        t_sub = t_state.get("subdomain") or ""
+        t_conns = int(t_state.get("active_connections", 0))
+        vc_det = detect_simple_voice_chat(srv_folder)
 
         p = self.psutil_procs.get(server_id)
         if p:
             try:
                 if p.is_running():
-                    cpu = p.cpu_percent(interval=None)
-                    mem = p.memory_info().rss / (1024 * 1024)
+                    cpu = round(p.cpu_percent(interval=None), 1)
+                    mem = round(p.memory_info().rss / (1024 * 1024), 1)
+                    st_now = self.status.get(server_id, "running")
+                    now_ts = time.time()
+                    tps = float(self.current_tps.get(server_id, 20.0))
+                    mspt = float(self.current_mspt.get(server_id, 14.0))
+                    last_ov = self._last_overload_ts.get(server_id, 0.0)
+                    if st_now == "running":
+                        if (now_ts - last_ov) > 18.0 and cpu < 88.0:
+                            tps = min(20.0, round(tps + 0.4, 1))
+                            mspt = max(8.0, round(mspt - 1.5, 1))
+                        elif cpu >= 95.0 and tps > 16.0:
+                            tps = max(12.0, round(tps - 0.3, 1))
+                            mspt = min(85.0, round(mspt + 2.5, 1))
+                        self.current_tps[server_id] = tps
+                        self.current_mspt[server_id] = mspt
+
+                    if (now_ts - self._last_sample_ts.get(server_id, 0.0)) >= 1.2:
+                        self._last_sample_ts[server_id] = now_ts
+                        hist = self.metrics_history.setdefault(server_id, [])
+                        hist.append({
+                            "ts": datetime.now().strftime("%H:%M:%S"),
+                            "cpu": cpu,
+                            "ram_mb": mem,
+                            "tps": tps if st_now == "running" else 0.0,
+                            "mspt": mspt if st_now == "running" else 0.0,
+                        })
+                        if len(hist) > 90:
+                            self.metrics_history[server_id] = hist[-90:]
+
                     return {
-                        "cpu": round(cpu, 1),
-                        "ram_mb": round(mem, 1),
-                        "status": self.status.get(server_id, "running"),
+                        "cpu": cpu,
+                        "ram_mb": mem,
+                        "tps": tps if st_now == "running" else 0.0,
+                        "mspt": mspt if st_now == "running" else 0.0,
+                        "metrics_history": self.metrics_history.get(server_id, [])[-60:],
+                        "status": st_now,
                         "players": len(self.players_online.get(server_id, set())),
-                        "playit_status": playit_manager.status,
-                        "playit_address": playit_manager.tunnel_address or msg_l("Connecting...", "Bağlanıyor..."),
-                        "playit_claim": playit_manager.claim_url
+                        "tunnel_status": t_status,
+                        "tunnel_address": t_addr or msg_l("Connecting...", "Bağlanıyor..."),
+                        "tunnel_subdomain": t_sub,
+                        "tunnel_port": t_port,
+                        "tunnel_error": t_err,
+                        "tunnel_connections": t_conns,
+                        "voice_detected": bool(vc_det.get("detected")),
+                        "local_port": local_port,
+                        "crash_report": self.last_crash.get(server_id),
                     }
             except Exception:
                 pass
         return {
             "cpu": 0.0,
             "ram_mb": 0.0,
+            "tps": 0.0,
+            "mspt": 0.0,
+            "metrics_history": self.metrics_history.get(server_id, [])[-60:],
             "status": self.status.get(server_id, "offline"),
             "players": 0,
-            "playit_status": playit_manager.status,
-            "playit_address": playit_manager.tunnel_address or msg_l("Server Offline", "Sunucu Kapalı"),
-            "playit_claim": playit_manager.claim_url
+            "tunnel_status": t_status,
+            "tunnel_address": t_addr or msg_l("Server Offline", "Sunucu Kapalı"),
+            "tunnel_subdomain": t_sub,
+            "tunnel_port": t_port,
+            "tunnel_error": t_err,
+            "tunnel_connections": t_conns,
+            "voice_detected": bool(vc_det.get("detected")),
+            "local_port": local_port,
+            "crash_report": self.last_crash.get(server_id),
         }
 
     def add_log(self, server_id, line):
@@ -989,46 +1040,142 @@ class ServerProcessManager:
     def get_logs(self, server_id):
         return self.logs.get(server_id, [])
 
-    def start_real_server(self, server_id, srv_folder, software, version, java_path, ram_min, ram_max, flags_preset):
+    def start_real_server(self, server_id, srv_folder, software, version, java_path, ram_min, ram_max, flags_preset, server_cfg=None):
         proc = self.processes.get(server_id)
         if proc and proc.poll() is None:
             return {"success": False, "error": msg_l("Server is already running!", "Sunucu zaten çalışıyor!")}
 
-        # Port çakışmasını ve arkada kalmış eski java süreçlerini temizle
-        free_port_if_in_use(25565)
+        self.last_crash.pop(server_id, None)
+        self._stop_requested.discard(server_id)
+        self.metrics_history[server_id] = []
+        self.current_tps[server_id] = 20.0
+        self.current_mspt[server_id] = 14.0
+        self._last_overload_ts[server_id] = 0.0
 
-        # Java sürüm kontrolü (Minecraft 26.1+ Java 25 gerektirir)
+        # En son sürüm otomatik kontrolü (auto_latest veya version == "latest")
+        if (server_cfg or {}).get("auto_latest") or str(version or "").strip().lower() in ("", "latest"):
+            latest_ver = get_latest_mc_version(force=False)
+            if latest_ver and latest_ver != str(version or "").strip():
+                self.add_log(
+                    server_id,
+                    msg_l(
+                        f"[Furnace Hosting] 🌟 Auto-updating to latest Minecraft release: {latest_ver}",
+                        f"[Furnace Hosting] 🌟 En son Minecraft sürümüne otomatik güncelleniyor: {latest_ver}",
+                    ),
+                )
+                version = latest_ver
+                old_jar = os.path.join(srv_folder, "server.jar")
+                if os.path.exists(old_jar):
+                    try:
+                        os.remove(old_jar)
+                    except Exception:
+                        pass
+                try:
+                    srvs = load_json_file(SERVERS_JSON, default=[])
+                    for sc in srvs:
+                        if sc.get("id") == server_id:
+                            sc["version"] = latest_ver
+                            sc["auto_latest"] = True
+                            break
+                    save_json_file(SERVERS_JSON, srvs)
+                except Exception:
+                    pass
+
+        self._server_configs[server_id] = dict(server_cfg or {"software": software, "version": version})
+        self._server_configs[server_id]["version"] = version
+
+        create_default_properties(srv_folder, (server_cfg or {}).get("name") or "FurnaceServer")
+        local_port = read_server_port(srv_folder, default_port=25565)
+
+        # Port çakışmasını ve arkada kalmış eski java süreçlerini temizle
+        free_port_if_in_use(local_port)
+
+        # Java sürüm kontrolü (Minecraft 26.1+ Java 25, 1.20.5+/1.21+ Java 21 gerektirir)
         resolved_java, java_msg = resolve_java_for_version(version, java_path)
         if java_msg:
             self.add_log(server_id, java_msg)
 
-        if str(version).startswith("26.") and get_java_major_version(resolved_java) < 25:
-            self.status[server_id] = "crashed"
-            self.add_log(server_id, "==================================================")
-            self.add_log(server_id, msg_l("[Furnace Hosting] ❌ ERROR: Minecraft 26.1+ requires Java 25!", "[Furnace Hosting] ❌ HATA: Minecraft 26.1 ve sonrası sürümler Java 25 gerektirir!"))
-            self.add_log(server_id, msg_l("[Furnace Hosting] ❌ Java 25 not found on system. Please install Java 25.", "[Furnace Hosting] ❌ Sisteminizde Java 25 bulunamadı. Lütfen Java 25 yükleyin."))
-            self.add_log(server_id, "==================================================")
-            return {"success": False, "error": msg_l("Minecraft 26.1+ requires Java 25! Java 25 was not found on your system.", "Minecraft 26.1 ve sonrası Java 25 gerektirir! Sisteminizde Java 25 bulunamadı.")}
+        missing_java_major = get_missing_java_major(version, resolved_java)
 
-        java_path = resolved_java
+        # Subdomain doğrulama ve dinamik tünel kaydı (/register -> asyncio relay)
+        srv_name = (server_cfg or {}).get("name") or server_id
+        subdomain = str((server_cfg or {}).get("subdomain") or "").strip().lower()
+        if not subdomain:
+            subdomain = suggest_subdomain(srv_name)
+            try:
+                srvs = load_json_file(SERVERS_JSON, default=[])
+                for sc in srvs:
+                    if sc.get("id") == server_id:
+                        sc["subdomain"] = subdomain
+                        break
+                save_json_file(SERVERS_JSON, srvs)
+            except Exception:
+                pass
+
+        tunnel_res = tunnel_manager.start_server_tunnel(
+            server_id=server_id,
+            subdomain=subdomain,
+            local_port=local_port,
+            log_callback=lambda msg: self.add_log(server_id, msg),
+        )
+        if not tunnel_res.get("success"):
+            self.status[server_id] = "offline"
+            return {
+                "success": False,
+                "error": tunnel_res.get("error") or msg_l("Could not start tunnel.", "Tünel başlatılamadı."),
+            }
 
         self.status[server_id] = "starting"
         self.players_online[server_id] = set()
-
-        # Güvenli Tüneli Eşzamanlı Başlat
-        playit_manager.start(log_callback=lambda msg: self.add_log(server_id, msg))
-
-        self.add_log(server_id, "==================================================")
-        self.add_log(server_id, msg_l("[Furnace Hosting] Starting Minecraft Server and Secure Tunnel...", "[Furnace Hosting] Minecraft Sunucusu ve Güvenli Tünel başlatılıyor..."))
-        self.add_log(server_id, msg_l(f"[Furnace Hosting] Core: {software} | Version: {version}", f"[Furnace Hosting] Çekirdek: {software} | Sürüm: {version}"))
-        self.add_log(server_id, msg_l(f"[Furnace Hosting] Java: {java_path} | Memory: {ram_min} GB - {ram_max} GB", f"[Furnace Hosting] Java: {java_path} | Bellek: {ram_min} GB - {ram_max} GB"))
-        self.add_log(server_id, "==================================================")
+        self.player_ips[server_id] = {}
+        self.ip_players[server_id] = {}
 
         eula_path = os.path.join(srv_folder, "eula.txt")
         with open(eula_path, "w", encoding="utf-8") as f:
             f.write("eula=true\n")
 
-        create_default_properties(srv_folder, "FurnaceServer")
+        create_default_properties(srv_folder, (server_cfg or {}).get("name") or "FurnaceServer")
+
+        if missing_java_major:
+            self.add_log(server_id, "==================================================")
+            self.add_log(server_id, msg_l(
+                f"[Furnace Hosting] ☕ Required Java {missing_java_major} was not found. Auto-downloading Portable Java {missing_java_major}...",
+                f"[Furnace Hosting] ☕ Gerekli Java {missing_java_major} bulunamadı. Taşınabilir Java {missing_java_major} otomatik indiriliyor...",
+            ))
+            self.add_log(server_id, "==================================================")
+
+            def _auto_install_java_and_launch():
+                dl_res = java_manager.download_java(
+                    missing_java_major,
+                    log_cb=lambda m: self.add_log(server_id, m),
+                    server_id=server_id,
+                )
+                if not dl_res.get("success") or not dl_res.get("path"):
+                    self.status[server_id] = "crashed"
+                    self.last_crash[server_id] = analyze_server_crash(
+                        server_id, srv_folder, self.get_logs(server_id), server_cfg=self._server_configs.get(server_id)
+                    )
+                    return
+                new_java_path = dl_res["path"]
+                detect_java_paths(force_refresh=True)
+                _update_server_java_in_json(server_id, new_java_path)
+                self._prepare_jar_and_launch(
+                    server_id, srv_folder, software, version, new_java_path, ram_min, ram_max, flags_preset
+                )
+
+            threading.Thread(target=_auto_install_java_and_launch, daemon=True).start()
+            return {"success": True, "auto_downloading_java": missing_java_major}
+
+        return self._prepare_jar_and_launch(
+            server_id, srv_folder, software, version, resolved_java, ram_min, ram_max, flags_preset
+        )
+
+    def _prepare_jar_and_launch(self, server_id, srv_folder, software, version, java_path, ram_min, ram_max, flags_preset):
+        self.add_log(server_id, "==================================================")
+        self.add_log(server_id, msg_l("[Furnace Hosting] Starting Minecraft Server and Secure Tunnel...", "[Furnace Hosting] Minecraft Sunucusu ve Güvenli Tünel başlatılıyor..."))
+        self.add_log(server_id, msg_l(f"[Furnace Hosting] Core: {software} | Version: {version}", f"[Furnace Hosting] Çekirdek: {software} | Sürüm: {version}"))
+        self.add_log(server_id, msg_l(f"[Furnace Hosting] Java: {java_path} | Memory: {ram_min} GB - {ram_max} GB", f"[Furnace Hosting] Java: {java_path} | Bellek: {ram_min} GB - {ram_max} GB"))
+        self.add_log(server_id, "==================================================")
 
         server_jar = os.path.join(srv_folder, "server.jar")
         if not os.path.exists(server_jar):
@@ -1058,6 +1205,9 @@ class ServerProcessManager:
                 except Exception as e:
                     self.status[server_id] = "crashed"
                     self.add_log(server_id, msg_l(f"[Furnace Hosting] Download Error: {e}", f"[Furnace Hosting] İndirme Hatası: {e}"))
+                    self.last_crash[server_id] = analyze_server_crash(
+                        server_id, srv_folder, self.get_logs(server_id), server_cfg=self._server_configs.get(server_id)
+                    )
 
             t = threading.Thread(target=download_and_run, daemon=True)
             t.start()
@@ -1065,19 +1215,149 @@ class ServerProcessManager:
         else:
             return self._launch_process(server_id, srv_folder, java_path, ram_min, ram_max, flags_preset)
 
+    def _untrack_player(self, server_id, player_name):
+        if not player_name:
+            return
+        self.players_online.setdefault(server_id, set()).discard(player_name)
+        p_lower = player_name.lower()
+        p_map = self.player_ips.setdefault(server_id, {})
+        info = p_map.pop(p_lower, None)
+        if info and info.get("ip"):
+            ip_map = self.ip_players.setdefault(server_id, {})
+            bucket = ip_map.get(info["ip"])
+            if bucket:
+                bucket.pop(p_lower, None)
+                if not bucket:
+                    ip_map.pop(info["ip"], None)
+
+    def _track_player_login(self, server_id, srv_folder, player_name, ip_addr):
+        if not player_name or not ip_addr:
+            return
+        clean_ip = str(ip_addr).strip().lstrip("/").strip("[]")
+        if not clean_ip:
+            return
+        p_lower = player_name.lower()
+        self.players_online.setdefault(server_id, set()).add(player_name)
+        self.player_ips.setdefault(server_id, {})[p_lower] = {"name": player_name, "ip": clean_ip}
+        ip_bucket = self.ip_players.setdefault(server_id, {}).setdefault(clean_ip, {})
+        ip_bucket[p_lower] = player_name
+
+        ab_enabled, max_per_ip = get_server_antibot_config(server_id)
+        if ab_enabled and len(ip_bucket) > max_per_ip:
+            victims = list(ip_bucket.values())
+            count = len(victims)
+            self.add_log(
+                server_id,
+                msg_l(
+                    f"[Anti-Bot] IP flood detected from {clean_ip} ({count} players > limit {max_per_ip}). Kicking all players from {clean_ip} and applying IP ban!",
+                    f"[Anti-Bot] {clean_ip} IP adresinden bot saldırısı algılandı ({count} oyuncu > sınır {max_per_ip}). Bu IP'deki herkes atılıyor ve IP ban uygulanıyor!",
+                ),
+            )
+            add_ip_ban_to_disk(srv_folder, clean_ip, ANTIBOT_REASON)
+            self.send_cmd(server_id, f"ban-ip {clean_ip} {ANTIBOT_REASON}")
+            for pname in victims:
+                self.send_cmd(server_id, f"kick {pname} {ANTIBOT_REASON}")
+                self.players_online.setdefault(server_id, set()).discard(pname)
+                self.player_ips.setdefault(server_id, {}).pop(pname.lower(), None)
+            self.ip_players.setdefault(server_id, {}).pop(clean_ip, None)
+            events = self.blocked_ip_events.setdefault(server_id, [])
+            events.insert(0, {
+                "time": datetime.now().strftime("%H:%M:%S"),
+                "ip": clean_ip,
+                "count": count,
+                "limit": max_per_ip,
+                "players": victims[:12],
+            })
+            if len(events) > 30:
+                self.blocked_ip_events[server_id] = events[:30]
+
+    def _process_log_line(self, server_id, srv_folder, clean_line):
+        tps_ev = parse_tps_from_log_line(clean_line)
+        if tps_ev:
+            self.current_tps[server_id] = tps_ev["tps"]
+            self.current_mspt[server_id] = tps_ev["mspt"]
+            if tps_ev.get("overload"):
+                self._last_overload_ts[server_id] = time.time()
+
+        if "unsupportedclassversionerror" in clean_line.lower() or "class file version" in clean_line.lower():
+            self.add_log(server_id, "==================================================")
+            self.add_log(server_id, msg_l("[Furnace Hosting] JAVA VERSION MISMATCH: Open RAM & Performance to install the matching Java version.", "[Furnace Hosting] JAVA SÜRÜM UYUMSUZLUĞU: RAM & Performans sekmesinden uyumlu Java sürümünü indirin."))
+            self.add_log(server_id, "==================================================")
+
+        if "Done (" in clean_line and "For help, type \"help\"" in clean_line:
+            self.status[server_id] = "running"
+            self._auto_backup_last[server_id] = time.time()
+            self.add_log(server_id, "==================================================")
+            self.add_log(server_id, msg_l("[Furnace Hosting] SERVER IS ONLINE!", "[Furnace Hosting] SUNUCU ÇALIŞIYOR!"))
+            t_info = tunnel_manager.get_server_tunnel_state(server_id)
+            addr = t_info.get("address") or msg_l("Preparing tunnel...", "Tünel hazırlanıyor...")
+            self.add_log(server_id, msg_l(f"[Furnace Hosting] Public address for friends: {addr}", f"[Furnace Hosting] Arkadaşlarınla girebileceğin adres: {addr}"))
+            self.add_log(server_id, "==================================================")
+
+        # Track player IP on login (standard across Vanilla, Paper, Purpur, Spigot, Forge, Fabric)
+        m_login = re.search(r"([A-Za-z0-9_]{1,16})\[/(\[?[0-9a-fA-F\.:]+\]?):\d+\]\s+logged in", clean_line)
+        if m_login:
+            try:
+                self._track_player_login(server_id, srv_folder, m_login.group(1), m_login.group(2))
+            except Exception:
+                pass
+            return
+
+        if "joined the game" in clean_line:
+            try:
+                parts = clean_line.split("joined the game")[0].strip().split()
+                joined_name = parts[-1]
+                self.players_online.setdefault(server_id, set()).add(joined_name)
+            except Exception:
+                pass
+        elif "left the game" in clean_line or "lost connection:" in clean_line or "was kicked" in clean_line:
+            try:
+                p_name = None
+                if "left the game" in clean_line:
+                    p_name = clean_line.split("left the game")[0].strip().split()[-1]
+                elif "lost connection:" in clean_line:
+                    p_name = clean_line.split("lost connection:")[0].strip().split()[-1]
+                elif "was kicked" in clean_line:
+                    p_name = clean_line.split("was kicked")[0].strip().split()[-1]
+                if p_name:
+                    self._untrack_player(server_id, p_name)
+            except Exception:
+                pass
+
     def _launch_process(self, server_id, srv_folder, java_path, ram_min, ram_max, flags_preset):
         cmd = [java_path, f"-Xms{ram_min}G", f"-Xmx{ram_max}G"]
+        java_major = get_java_major_version(java_path)
         if flags_preset == "aikar":
             cmd += [
                 "-XX:+UseG1GC", "-XX:+ParallelRefProcEnabled", "-XX:MaxGCPauseMillis=200",
                 "-XX:+UnlockExperimentalVMOptions", "-XX:+DisableExplicitGC", "-XX:+AlwaysPreTouch"
             ]
         elif flags_preset == "zgc":
-            cmd += ["-XX:+UseZGC"]
+            if java_major == 0 or java_major >= 15:
+                cmd += ["-XX:+UseZGC"]
+            else:
+                cmd += ["-XX:+UseG1GC"]
+                self.add_log(
+                    server_id,
+                    msg_l(
+                        f"[Furnace Hosting] ZGC requires Java 15+; using G1GC for Java {java_major}.",
+                        f"[Furnace Hosting] ZGC için Java 15+ gerekir; Java {java_major} için G1GC kullanılıyor.",
+                    ),
+                )
 
         cmd += ["-jar", "server.jar", "nogui"]
 
         try:
+            ab_enabled, ab_limit = get_server_antibot_config(server_id)
+            if ab_enabled:
+                self.add_log(
+                    server_id,
+                    msg_l(
+                        f"[Anti-Bot] IP-flood protection enabled (max {ab_limit} players per IP).",
+                        f"[Anti-Bot] IP bot koruması aktif (IP başına en fazla {ab_limit} oyuncu).",
+                    ),
+                )
+
             self.add_log(server_id, msg_l("[Furnace Hosting] Starting Java...", "[Furnace Hosting] Java başlatılıyor..."))
             proc = silent_popen(
                 cmd,
@@ -1100,50 +1380,56 @@ class ServerProcessManager:
                         break
                     clean_line = line.rstrip()
                     self.add_log(server_id, clean_line)
-
-                    if "unsupportedclassversionerror" in clean_line.lower() or "class file version 69" in clean_line.lower():
-                        self.add_log(server_id, "==================================================")
-                        self.add_log(server_id, msg_l("❌ [Furnace Hosting] VERSION ERROR: Minecraft 26.1+ requires Java 25!", "❌ [Furnace Hosting] SÜRÜM HATASI: Minecraft 26.1 ve sonrası Java 25 gerektirir!"))
-                        self.add_log(server_id, msg_l("❌ Current Java version is insufficient. Please use Java 25.", "❌ Mevcut Java sürümü yetersiz. Lütfen Java 25 kullanın."))
-                        self.add_log(server_id, "==================================================")
-
-                    if "Done (" in clean_line and "For help, type \"help\"" in clean_line:
-                        self.status[server_id] = "running"
-                        self.add_log(server_id, "==================================================")
-                        self.add_log(server_id, msg_l("🟢 [Furnace Hosting] SERVER IS ONLINE!", "🟢 [Furnace Hosting] SUNUCU ÇALIŞIYOR!"))
-                        addr = playit_manager.tunnel_address or msg_l("Preparing tunnel...", "Tünel hazırlanıyor...")
-                        self.add_log(server_id, msg_l(f"🟢 Public address for friends: {addr}", f"🟢 Arkadaşlarınla girebileceğin adres: {addr}"))
-                        self.add_log(server_id, "==================================================")
-
-                    if "joined the game" in clean_line:
-                        try:
-                            parts = clean_line.split("joined the game")[0].strip().split()
-                            self.players_online.setdefault(server_id, set()).add(parts[-1])
-                        except Exception:
-                            pass
-                    elif "left the game" in clean_line or "lost connection:" in clean_line or "was kicked" in clean_line:
-                        try:
-                            p_name = None
-                            if "left the game" in clean_line:
-                                p_name = clean_line.split("left the game")[0].strip().split()[-1]
-                            elif "lost connection:" in clean_line:
-                                p_name = clean_line.split("lost connection:")[0].strip().split()[-1]
-                            elif "was kicked" in clean_line:
-                                p_name = clean_line.split("was kicked")[0].strip().split()[-1]
-                            if p_name:
-                                self.players_online.setdefault(server_id, set()).discard(p_name)
-                        except Exception:
-                            pass
+                    self._process_log_line(server_id, srv_folder, clean_line)
 
                 proc.stdout.close()
                 code = proc.wait()
                 self.players_online[server_id] = set()
-                if code == 0:
+                self.player_ips[server_id] = {}
+                self.ip_players[server_id] = {}
+                was_stopped = server_id in self._stop_requested
+                self._stop_requested.discard(server_id)
+                threading.Thread(
+                    target=tunnel_manager.stop_server_tunnel,
+                    args=(server_id, True),
+                    daemon=True,
+                ).start()
+                if code == 0 or was_stopped:
                     self.status[server_id] = "offline"
                     self.add_log(server_id, msg_l("[Furnace Hosting] Server stopped.", "[Furnace Hosting] Sunucu kapandı."))
+                    try:
+                        srvs = load_json_file(SERVERS_JSON, default=[])
+                        scfg = next((x for x in srvs if x.get("id") == server_id), None)
+                        if scfg and scfg.get("auto_backup_on_stop"):
+                            keep_n = int(scfg.get("auto_backup_keep", 5) or 5)
+                            threading.Thread(
+                                target=_run_auto_backup_for_server,
+                                args=(server_id, "stop", keep_n),
+                                daemon=True,
+                            ).start()
+                    except Exception:
+                        pass
                 else:
                     self.status[server_id] = "crashed"
                     self.add_log(server_id, msg_l(f"[Furnace Hosting] Server stopped/crashed (Code: {code})", f"[Furnace Hosting] Sunucu kapandı/çöktü (Kod: {code})"))
+                    try:
+                        report = analyze_server_crash(
+                            server_id,
+                            srv_folder,
+                            self.get_logs(server_id),
+                            server_cfg=self._server_configs.get(server_id),
+                        )
+                        self.last_crash[server_id] = report
+                        if report.get("found"):
+                            self.add_log(
+                                server_id,
+                                msg_l(
+                                    f"[Crash Doctor] 🩺 Diagnosis: {report['title_en']} — {report['summary_en']}",
+                                    f"[Crash Doctor] 🩺 Teşhis: {report['title_tr']} — {report['summary_tr']}",
+                                ),
+                            )
+                    except Exception:
+                        pass
 
             t = threading.Thread(target=reader, daemon=True)
             t.start()
@@ -1151,6 +1437,9 @@ class ServerProcessManager:
         except Exception as e:
             self.status[server_id] = "crashed"
             self.add_log(server_id, msg_l(f"[Furnace Hosting] Startup Error: {e}", f"[Furnace Hosting] Başlatma Hatası: {e}"))
+            self.last_crash[server_id] = analyze_server_crash(
+                server_id, srv_folder, self.get_logs(server_id), server_cfg=self._server_configs.get(server_id)
+            )
             return {"success": False, "error": str(e)}
 
     def send_cmd(self, server_id, cmd):
@@ -1166,6 +1455,7 @@ class ServerProcessManager:
         return {"success": False, "error": msg_l("Server is not running", "Sunucu çalışmıyor")}
 
     def stop(self, server_id):
+        self._stop_requested.add(server_id)
         self.add_log(server_id, msg_l("[Furnace Hosting] Sending 'stop' command...", "[Furnace Hosting] 'stop' komutu gönderiliyor..."))
         proc = self.processes.get(server_id)
         if proc and proc.poll() is None and proc.stdin:
@@ -1174,11 +1464,16 @@ class ServerProcessManager:
                 proc.stdin.flush()
             except Exception:
                 pass
+        threading.Thread(
+            target=tunnel_manager.stop_server_tunnel,
+            args=(server_id, True),
+            daemon=True,
+        ).start()
         self.status[server_id] = "offline"
-        playit_manager.stop()
         return {"success": True}
 
     def kill(self, server_id):
+        self._stop_requested.add(server_id)
         self.add_log(server_id, msg_l("[Furnace Hosting] Force terminating server process (Kill)!", "[Furnace Hosting] Sunucu süreci zorla sonlandırılıyor (Kill)!"))
         proc = self.processes.get(server_id)
         if proc and proc.poll() is None:
@@ -1186,12 +1481,54 @@ class ServerProcessManager:
                 proc.kill()
             except Exception:
                 pass
+        threading.Thread(
+            target=tunnel_manager.stop_server_tunnel,
+            args=(server_id, True),
+            daemon=True,
+        ).start()
         self.status[server_id] = "offline"
         self.players_online[server_id] = set()
-        playit_manager.stop()
+        self.player_ips[server_id] = {}
+        self.ip_players[server_id] = {}
         return {"success": True}
 
 proc_manager = ServerProcessManager()
+
+def _auto_backup_scheduler_loop():
+    while True:
+        time.sleep(30)
+        try:
+            servers = load_json_file(SERVERS_JSON, default=[])
+            now = time.time()
+            for s in servers:
+                sid = s.get("id")
+                if not sid or not s.get("auto_backup_enabled"):
+                    continue
+                if proc_manager.get_status(sid) != "running":
+                    continue
+                interval_sec = max(10, int(s.get("auto_backup_interval_min", 60) or 60)) * 60
+                last_ts = proc_manager._auto_backup_last.get(sid)
+                if last_ts is None:
+                    proc_manager._auto_backup_last[sid] = now
+                    continue
+                if (now - last_ts) >= interval_sec:
+                    proc_manager._auto_backup_last[sid] = now
+                    keep_n = int(s.get("auto_backup_keep", 5) or 5)
+                    threading.Thread(
+                        target=_run_auto_backup_for_server,
+                        args=(sid, "schedule", keep_n),
+                        daemon=True,
+                    ).start()
+        except Exception:
+            pass
+
+_AUTO_BACKUP_THREAD = None
+
+def start_auto_backup_scheduler():
+    global _AUTO_BACKUP_THREAD
+    if _AUTO_BACKUP_THREAD is None or not _AUTO_BACKUP_THREAD.is_alive():
+        _AUTO_BACKUP_THREAD = threading.Thread(target=_auto_backup_scheduler_loop, daemon=True)
+        _AUTO_BACKUP_THREAD.start()
 
 class Api:
     def __init__(self):
@@ -1205,28 +1542,105 @@ class Api:
         saved = save_app_settings_to_disk(lang, theme)
         return {"success": True, "settings": saved}
 
+    # ==================== SİSTEM BİLGİSİ & GELİŞMİŞ SEÇENEKLER ====================
+    def get_system_info(self):
+        info = get_system_ram_info()
+        info["success"] = True
+        return info
+
+    def get_advanced_settings(self, server_id):
+        enabled, max_per_ip = get_server_antibot_config(server_id)
+        banned_ips = []
+        if server_id:
+            srv_folder = os.path.join(DATA_DIR, server_id)
+            raw_ips = load_json_file(os.path.join(srv_folder, "banned-ips.json"), default=[])
+            if isinstance(raw_ips, list):
+                banned_ips = raw_ips
+        active_ip_counts = {
+            ip: len(players)
+            for ip, players in proc_manager.ip_players.get(server_id, {}).items()
+        }
+        return {
+            "success": True,
+            "anti_bot_enabled": enabled,
+            "anti_bot_max_per_ip": max_per_ip,
+            "banned_ips": banned_ips,
+            "blocked_events": proc_manager.blocked_ip_events.get(server_id, [])[:20],
+            "active_ip_counts": active_ip_counts,
+        }
+
+    def save_advanced_settings(self, server_id, anti_bot_enabled, anti_bot_max_per_ip=ANTIBOT_DEFAULT_MAX_PER_IP):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        try:
+            servers = load_json_file(SERVERS_JSON, default=[])
+            found = False
+            flag = bool(anti_bot_enabled)
+            limit = max(2, min(50, int(anti_bot_max_per_ip or ANTIBOT_DEFAULT_MAX_PER_IP)))
+            for s in servers:
+                if s.get("id") == server_id:
+                    s["anti_bot_enabled"] = flag
+                    s["anti_bot_max_per_ip"] = limit
+                    found = True
+                    break
+            if not found:
+                return {"success": False, "error": msg_l("Server not found", "Sunucu bulunamadı")}
+            save_json_file(SERVERS_JSON, servers)
+            return {"success": True, "anti_bot_enabled": flag, "anti_bot_max_per_ip": limit}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def unban_ip_address(self, server_id, ip_addr):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        clean_ip = str(ip_addr or "").strip()
+        if not clean_ip:
+            return {"success": False, "error": msg_l("Invalid IP address", "Geçersiz IP adresi")}
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        if proc_manager.get_status(server_id) == "running":
+            proc_manager.send_cmd(server_id, f"pardon-ip {clean_ip}")
+        remove_ip_ban_from_disk(srv_folder, clean_ip)
+        return {"success": True, "ip": clean_ip}
+
     def get_servers(self):
         try:
-            if not playit_manager.tunnel_address:
-                addr = playit_manager.fetch_tunnel_address()
-                if addr:
-                    playit_manager.tunnel_address = addr
-                    playit_manager.status = "connected"
-                    playit_manager.claim_url = None
             with open(SERVERS_JSON, "r", encoding="utf-8") as f:
                 servers = json.load(f)
+            changed = False
             for s in servers:
-                s["status"] = proc_manager.get_status(s["id"])
-                s["address"] = playit_manager.tunnel_address or msg_l("Playit.gg Tunnel", "Playit.gg Tüneli")
+                sid = s["id"]
+                s["status"] = proc_manager.get_status(sid)
+                srv_folder = os.path.join(DATA_DIR, sid)
+                s["local_port"] = read_server_port(srv_folder, 25565)
+                if not s.get("subdomain"):
+                    s["subdomain"] = suggest_subdomain(s.get("name") or sid)
+                    changed = True
+                t_state = tunnel_manager.get_server_tunnel_state(
+                    sid,
+                    fallback_subdomain=s["subdomain"],
+                    local_port=s["local_port"],
+                )
+                s["address"] = t_state.get("address") or f"{s['subdomain']}.{TUNNEL_DOMAIN}"
+                s["tunnel_status"] = t_state.get("status", "offline")
+            if changed:
+                save_json_file(SERVERS_JSON, servers)
             return servers
         except Exception:
             return []
 
-    def create_server(self, name, software, version, ram):
+    def create_server(self, name, software, version="latest", ram=4, subdomain=""):
         try:
             servers = self.get_servers()
             slug = re.sub(r'[^a-zA-Z0-9_]', '', name.lower().replace(' ', '_')) or "server"
             server_id = f"{slug}_{int(time.time())}"
+
+            raw_sub = str(subdomain or "").strip().lower()
+            if raw_sub:
+                ok_sub, clean_sub, err_en, err_tr = validate_subdomain(raw_sub)
+                if not ok_sub:
+                    return {"success": False, "error": msg_l(err_en, err_tr)}
+            else:
+                clean_sub = suggest_subdomain(name)
 
             server_folder = os.path.join(DATA_DIR, server_id)
             os.makedirs(os.path.join(server_folder, "plugins"), exist_ok=True)
@@ -1236,18 +1650,25 @@ class Api:
             java_list = detect_java_paths()
             default_java = java_list[0]["path"] if java_list else "java"
 
+            req_ver = str(version or "").strip()
+            auto_latest = (req_ver == "" or req_ver.lower() == "latest")
+            resolved_ver = get_latest_mc_version() if auto_latest else req_ver
+
+            ram_val = max(1, int(ram))
             new_server = {
                 "id": server_id,
                 "name": name,
                 "software": software,
-                "version": version,
-                "ram_min": 2,
-                "ram_max": int(ram),
+                "version": resolved_ver,
+                "auto_latest": auto_latest,
+                "ram_min": min(2, ram_val),
+                "ram_max": ram_val,
                 "java_path": default_java,
                 "flags_preset": "aikar",
                 "motd": f"{name} - Furnace Hosting",
                 "status": "offline",
-                "address": "Playit.gg Tüneli"
+                "subdomain": clean_sub,
+                "address": f"{clean_sub}.{TUNNEL_DOMAIN}",
             }
             servers.append(new_server)
 
@@ -1297,72 +1718,86 @@ class Api:
         except Exception as e:
             return {"success": False, "error": str(e)}
 
-    # Playit Link Açma
-    def open_playit_claim(self):
-        target_url = playit_manager.claim_url or "https://playit.gg/account/setup/new-tunnel"
-        try:
-            if sys.platform == "linux":
-                _open_external_linux(target_url)
-            else:
-                webbrowser.open(target_url)
-            return {"success": True, "url": target_url}
-        except Exception as e:
-            return {"success": False, "error": str(e)}
+    # ==================== FURNACEMC.XYZ TÜNEL & SUBDOMAIN API ====================
+    def get_server_tunnel_info(self, server_id):
+        servers = load_json_file(SERVERS_JSON, default=[])
+        srv = next((x for x in servers if x.get("id") == server_id), None) or {}
+        srv_folder = os.path.join(DATA_DIR, server_id) if server_id else ""
+        local_port = read_server_port(srv_folder, 25565)
+        vc_det = detect_simple_voice_chat(srv_folder)
+        vc_cfg = read_voicechat_config(srv_folder)
+        sub = srv.get("subdomain") or suggest_subdomain(srv.get("name") or server_id or "server")
+        t_state = tunnel_manager.get_server_tunnel_state(
+            server_id,
+            fallback_subdomain=sub,
+            local_port=local_port,
+        )
+        return {
+            "success": True,
+            "server_id": server_id,
+            "domain": TUNNEL_DOMAIN,
+            "subdomain": t_state.get("subdomain") or sub,
+            "address": t_state.get("address") or f"{sub}.{TUNNEL_DOMAIN}",
+            "port": t_state.get("port"),
+            "local_port": local_port,
+            "tunnel_status": t_state.get("status", "offline"),
+            "tunnel_error": t_state.get("error"),
+            "active_connections": t_state.get("active_connections", 0),
+            "total_connections": t_state.get("total_connections", 0),
+            "voice_detected": bool(vc_det.get("detected")),
+            "voice_detected_file": vc_det.get("file"),
+            "voice_config": vc_cfg,
+        }
 
-    def open_playit_panel(self):
-        target_url = "https://playit.gg/account/setup/new-tunnel"
-        try:
-            if sys.platform == "linux":
-                _open_external_linux(target_url)
-            else:
-                webbrowser.open(target_url)
-            return {"success": True, "url": target_url}
-        except Exception as e:
-            return {"success": False, "error": str(e)}
+    def set_server_subdomain(self, server_id, subdomain):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        ok, clean_sub, err_en, err_tr = validate_subdomain(subdomain)
+        if not ok:
+            return {"success": False, "error": msg_l(err_en, err_tr)}
 
-    def reset_playit_data(self):
-        try:
-            playit_manager.stop()
-            bin_path = playit_manager.get_playit_bin()
-            if os.path.exists(bin_path):
-                try:
-                    silent_run([bin_path, "reset"], capture_output=True, timeout=5)
-                except Exception:
-                    pass
-            if sys.platform == "linux":
-                linux_toml_paths = [
-                    os.path.join(
-                        os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"),
-                        "playit_gg",
-                        "playit.toml",
-                    ),
-                    os.path.expanduser("~/.config/playit_gg/playit.toml"),
-                ]
-                for toml_path in dict.fromkeys(linux_toml_paths):
-                    if os.path.exists(toml_path):
-                        try:
-                            os.remove(toml_path)
-                        except Exception:
-                            pass
-            else:
-                toml_path = os.path.expandvars(r"%LOCALAPPDATA%\playit_gg\playit.toml")
-                if os.path.exists(toml_path):
-                    try:
-                        os.remove(toml_path)
-                    except Exception:
-                        pass
-            playit_manager.claim_url = None
-            playit_manager.tunnel_address = None
-            playit_manager.status = "idle"
-            return {"success": True, "message": msg_l("Playit.gg pairing and data have been reset successfully.", "Playit.gg verileri ve eşleşmesi başarıyla sıfırlandı.")}
-        except Exception as e:
-            return {"success": False, "error": str(e)}
+        servers = load_json_file(SERVERS_JSON, default=[])
+        target = None
+        for s in servers:
+            if s.get("id") == server_id:
+                s["subdomain"] = clean_sub
+                s["address"] = f"{clean_sub}.{TUNNEL_DOMAIN}"
+                target = s
+                break
+        if not target:
+            return {"success": False, "error": msg_l("Server not found", "Sunucu bulunamadı")}
+        save_json_file(SERVERS_JSON, servers)
+
+        # If server is currently running, re-register & reconnect tunnel with new subdomain
+        if proc_manager.get_status(server_id) in ("starting", "running"):
+            srv_folder = os.path.join(DATA_DIR, server_id)
+            local_port = read_server_port(srv_folder, 25565)
+            res = tunnel_manager.start_server_tunnel(
+                server_id=server_id,
+                subdomain=clean_sub,
+                local_port=local_port,
+                log_callback=lambda m: proc_manager.add_log(server_id, m),
+            )
+            if not res.get("success"):
+                return res
+            return {
+                "success": True,
+                "subdomain": clean_sub,
+                "address": res.get("address") or f"{clean_sub}.{TUNNEL_DOMAIN}",
+                "port": res.get("port"),
+            }
+
+        return {
+            "success": True,
+            "subdomain": clean_sub,
+            "address": f"{clean_sub}.{TUNNEL_DOMAIN}",
+        }
 
     def get_server_stats(self, server_id):
         return proc_manager.get_stats(server_id)
 
     def start_server(self, server_id):
-        servers = self.get_servers()
+        servers = load_json_file(SERVERS_JSON, default=[])
         s = next((x for x in servers if x["id"] == server_id), None)
         if not s:
             return {"success": False, "error": msg_l("Server not found", "Sunucu bulunamadı")}
@@ -1375,7 +1810,8 @@ class Api:
             s.get("java_path", "java"),
             s.get("ram_min", 2),
             s.get("ram_max", 4),
-            s.get("flags_preset", "aikar")
+            s.get("flags_preset", "aikar"),
+            server_cfg=s,
         )
 
     def stop_server(self, server_id):
@@ -1755,41 +2191,111 @@ class Api:
         proc_manager.send_cmd(server_id, f"gamemode {gamemode} {player_name}")
         return {"success": True}
 
+    def get_latest_mc_version(self, force=False):
+        return {"success": True, "version": get_latest_mc_version(force=bool(force))}
+
+    def get_performance_analysis(self, server_id):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        servers = load_json_file(SERVERS_JSON, default=[])
+        srv = next((x for x in servers if x.get("id") == server_id), None) or {}
+        stats = proc_manager.get_stats(server_id)
+        st_now = stats.get("status", "offline")
+        analysis = analyze_plugin_performance(
+            server_id=server_id,
+            srv_folder=srv_folder,
+            logs=proc_manager.get_logs(server_id),
+            cpu_pct=stats.get("cpu", 0.0),
+            ram_mb=stats.get("ram_mb", 0.0),
+            ram_max_gb=srv.get("ram_max", 4),
+            tps=stats.get("tps", 20.0) if st_now == "running" else 20.0,
+            mspt=stats.get("mspt", 14.0) if st_now == "running" else 14.0,
+            server_running=(st_now == "running"),
+        )
+        analysis["metrics_history"] = stats.get("metrics_history", [])
+        return analysis
+
+    def query_live_tps(self, server_id):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        if proc_manager.get_status(server_id) != "running":
+            return {"success": False, "error": msg_l("Server is not running", "Sunucu çalışmıyor")}
+        return proc_manager.send_cmd(server_id, "tps")
+
     def get_performance_settings(self, server_id):
         servers = self.get_servers()
         s = next((x for x in servers if x["id"] == server_id), None)
         java_paths = detect_java_paths()
+        latest_ver = get_latest_mc_version()
+        ram_info = get_system_ram_info()
+        ver = s.get("version", latest_ver) if s else latest_ver
+        req_java = required_java_major_for_mc(ver)
         if not s:
-            return {"ram_min": 2, "ram_max": 4, "java_path": "java", "flags_preset": "aikar", "version": "1.20.4", "detected_java": java_paths}
+            return {
+                "ram_min": 2,
+                "ram_max": 4,
+                "java_path": "java",
+                "flags_preset": "aikar",
+                "version": latest_ver,
+                "auto_latest": True,
+                "latest_mc_version": latest_ver,
+                "required_java_major": req_java,
+                "total_ram_gb": ram_info["total_ram_gb"],
+                "max_alloc_ram_gb": ram_info["max_alloc_ram_gb"],
+                "detected_java": java_paths,
+            }
         return {
             "ram_min": s.get("ram_min", 2),
             "ram_max": s.get("ram_max", 4),
             "java_path": s.get("java_path", java_paths[0]["path"] if java_paths else "java"),
             "flags_preset": s.get("flags_preset", "aikar"),
-            "version": s.get("version", "1.20.4"),
-            "detected_java": java_paths
+            "version": ver,
+            "auto_latest": bool(s.get("auto_latest", False)),
+            "latest_mc_version": latest_ver,
+            "required_java_major": req_java,
+            "total_ram_gb": ram_info["total_ram_gb"],
+            "max_alloc_ram_gb": ram_info["max_alloc_ram_gb"],
+            "detected_java": java_paths,
         }
 
     def save_performance_settings(self, server_id, ram_min, ram_max, java_path, flags_preset, version=None):
         try:
             servers = self.get_servers()
+            saved_version = version
             for s in servers:
                 if s["id"] == server_id:
                     s["ram_min"] = int(ram_min)
                     s["ram_max"] = int(ram_max)
                     s["java_path"] = java_path
                     s["flags_preset"] = flags_preset
-                    if version and version != s.get("version"):
-                        s["version"] = version
-                        jar_path = os.path.join(DATA_DIR, server_id, "server.jar")
-                        if os.path.exists(jar_path):
-                            try:
-                                os.remove(jar_path)
-                            except Exception:
-                                pass
+                    if version:
+                        if str(version).strip().lower() == "latest":
+                            resolved = get_latest_mc_version()
+                            s["auto_latest"] = True
+                            saved_version = resolved
+                            if resolved != s.get("version"):
+                                s["version"] = resolved
+                                jar_path = os.path.join(DATA_DIR, server_id, "server.jar")
+                                if os.path.exists(jar_path):
+                                    try:
+                                        os.remove(jar_path)
+                                    except Exception:
+                                        pass
+                        else:
+                            s["auto_latest"] = False
+                            saved_version = str(version).strip()
+                            if saved_version != s.get("version"):
+                                s["version"] = saved_version
+                                jar_path = os.path.join(DATA_DIR, server_id, "server.jar")
+                                if os.path.exists(jar_path):
+                                    try:
+                                        os.remove(jar_path)
+                                    except Exception:
+                                        pass
             with open(SERVERS_JSON, "w", encoding="utf-8") as f:
                 json.dump(servers, f, indent=2, ensure_ascii=False)
-            return {"success": True}
+            return {"success": True, "version": saved_version}
         except Exception as e:
             return {"success": False, "error": str(e)}
 
@@ -2122,24 +2628,10 @@ class Api:
         return {"success": True, "path": plugins_dir}
 
     def create_backup(self, server_id):
-        srv_folder = os.path.join(DATA_DIR, server_id)
-        backups_dir = os.path.join(srv_folder, "backups")
-        os.makedirs(backups_dir, exist_ok=True)
-        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        backup_name = f"backup_{timestamp}.zip"
-        backup_path = os.path.join(backups_dir, backup_name)
-
-        with zipfile.ZipFile(backup_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
-            for root, dirs, files in os.walk(srv_folder):
-                if "backups" in root:
-                    continue
-                for file in files:
-                    file_path = os.path.join(root, file)
-                    arcname = os.path.relpath(file_path, srv_folder)
-                    zipf.write(file_path, arcname)
-
-        size_mb = round(os.path.getsize(backup_path) / (1024 * 1024), 2)
-        return {"success": True, "backup_name": backup_name, "size_mb": size_mb}
+        try:
+            return _create_server_backup_file(server_id, prefix="backup")
+        except Exception as e:
+            return {"success": False, "error": str(e)}
 
     def get_backups(self, server_id):
         backups_dir = os.path.join(DATA_DIR, server_id, "backups")
@@ -2149,9 +2641,18 @@ class Api:
             if fname.endswith(".zip"):
                 fp = os.path.join(backups_dir, fname)
                 size_mb = round(os.path.getsize(fp) / (1024 * 1024), 2)
-                mtime = datetime.fromtimestamp(os.path.getmtime(fp)).strftime("%d.%m.%Y %H:%M")
-                items.append({"name": fname, "size_mb": size_mb, "date": mtime})
-        items.sort(key=lambda x: x["date"], reverse=True)
+                raw_mtime = os.path.getmtime(fp)
+                mtime = datetime.fromtimestamp(raw_mtime).strftime("%d.%m.%Y %H:%M")
+                items.append({
+                    "name": fname,
+                    "size_mb": size_mb,
+                    "date": mtime,
+                    "_mtime": raw_mtime,
+                    "is_auto": fname.startswith("auto_backup_"),
+                })
+        items.sort(key=lambda x: x["_mtime"], reverse=True)
+        for it in items:
+            it.pop("_mtime", None)
         return items
 
     def delete_backup(self, server_id, backup_name):
@@ -2161,30 +2662,251 @@ class Api:
             return {"success": True}
         return {"success": False, "error": msg_l("Backup not found", "Yedek bulunamadı")}
 
+    def restore_backup(self, server_id, backup_name):
+        if not server_id or not backup_name:
+            return {"success": False, "error": msg_l("Invalid server or backup", "Geçersiz sunucu veya yedek")}
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        zip_path = os.path.join(srv_folder, "backups", os.path.basename(backup_name))
+        if not os.path.isfile(zip_path):
+            return {"success": False, "error": msg_l("Backup file not found", "Yedek dosyası bulunamadı")}
+
+        # Stop server safely before restoring
+        proc = proc_manager.processes.get(server_id)
+        if proc and proc.poll() is None:
+            proc_manager.stop(server_id)
+            for _ in range(12):
+                if proc.poll() is not None:
+                    break
+                time.sleep(0.5)
+            if proc.poll() is None:
+                proc_manager.kill(server_id)
+                time.sleep(0.5)
+
+        res = safe_restore_backup(zip_path, srv_folder)
+        if res.get("success"):
+            proc_manager.add_log(
+                server_id,
+                msg_l(
+                    f"[Furnace Hosting] ♻️ Backup restored: {backup_name} ({res.get('files_restored', 0)} files)",
+                    f"[Furnace Hosting] ♻️ Yedek geri yüklendi: {backup_name} ({res.get('files_restored', 0)} dosya)",
+                ),
+            )
+        return res
+
+    def get_backup_settings(self, server_id):
+        servers = load_json_file(SERVERS_JSON, default=[])
+        srv = next((x for x in servers if x.get("id") == server_id), None) or {}
+        return {
+            "success": True,
+            "enabled": bool(srv.get("auto_backup_enabled", False)),
+            "interval_min": int(srv.get("auto_backup_interval_min", 60) or 60),
+            "on_stop": bool(srv.get("auto_backup_on_stop", False)),
+            "keep_count": int(srv.get("auto_backup_keep", 5) or 5),
+        }
+
+    def save_backup_settings(self, server_id, enabled, interval_min, on_stop, keep_count):
+        servers = load_json_file(SERVERS_JSON, default=[])
+        found = False
+        iv = max(10, min(1440, int(interval_min or 60)))
+        kc = max(1, min(50, int(keep_count or 5)))
+        for s in servers:
+            if s.get("id") == server_id:
+                s["auto_backup_enabled"] = bool(enabled)
+                s["auto_backup_interval_min"] = iv
+                s["auto_backup_on_stop"] = bool(on_stop)
+                s["auto_backup_keep"] = kc
+                found = True
+                break
+        if not found:
+            return {"success": False, "error": msg_l("Server not found", "Sunucu bulunamadı")}
+        save_json_file(SERVERS_JSON, servers)
+        if bool(enabled):
+            proc_manager._auto_backup_last[server_id] = time.time()
+        return {"success": True, "enabled": bool(enabled), "interval_min": iv, "on_stop": bool(on_stop), "keep_count": kc}
+
+    # ==================== AUTOMATIC JAVA DOWNLOADER API ====================
+    def get_java_runtimes_status(self, force_refresh=False):
+        all_javas = detect_java_paths(force_refresh=bool(force_refresh))
+        installed = {}
+        for major in ADOPTIUM_SUPPORTED_MAJORS:
+            portable_path = java_manager.get_portable_java(major)
+            system_match = next(
+                (j["path"] for j in all_javas if j.get("is_64bit", False) and (j.get("major") or get_java_major_version(j["path"])) == major),
+                None,
+            )
+            installed[str(major)] = {
+                "installed": bool(portable_path or system_match),
+                "portable": bool(portable_path),
+                "path": portable_path or system_match,
+            }
+        return {
+            "success": True,
+            "supported_majors": list(ADOPTIUM_SUPPORTED_MAJORS),
+            "runtimes": installed,
+            "download": java_manager.get_download_status(),
+            "detected_java": all_javas,
+        }
+
+    def download_java_runtime(self, major, server_id=None):
+        try:
+            major_int = int(major)
+        except Exception:
+            return {"success": False, "error": msg_l("Invalid Java version", "Geçersiz Java sürümü")}
+        if major_int not in ADOPTIUM_SUPPORTED_MAJORS:
+            sup = ", ".join(str(x) for x in ADOPTIUM_SUPPORTED_MAJORS)
+            return {"success": False, "error": msg_l(f"Supported Java versions: {sup}", f"Desteklenen Java sürümleri: {sup}")}
+        cur = java_manager.get_download_status()
+        if cur.get("active"):
+            return {"success": False, "error": msg_l("A Java download is already running.", "Zaten bir Java indirmesi devam ediyor.")}
+
+        def _worker():
+            log_fn = (lambda m: proc_manager.add_log(server_id, m)) if server_id else None
+            res = java_manager.download_java(major_int, log_cb=log_fn, server_id=server_id)
+            if res.get("success") and res.get("path"):
+                detect_java_paths(force_refresh=True)
+                if server_id:
+                    _update_server_java_in_json(server_id, res["path"])
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return {"success": True, "started": True, "major": major_int}
+
+    def get_java_download_status(self):
+        return java_manager.get_download_status()
+
+    # ==================== CRASH DOCTOR API ====================
+    def analyze_crash(self, server_id):
+        if not server_id:
+            return {"found": False, "code": "no_server"}
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        servers = load_json_file(SERVERS_JSON, default=[])
+        srv = next((x for x in servers if x.get("id") == server_id), None) or {}
+        logs = proc_manager.get_logs(server_id)
+        if not logs:
+            latest_log = os.path.join(srv_folder, "logs", "latest.log")
+            if os.path.isfile(latest_log):
+                try:
+                    with open(latest_log, "r", encoding="utf-8", errors="replace") as f:
+                        logs = f.read().splitlines()[-300:]
+                except Exception:
+                    logs = []
+        report = analyze_server_crash(server_id, srv_folder, logs, server_cfg=srv)
+        if report.get("found"):
+            proc_manager.last_crash[server_id] = report
+        return report
+
+    def apply_crash_fix(self, server_id, fix_type, fix_value=""):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        ftype = str(fix_type or "").strip()
+
+        if ftype == "install_java":
+            major = int(fix_value or 21)
+            res = self.download_java_runtime(major, server_id=server_id)
+            if res.get("success"):
+                proc_manager.last_crash.pop(server_id, None)
+            return res
+
+        if ftype == "disable_plugin":
+            jar_name = os.path.basename(str(fix_value or "").strip())
+            if not jar_name:
+                return {"success": False, "error": msg_l("Plugin filename missing", "Eklenti dosya adı eksik")}
+            plugins_dir = os.path.join(srv_folder, "plugins")
+            target = os.path.join(plugins_dir, jar_name)
+            if not os.path.isfile(target):
+                return {"success": False, "error": msg_l("Plugin file not found", "Eklenti dosyası bulunamadı")}
+            if jar_name.endswith(".jar"):
+                os.rename(target, target + ".disabled")
+            proc_manager.last_crash.pop(server_id, None)
+            return {
+                "success": True,
+                "message": msg_l(
+                    f"Plugin '{jar_name}' has been disabled. You can now start your server.",
+                    f"'{jar_name}' eklentisi devre dışı bırakıldı. Artık sunucuyu başlatabilirsiniz.",
+                ),
+            }
+
+        if ftype == "free_port":
+            port = read_server_port(srv_folder, 25565)
+            free_port_if_in_use(port)
+            proc_manager.last_crash.pop(server_id, None)
+            return self.start_server(server_id)
+
+        if ftype == "redownload_jar":
+            if proc_manager.get_status(server_id) in ("running", "starting"):
+                proc_manager.kill(server_id)
+                time.sleep(0.5)
+            jar_path = os.path.join(srv_folder, "server.jar")
+            if os.path.isfile(jar_path):
+                try:
+                    os.remove(jar_path)
+                except Exception as e:
+                    return {"success": False, "error": str(e)}
+            proc_manager.last_crash.pop(server_id, None)
+            return self.start_server(server_id)
+
+        return {"success": False, "error": msg_l("Unsupported fix action", "Desteklenmeyen onarım işlemi")}
+
+    # ==================== SANDBOXED FILE MANAGER API ====================
+    def fm_list(self, server_id, rel_path=""):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        return FileManagerHelper.list_dir(os.path.join(DATA_DIR, server_id), rel_path)
+
+    def fm_read(self, server_id, rel_path):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        return FileManagerHelper.read_file(os.path.join(DATA_DIR, server_id), rel_path)
+
+    def fm_write(self, server_id, rel_path, content):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        return FileManagerHelper.write_file(os.path.join(DATA_DIR, server_id), rel_path, content)
+
+    def fm_create(self, server_id, parent_rel, name, is_dir=False):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        return FileManagerHelper.create_item(os.path.join(DATA_DIR, server_id), parent_rel, name, is_dir=bool(is_dir))
+
+    def fm_delete(self, server_id, rel_path):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        return FileManagerHelper.delete_item(os.path.join(DATA_DIR, server_id), rel_path)
+
+    # ==================== SERVER ICON (server-icon.png) API ====================
+    def get_server_icon(self, server_id):
+        if not server_id:
+            return {"success": True, "data_url": None}
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        return {"success": True, "data_url": get_server_icon_dataurl(srv_folder)}
+
+    def save_server_icon(self, server_id, data_url):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        return save_server_icon_dataurl(srv_folder, data_url)
+
+    def delete_server_icon(self, server_id):
+        if not server_id:
+            return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        return delete_server_icon(srv_folder)
+
     def get_ports_info(self, server_id=None, force=False):
-        info = playit_manager.fetch_all_tunnels(force=force)
-        current_voice_config = {}
-        if server_id:
-            candidates = [
-                os.path.join(DATA_DIR, server_id, "plugins", "voicechat", "voicechat-server.properties"),
-                os.path.join(DATA_DIR, server_id, "config", "voicechat", "voicechat-server.properties")
-            ]
-            for c in candidates:
-                if os.path.exists(c):
-                    try:
-                        with open(c, "r", encoding="utf-8", errors="ignore") as f:
-                            for l in f:
-                                l = l.strip()
-                                if l and not l.startswith("#") and "=" in l:
-                                    k, v = l.split("=", 1)
-                                    current_voice_config[k.strip()] = v.strip()
-                        current_voice_config["file_path"] = c
-                        break
-                    except Exception:
-                        pass
-        info["voice_config"] = current_voice_config
-        info["playit_status"] = playit_manager.status
-        info["playit_claim"] = playit_manager.claim_url
+        info = self.get_server_tunnel_info(server_id) if server_id else {
+            "success": True,
+            "domain": TUNNEL_DOMAIN,
+            "subdomain": "",
+            "address": "",
+            "port": None,
+            "local_port": 25565,
+            "tunnel_status": "offline",
+            "tunnel_error": None,
+            "active_connections": 0,
+            "voice_detected": False,
+            "voice_detected_file": None,
+            "voice_config": {},
+        }
         return info
 
     def open_voicechat_config(self, server_id=None):
@@ -2198,57 +2920,15 @@ class Api:
                     server_id = servers[0]["id"]
                 else:
                     return {"success": False, "error": msg_l("No server selected", "Sunucu seçilmedi")}
-
-            target_dir = os.path.join(DATA_DIR, server_id, "plugins", "voicechat")
-            os.makedirs(target_dir, exist_ok=True)
-
-            yaml_file = os.path.join(target_dir, "config.yml")
-            prop_file = os.path.join(target_dir, "voicechat-server.properties")
-
-            target_file = yaml_file
-            if os.path.exists(prop_file) and not os.path.exists(yaml_file):
-                target_file = prop_file
-
-            lines = []
-            if os.path.exists(target_file):
-                with open(target_file, "r", encoding="utf-8", errors="ignore") as f:
-                    lines = f.readlines()
-
-            new_lines = []
-            has_port = False
-            has_host = False
-            is_yaml = target_file.endswith(".yml") or target_file.endswith(".yaml")
-
-            for line in lines:
-                stripped = line.strip()
-                if is_yaml:
-                    if stripped.startswith("port:") or stripped.startswith("port :"):
-                        new_lines.append(f"port: {port}\n")
-                        has_port = True
-                    elif stripped.startswith("voice_host:") or stripped.startswith("voice_host :"):
-                        new_lines.append(f'voice_host: "{voice_host}"\n')
-                        has_host = True
-                    else:
-                        new_lines.append(line)
-                else:
-                    if stripped.startswith("port=") or stripped.startswith("port ="):
-                        new_lines.append(f"port={port}\n")
-                        has_port = True
-                    elif stripped.startswith("voice_host=") or stripped.startswith("voice_host ="):
-                        new_lines.append(f"voice_host={voice_host}\n")
-                        has_host = True
-                    else:
-                        new_lines.append(line)
-
-            if not has_port:
-                new_lines.append(f"port: {port}\n" if is_yaml else f"port={port}\n")
-            if not has_host:
-                new_lines.append(f'voice_host: "{voice_host}"\n' if is_yaml else f"voice_host={voice_host}\n")
-
-            with open(target_file, "w", encoding="utf-8") as f:
-                f.writelines(new_lines)
-
-            return {"success": True, "file": target_file}
+            servers = load_json_file(SERVERS_JSON, default=[])
+            srv = next((x for x in servers if x.get("id") == server_id), None) or {}
+            srv_folder = os.path.join(DATA_DIR, server_id)
+            return write_voicechat_config(
+                srv_folder,
+                voice_host=voice_host,
+                port=int(port),
+                software=srv.get("software", ""),
+            )
         except Exception as e:
             return {"success": False, "error": str(e)}
 
@@ -2257,6 +2937,7 @@ def main():
         _install_linux_runtime_hooks()
     settings = load_app_settings()
     ensure_data_dirs()
+    start_auto_backup_scheduler()
     html_path = get_resource_path("index.html")
     init_lang = settings.get("lang", "en")
     init_theme = settings.get("theme", "black")
@@ -2268,7 +2949,7 @@ def main():
         width=1240,
         height=780,
         min_size=(1020, 660),
-        background_color="#10151c",
+        background_color="#0d1117",
         js_api=api
     )
 
@@ -2312,6 +2993,17 @@ def main():
         except Exception:
             pass
 
+    def _notify_frontend_tunnel(event_name, payload):
+        def _dispatch():
+            try:
+                js_payload = json.dumps(payload, ensure_ascii=False)
+                window.evaluate_js(f"window.onTunnelStateChange && window.onTunnelStateChange({js_payload});")
+            except Exception:
+                pass
+        threading.Thread(target=_dispatch, daemon=True).start()
+
+    tunnel_manager.on_state_change = _notify_frontend_tunnel
+
     def on_loaded():
         if sys.platform == "linux":
             try:
@@ -2323,9 +3015,12 @@ def main():
     window.events.loaded += on_loaded
 
     def on_closing():
-        playit_manager.stop()
+        tunnel_manager.stop_all()
         for sid in list(proc_manager.processes.keys()):
+            srv_folder = os.path.join(DATA_DIR, sid)
+            lport = read_server_port(srv_folder, 25565)
             proc_manager.kill(sid)
+            free_port_if_in_use(lport)
         free_port_if_in_use(25565)
 
     window.events.closing += on_closing

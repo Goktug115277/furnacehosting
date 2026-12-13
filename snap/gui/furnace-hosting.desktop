@@ -8,5 +8,5 @@ Exec=furnace-hosting
 Icon=${SNAP}/meta/gui/furnace-hosting.png
 Terminal=false
 Categories=Game;Utility;Network;
-Keywords=minecraft;server;hosting;playit;paper;
+Keywords=minecraft;server;hosting;tunnel;paper;
 StartupNotify=true

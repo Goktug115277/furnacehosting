@@ -1,8 +1,8 @@
-; Furnace Hosting - Inno Setup Script v1.3.0
+; Furnace Hosting - Inno Setup Script v1.4.0
 #define MyAppName "Furnace Hosting"
-#define MyAppVersion "1.3.0"
+#define MyAppVersion "1.4.0"
 #define MyAppPublisher "Furnace Studio"
-#define MyAppURL "https://playit.gg"
+#define MyAppURL "https://furnacemc.xyz"
 #define MyAppExeName "FurnaceHosting.exe"
 
 [Setup]
@@ -36,7 +36,6 @@ Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescrip
 
 [Files]
 Source: "dist\FurnaceHosting.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "playit.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "logo.png"; DestDir: "{app}"; Flags: ignoreversion
 

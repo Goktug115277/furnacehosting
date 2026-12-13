@@ -12,9 +12,9 @@ A lightweight, self-hosted **Minecraft Server Control Panel** for Windows — cr
 
 ## Features
 
-- **Zero Port-Forwarding (Playit.gg Integration):** Built-in Playit.gg tunnel management gives your friends a public join address without touching modem/router settings.
-- **Multi-Software Support:** Create and manage Paper, Purpur, Vanilla, Fabric, or Forge servers (Minecraft `1.19` – `26.3`).
-- **Simple Voice Chat Support:** Automatically detects your Playit.gg UDP tunnel port and writes `port: 24454` and `voice_host` directly into `plugins/voicechat/config.yml`.
+- **Zero Port-Forwarding (Built-in `furnacemc.xyz` Tunnel):** Pure-Python `asyncio` tunnel with custom `<subdomain>.furnacemc.xyz` addresses — no external binaries, no browser verification, no router port-forwarding.
+- **Multi-Software Support:** Create and manage Paper, Purpur, Vanilla, Fabric, or Forge servers (Minecraft `1.19` – `26.4`, auto-latest supported).
+- **Simple Voice Chat Support:** Detects Simple Voice Chat and lets you configure `port` and `voice_host` directly into `voicechat-server.properties`.
 - **Plugin Store (Modrinth & CurseForge):** Browse, search, and install compatible plugins with one click.
 - **Full Server Management:**
   - Live Console, quick power controls, and resource usage monitor (CPU / RAM)

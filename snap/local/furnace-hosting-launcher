@@ -1,7 +1,7 @@
 #!/bin/bash
 # Furnace Hosting snap launcher
 #
-# app.py stores everything next to itself (servers_data/, playit.exe, settings).
+# app.py stores everything next to itself (servers_data/, settings).
 # Because $SNAP is read-only, we create a writable home (~/FurnaceHosting) that
 # contains symlinks to the read-only application files, then run app.py from there.
 set -euo pipefail
@@ -19,14 +19,9 @@ if [ ! -w "${FH_HOME}" ]; then
 fi
 
 # --- Application files (symlinks via /snap/<name>/current survive snap refreshes) ---
-for f in app.py index.html logo.png icon.ico; do
+for f in app.py furnace_tunnel.py server_tools.py index.html logo.png icon.ico; do
   ln -sfn "${SNAP_STABLE}/app/${f}" "${FH_HOME}/${f}"
 done
-
-# --- Playit.gg agent ---
-# app.py searches for "playit.exe" next to app.py and would otherwise download the
-# Windows build. Always (re)link the native Linux agent under that name.
-ln -sfn "${SNAP_STABLE}/bin/playit" "${FH_HOME}/playit.exe"
 
 # --- Java selection ---
 # Prefer the host Java if it is 21 or newer (needed for 26.x servers that require Java 25),
