@@ -940,6 +940,104 @@ class FirebaseRelay:
                 self._wake_event.wait(timeout=3.0)
                 self._wake_event.clear()
 
+    def check_subdomain(self, subdomain, server_id=None):
+        clean_sub = str(subdomain or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9-]{2,20}", clean_sub):
+            return {"checked": True, "available": False, "owned_by_self": False}
+        uid, _ = self._ensure_auth(force_refresh=False)
+        if not uid:
+            return {"checked": False, "available": True, "owned_by_self": False}
+        status, existing = self._rtdb_request(f"subdomains/{clean_sub}", method="GET", timeout=5)
+        if status != 200:
+            return {"checked": False, "available": True, "owned_by_self": False}
+        if existing is None:
+            return {"checked": True, "available": True, "owned_by_self": False}
+        if isinstance(existing, dict):
+            owner_uid = existing.get("hostUid")
+            owner_sid = existing.get("serverId")
+            if owner_uid == uid and server_id and owner_sid == str(server_id):
+                return {"checked": True, "available": True, "owned_by_self": True}
+            return {"checked": True, "available": False, "owned_by_self": (owner_uid == uid)}
+        return {"checked": True, "available": False, "owned_by_self": False}
+
+    def claim_subdomain(self, subdomain, server_id):
+        clean_sub = str(subdomain or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9-]{2,20}", clean_sub):
+            return {"success": False, "taken": False, "error": "Invalid subdomain"}
+        uid, _ = self._ensure_auth(force_refresh=False)
+        if not uid:
+            return {"success": True, "claimed": False}
+        chk = self.check_subdomain(clean_sub, server_id=server_id)
+        if chk.get("checked") and not chk.get("available"):
+            return {
+                "success": False,
+                "taken": True,
+                "error": self.msg_l(
+                    f"'{clean_sub}.furnacemc.xyz' is already taken. Please choose another subdomain.",
+                    f"'{clean_sub}.furnacemc.xyz' daha önce alınmış. Lütfen başka bir subdomain seçin.",
+                ),
+            }
+        body = {
+            "hostUid": uid,
+            "serverId": str(server_id),
+            "claimedAt": {".sv": "timestamp"},
+        }
+        status, _ = self._rtdb_request(f"subdomains/{clean_sub}", method="PUT", body=body, timeout=6)
+        if status == 200:
+            return {"success": True, "claimed": True}
+        if status in (401, 403):
+            return {
+                "success": False,
+                "taken": True,
+                "error": self.msg_l(
+                    f"'{clean_sub}.furnacemc.xyz' is already taken. Please choose another subdomain.",
+                    f"'{clean_sub}.furnacemc.xyz' daha önce alınmış. Lütfen başka bir subdomain seçin.",
+                ),
+            }
+        return {"success": True, "claimed": False}
+
+    def release_subdomain(self, subdomain, server_id=None):
+        clean_sub = str(subdomain or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9-]{2,20}", clean_sub):
+            return False
+        uid, _ = self._ensure_auth(force_refresh=False)
+        if not uid:
+            return False
+        status, existing = self._rtdb_request(f"subdomains/{clean_sub}", method="GET", timeout=5)
+        if status != 200 or not isinstance(existing, dict):
+            return False
+        if existing.get("hostUid") != uid:
+            return False
+        if server_id and existing.get("serverId") not in (None, "", str(server_id)):
+            return False
+        del_status, _ = self._rtdb_request(f"subdomains/{clean_sub}", method="DELETE", timeout=5)
+        return del_status == 200
+
+    def sync_local_subdomains(self, servers_list):
+        if not isinstance(servers_list, list):
+            return
+        uid, _ = self._ensure_auth(force_refresh=False)
+        if not uid:
+            return
+        for srv in servers_list:
+            if not isinstance(srv, dict):
+                continue
+            sid = srv.get("id")
+            sub = str(srv.get("subdomain") or "").strip().lower()
+            if not sid or not re.fullmatch(r"[a-z0-9-]{2,20}", sub):
+                continue
+            try:
+                status, existing = self._rtdb_request(f"subdomains/{sub}", method="GET", timeout=5)
+                if status == 200 and existing is None:
+                    self._rtdb_request(
+                        f"subdomains/{sub}",
+                        method="PUT",
+                        body={"hostUid": uid, "serverId": str(sid), "claimedAt": {".sv": "timestamp"}},
+                        timeout=5,
+                    )
+            except Exception:
+                pass
+
     def start(self):
         with self._lock:
             if self._thread and self._thread.is_alive():

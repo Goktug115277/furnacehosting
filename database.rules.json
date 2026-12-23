@@ -33,6 +33,14 @@
         ".read": "auth != null && auth.uid == $uid",
         ".write": "auth != null && auth.uid == $uid"
       }
+    },
+    "subdomains": {
+      ".read": false,
+      ".write": false,
+      "$sub": {
+        ".read": "auth != null && $sub.matches(/^[a-z0-9-]{2,20}$/)",
+        ".write": "auth != null && $sub.matches(/^[a-z0-9-]{2,20}$/) && ((!data.exists() && newData.exists() && newData.child('hostUid').val() == auth.uid) || (data.exists() && data.child('hostUid').val() == auth.uid && (!newData.exists() || newData.child('hostUid').val() == auth.uid)))"
+      }
     }
   }
 }

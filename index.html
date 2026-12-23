@@ -2342,7 +2342,7 @@
       </div>
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
         <button class="btn-action" style="background:#212c39; color:#c9d1d9;" onclick="closeCreateModal()" data-i18n="btn_cancel">İptal</button>
-        <button class="btn-create-server" onclick="submitCreateServer()" data-i18n="btn_create">Sunucuyu Oluştur</button>
+        <button class="btn-create-server" id="btnSubmitCreateServer" onclick="submitCreateServer()" data-i18n="btn_create">Sunucuyu Oluştur</button>
       </div>
     </div>
   </div>
@@ -2579,11 +2579,12 @@
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06);">
             <span style="font-size:12px; font-weight:700; color:#8b949e; text-transform:uppercase;" data-i18n="dash_subdomain_label">Subdomain:</span>
             <div class="subdomain-input-group" style="max-width:340px; flex:1;">
-              <input type="text" id="dashSubdomainInput" maxlength="20" placeholder="my-server" data-i18n-ph="modal_subdomain_ph" oninput="sanitizeSubdomainField(this)" onkeydown="if(event.key==='Enter') saveSubdomainFromUI('dashSubdomainInput')">
+              <input type="text" id="dashSubdomainInput" maxlength="20" placeholder="my-server" data-i18n-ph="modal_subdomain_ph" oninput="onPanelSubdomainInput(this, 'dashSubdomainHint', 'btnSaveDashSubdomain')" onkeydown="if(event.key==='Enter') saveSubdomainFromUI('dashSubdomainInput')">
               <span class="subdomain-suffix">.furnacemc.xyz</span>
             </div>
-            <button type="button" class="btn-action" style="padding:8px 14px; font-size:12px; background:#238636; color:#fff; font-weight:600;" onclick="saveSubdomainFromUI('dashSubdomainInput')" data-i18n="btn_save_subdomain"><i class="fa-solid fa-check"></i> Kaydet</button>
+            <button type="button" id="btnSaveDashSubdomain" class="btn-action" style="padding:8px 14px; font-size:12px; background:#238636; color:#fff; font-weight:600;" onclick="saveSubdomainFromUI('dashSubdomainInput')" data-i18n="btn_save_subdomain"><i class="fa-solid fa-check"></i> Kaydet</button>
           </div>
+          <div class="subdomain-hint" id="dashSubdomainHint" style="margin-top:6px;"></div>
           <div id="dashTunnelErrorBanner" style="display:none; margin-top:10px; padding:9px 12px; border-radius:8px; background:rgba(248,81,73,0.12); border:1px solid rgba(248,81,73,0.4); color:#ff7b72; font-size:12.5px;"></div>
 
           <!-- Hızlı Aksiyon Butonları -->
@@ -3640,12 +3641,12 @@
           <p style="color:#8b949e; font-size:12.5px; margin-bottom:12px;" data-i18n="net_subdomain_card_desc">Arkadaşlarınızın bağlanacağı özel alt alan adını seçin. Sunucu başlatıldığında otomatik olarak kaydedilir ve durdurulunca serbest bırakılır.</p>
           <div style="display:flex; gap:10px; align-items:stretch; flex-wrap:wrap; max-width:520px;">
             <div class="subdomain-input-group" style="flex:1;">
-              <input type="text" id="netSubdomainInput" maxlength="20" placeholder="my-server" data-i18n-ph="modal_subdomain_ph" oninput="sanitizeSubdomainField(this)" onkeydown="if(event.key==='Enter') saveSubdomainFromUI('netSubdomainInput')">
+              <input type="text" id="netSubdomainInput" maxlength="20" placeholder="my-server" data-i18n-ph="modal_subdomain_ph" oninput="onPanelSubdomainInput(this, 'netSubdomainHint', 'btnSaveNetSubdomain')" onkeydown="if(event.key==='Enter') saveSubdomainFromUI('netSubdomainInput')">
               <span class="subdomain-suffix">.furnacemc.xyz</span>
             </div>
-            <button type="button" class="btn-save" style="padding:8px 18px;" onclick="saveSubdomainFromUI('netSubdomainInput')" data-i18n="btn_save_subdomain"><i class="fa-solid fa-check"></i> Kaydet</button>
+            <button type="button" id="btnSaveNetSubdomain" class="btn-save" style="padding:8px 18px;" onclick="saveSubdomainFromUI('netSubdomainInput')" data-i18n="btn_save_subdomain"><i class="fa-solid fa-check"></i> Kaydet</button>
           </div>
-          <div class="subdomain-hint" data-i18n="subdomain_rule_hint">2-20 karakter: yalnızca küçük harf (a-z), rakam (0-9) ve tire (-)</div>
+          <div class="subdomain-hint" id="netSubdomainHint" data-i18n="subdomain_rule_hint">2-20 karakter: yalnızca küçük harf (a-z), rakam (0-9) ve tire (-)</div>
         </div>
 
         <div class="card">
@@ -5038,13 +5039,29 @@
     }
 
     // ----------------- SUNUCULARI YÜKLE & ANA MENÜ -----------------
-    async function loadServers() {
-      if (window.pywebview && window.pywebview.api) {
-        currentServers = await window.pywebview.api.get_servers();
-      } else {
-        currentServers = [];
+    async function loadServers(retryCount = 0) {
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.get_servers === 'function') {
+        try {
+          const list = await window.pywebview.api.get_servers();
+          if (Array.isArray(list)) {
+            currentServers = list;
+            renderServerCards();
+            return true;
+          }
+        } catch (e) {
+          if (retryCount < 4) {
+            await new Promise(r => setTimeout(r, 220));
+            return loadServers(retryCount + 1);
+          }
+          renderServerCards();
+          return false;
+        }
+      } else if (retryCount < 4) {
+        await new Promise(r => setTimeout(r, 220));
+        return loadServers(retryCount + 1);
       }
       renderServerCards();
+      return false;
     }
 
     function translateServerAddress(addr) {
@@ -5163,21 +5180,133 @@
       updateCreateSubdomainHint(clean);
     }
 
+    let createSubCheckTimer = null;
+    let createSubCheckSeq = 0;
+    let createSubAvailable = true;
+    const panelSubTimers = {};
+    const panelSubSeqs = {};
+
     function updateCreateSubdomainHint(val) {
       const hint = document.getElementById('createSubdomainHint');
+      const submitBtn = document.getElementById('btnSubmitCreateServer');
+      if (createSubCheckTimer) {
+        clearTimeout(createSubCheckTimer);
+        createSubCheckTimer = null;
+      }
+      const seq = ++createSubCheckSeq;
       if (!hint) return;
       if (!val) {
+        createSubAvailable = true;
+        if (submitBtn) submitBtn.disabled = false;
         hint.className = 'subdomain-hint';
         hint.innerText = L('2-20 characters: lowercase letters (a-z), numbers (0-9), and hyphens (-) only', '2-20 karakter: yalnızca küçük harf (a-z), rakam (0-9) ve tire (-)');
         return;
       }
       const v = validateSubdomainClient(val);
-      if (v.ok) {
-        hint.className = 'subdomain-hint valid';
-        hint.innerText = `✓ ${v.sub}.furnacemc.xyz`;
-      } else {
+      if (!v.ok) {
+        createSubAvailable = false;
+        if (submitBtn) submitBtn.disabled = true;
         hint.className = 'subdomain-hint invalid';
         hint.innerText = v.msg;
+        return;
+      }
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.check_subdomain_availability === 'function') {
+        hint.className = 'subdomain-hint';
+        hint.innerText = L(`Checking ${v.sub}.furnacemc.xyz...`, `${v.sub}.furnacemc.xyz kontrol ediliyor...`);
+        createSubCheckTimer = setTimeout(async () => {
+          try {
+            const res = await window.pywebview.api.check_subdomain_availability(v.sub, null);
+            if (seq !== createSubCheckSeq) return;
+            if (res && res.available === false) {
+              createSubAvailable = false;
+              if (submitBtn) submitBtn.disabled = true;
+              hint.className = 'subdomain-hint invalid';
+              hint.innerText = '✕ ' + (res.error || L(`${v.sub}.furnacemc.xyz is already taken!`, `${v.sub}.furnacemc.xyz daha önce alınmış!`));
+            } else {
+              createSubAvailable = true;
+              if (submitBtn) submitBtn.disabled = false;
+              hint.className = 'subdomain-hint valid';
+              hint.innerText = L(`✓ ${v.sub}.furnacemc.xyz — Available`, `✓ ${v.sub}.furnacemc.xyz — Müsait`);
+            }
+          } catch (e) {
+            if (seq !== createSubCheckSeq) return;
+            createSubAvailable = true;
+            if (submitBtn) submitBtn.disabled = false;
+            hint.className = 'subdomain-hint valid';
+            hint.innerText = `✓ ${v.sub}.furnacemc.xyz`;
+          }
+        }, 320);
+      } else {
+        createSubAvailable = true;
+        if (submitBtn) submitBtn.disabled = false;
+        hint.className = 'subdomain-hint valid';
+        hint.innerText = `✓ ${v.sub}.furnacemc.xyz`;
+      }
+    }
+
+    function onPanelSubdomainInput(el, hintId, btnId) {
+      const clean = sanitizeSubdomainField(el);
+      const hint = document.getElementById(hintId);
+      const btn = document.getElementById(btnId);
+      if (panelSubTimers[hintId]) {
+        clearTimeout(panelSubTimers[hintId]);
+        panelSubTimers[hintId] = null;
+      }
+      const seq = (panelSubSeqs[hintId] || 0) + 1;
+      panelSubSeqs[hintId] = seq;
+      if (!clean) {
+        if (btn) btn.disabled = false;
+        if (hint) {
+          hint.className = 'subdomain-hint';
+          hint.innerText = '';
+        }
+        return;
+      }
+      const v = validateSubdomainClient(clean);
+      if (!v.ok) {
+        if (btn) btn.disabled = true;
+        if (hint) {
+          hint.className = 'subdomain-hint invalid';
+          hint.innerText = v.msg;
+        }
+        return;
+      }
+      if (activeServer && v.sub === String(activeServer.subdomain || '').toLowerCase()) {
+        if (btn) btn.disabled = false;
+        if (hint) {
+          hint.className = 'subdomain-hint valid';
+          hint.innerText = L(`✓ Current address: ${v.sub}.furnacemc.xyz`, `✓ Mevcut adresiniz: ${v.sub}.furnacemc.xyz`);
+        }
+        return;
+      }
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.check_subdomain_availability === 'function') {
+        if (hint) {
+          hint.className = 'subdomain-hint';
+          hint.innerText = L(`Checking ${v.sub}.furnacemc.xyz...`, `${v.sub}.furnacemc.xyz kontrol ediliyor...`);
+        }
+        const excludeId = activeServer ? activeServer.id : null;
+        panelSubTimers[hintId] = setTimeout(async () => {
+          try {
+            const res = await window.pywebview.api.check_subdomain_availability(v.sub, excludeId);
+            if (panelSubSeqs[hintId] !== seq) return;
+            if (res && res.available === false) {
+              if (btn) btn.disabled = true;
+              if (hint) {
+                hint.className = 'subdomain-hint invalid';
+                hint.innerText = '✕ ' + (res.error || L(`${v.sub}.furnacemc.xyz is already taken!`, `${v.sub}.furnacemc.xyz daha önce alınmış!`));
+              }
+            } else {
+              if (btn) btn.disabled = false;
+              if (hint) {
+                hint.className = 'subdomain-hint valid';
+                hint.innerText = L(`✓ ${v.sub}.furnacemc.xyz — Available`, `✓ ${v.sub}.furnacemc.xyz — Müsait`);
+              }
+            }
+          } catch (e) {
+            if (panelSubSeqs[hintId] !== seq) return;
+            if (btn) btn.disabled = false;
+          }
+        }, 320);
       }
     }
 
@@ -5213,10 +5342,17 @@
       if (!vSub.ok) return alert(vSub.msg);
 
       if (window.pywebview && window.pywebview.api) {
+        if (typeof window.pywebview.api.check_subdomain_availability === 'function') {
+          const chk = await window.pywebview.api.check_subdomain_availability(vSub.sub, null);
+          if (chk && chk.available === false) {
+            updateCreateSubdomainHint(vSub.sub);
+            return alert(chk.error || L('This subdomain is already taken. Please choose another one.', 'Bu subdomain daha önce alınmış. Lütfen başka bir tane seçin.'));
+          }
+        }
         const res = await window.pywebview.api.create_server(name, software, version, ram, vSub.sub);
         if (res.success) {
           closeCreateModal();
-          currentServers = await window.pywebview.api.get_servers();
+          await loadServers();
           enterServer(res.server.id);
         } else alert(L('Error: ', 'Hata: ') + res.error);
       }
@@ -5248,6 +5384,14 @@
       if (dashSubInp) dashSubInp.value = initialSub;
       const netSubInp = document.getElementById('netSubdomainInput');
       if (netSubInp) netSubInp.value = initialSub;
+      const dashSubHint = document.getElementById('dashSubdomainHint');
+      if (dashSubHint) { dashSubHint.className = 'subdomain-hint'; dashSubHint.innerText = ''; }
+      const netSubHint = document.getElementById('netSubdomainHint');
+      if (netSubHint) { netSubHint.className = 'subdomain-hint'; netSubHint.innerText = L('2-20 characters: lowercase letters (a-z), numbers (0-9), and hyphens (-) only', '2-20 karakter: yalnızca küçük harf (a-z), rakam (0-9) ve tire (-)'); }
+      const dashSaveBtn = document.getElementById('btnSaveDashSubdomain');
+      if (dashSaveBtn) dashSaveBtn.disabled = false;
+      const netSaveBtn = document.getElementById('btnSaveNetSubdomain');
+      if (netSaveBtn) netSaveBtn.disabled = false;
       const dashErr = document.getElementById('dashTunnelErrorBanner');
       if (dashErr) dashErr.style.display = 'none';
       document.getElementById('dashVersionVal').innerText = `${translateSoftware(activeServer.software)} ${activeServer.version}`;
@@ -6747,6 +6891,13 @@
         return;
       }
       inp.value = v.sub;
+      if (typeof window.pywebview.api.check_subdomain_availability === 'function') {
+        const chk = await window.pywebview.api.check_subdomain_availability(v.sub, activeServer.id);
+        if (chk && chk.available === false) {
+          alert(chk.error || L('This subdomain is already taken. Please choose another one.', 'Bu subdomain daha önce alınmış. Lütfen başka bir tane seçin.'));
+          return;
+        }
+      }
       const res = await window.pywebview.api.set_server_subdomain(activeServer.id, v.sub);
       if (res && res.success) {
         const newAddr = res.address || `${v.sub}.furnacemc.xyz`;
@@ -8433,11 +8584,17 @@
     })();
 
     async function onHostReady() {
-      if (pywebviewInitialized) return;
-      if (!window.pywebview || !window.pywebview.api) return;
+      if (!window.pywebview || !window.pywebview.api || typeof window.pywebview.api.get_servers !== 'function') return;
+      if (pywebviewInitialized) {
+        if (!currentServers || currentServers.length === 0) {
+          await loadServers();
+        }
+        return;
+      }
       pywebviewInitialized = true;
+      await loadServers();
       try {
-        if (window.pywebview.api.get_app_settings) {
+        if (typeof window.pywebview.api.get_app_settings === 'function') {
           const s = await window.pywebview.api.get_app_settings();
           if (s) {
             if (s.theme && s.theme !== currentTheme) setTheme(s.theme, false);
@@ -8445,18 +8602,25 @@
           }
         }
       } catch (e) {}
-      await initSystemRamSliders();
-      await syncLatestMcVersionUI();
-      await loadServers();
+      try {
+        await initSystemRamSliders();
+      } catch (e) {}
+      syncLatestMcVersionUI().catch(() => {});
+      setTimeout(() => {
+        const homeEl = document.getElementById('view-home');
+        if (homeEl && !homeEl.classList.contains('hidden') && (!currentServers || currentServers.length === 0)) {
+          loadServers();
+        }
+      }, 800);
     }
 
     window.addEventListener('pywebviewready', onHostReady);
     (function waitForPywebviewApi(attempts) {
-      if (window.pywebview && window.pywebview.api) {
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.get_servers === 'function') {
         onHostReady();
-      } else if (attempts < 40) {
+      } else if (attempts < 80) {
         setTimeout(() => waitForPywebviewApi(attempts + 1), 100);
-      } else if (!pywebviewInitialized) {
+      } else {
         loadServers();
       }
     })(0);

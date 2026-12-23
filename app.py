@@ -450,23 +450,41 @@ def _install_linux_runtime_hooks():
     except Exception:
         pass
 
+_JSON_FILE_LOCK = threading.Lock()
+
 def load_json_file(file_path, default=None):
     if default is None:
         default = []
     if not os.path.exists(file_path):
         return default
-    try:
-        with open(file_path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return default
+    for _ in range(3):
+        try:
+            with _JSON_FILE_LOCK:
+                with open(file_path, "r", encoding="utf-8") as f:
+                    return json.load(f)
+        except Exception:
+            time.sleep(0.03)
+    return default
 
 def save_json_file(file_path, data):
+    tmp_path = None
     try:
-        with open(file_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+        parent = os.path.dirname(os.path.abspath(file_path))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        tmp_path = f"{file_path}.{os.getpid()}.{threading.get_ident()}.tmp"
+        with _JSON_FILE_LOCK:
+            with open(tmp_path, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+                f.flush()
+            os.replace(tmp_path, file_path)
         return True
     except Exception:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
         return False
 
 def get_minecraft_offline_uuid(name):
@@ -1702,8 +1720,9 @@ class Api:
 
     def get_servers(self):
         try:
-            with open(SERVERS_JSON, "r", encoding="utf-8") as f:
-                servers = json.load(f)
+            servers = load_json_file(SERVERS_JSON, default=[])
+            if not isinstance(servers, list):
+                servers = []
             changed = False
             for s in servers:
                 sid = s["id"]
@@ -1726,6 +1745,62 @@ class Api:
         except Exception:
             return []
 
+    def sync_existing_subdomains(self):
+        try:
+            servers = load_json_file(SERVERS_JSON, default=[])
+            if isinstance(servers, list) and servers:
+                self.relay.sync_local_subdomains(servers)
+        except Exception:
+            pass
+
+    def check_subdomain_availability(self, subdomain, exclude_server_id=None):
+        ok_sub, clean_sub, err_en, err_tr = validate_subdomain(subdomain)
+        if not ok_sub:
+            return {
+                "success": True,
+                "available": False,
+                "valid": False,
+                "subdomain": clean_sub,
+                "error": msg_l(err_en, err_tr),
+            }
+        servers = load_json_file(SERVERS_JSON, default=[])
+        if isinstance(servers, list):
+            for s in servers:
+                if exclude_server_id and s.get("id") == exclude_server_id:
+                    continue
+                if str(s.get("subdomain") or "").strip().lower() == clean_sub:
+                    return {
+                        "success": True,
+                        "available": False,
+                        "valid": True,
+                        "reason": "local",
+                        "subdomain": clean_sub,
+                        "error": msg_l(
+                            f"'{clean_sub}.{TUNNEL_DOMAIN}' is already used by another server on this PC.",
+                            f"'{clean_sub}.{TUNNEL_DOMAIN}' bu bilgisayardaki başka bir sunucuda zaten kullanılıyor.",
+                        ),
+                    }
+        remote = self.relay.check_subdomain(clean_sub, server_id=exclude_server_id)
+        if remote.get("checked") and not remote.get("available"):
+            return {
+                "success": True,
+                "available": False,
+                "valid": True,
+                "reason": "global",
+                "subdomain": clean_sub,
+                "error": msg_l(
+                    f"'{clean_sub}.{TUNNEL_DOMAIN}' is already taken. Please choose another subdomain.",
+                    f"'{clean_sub}.{TUNNEL_DOMAIN}' daha önce alınmış. Lütfen başka bir subdomain seçin.",
+                ),
+            }
+        return {
+            "success": True,
+            "available": True,
+            "valid": True,
+            "subdomain": clean_sub,
+            "address": f"{clean_sub}.{TUNNEL_DOMAIN}",
+        }
+
     def create_server(self, name, software, version="latest", ram=4, subdomain=""):
         try:
             servers = self.get_servers()
@@ -1739,6 +1814,14 @@ class Api:
                     return {"success": False, "error": msg_l(err_en, err_tr)}
             else:
                 clean_sub = suggest_subdomain(name)
+
+            avail = self.check_subdomain_availability(clean_sub)
+            if not avail.get("available"):
+                return {"success": False, "error": avail.get("error") or msg_l("This subdomain is already taken.", "Bu subdomain daha önce alınmış.")}
+
+            claim_res = self.relay.claim_subdomain(clean_sub, server_id)
+            if not claim_res.get("success"):
+                return {"success": False, "error": claim_res.get("error") or msg_l("This subdomain is already taken.", "Bu subdomain daha önce alınmış.")}
 
             server_folder = os.path.join(DATA_DIR, server_id)
             os.makedirs(os.path.join(server_folder, "plugins"), exist_ok=True)
@@ -1770,8 +1853,7 @@ class Api:
             }
             servers.append(new_server)
 
-            with open(SERVERS_JSON, "w", encoding="utf-8") as f:
-                json.dump(servers, f, indent=2, ensure_ascii=False)
+            save_json_file(SERVERS_JSON, servers)
 
             return {"success": True, "server": new_server}
         except Exception as e:
@@ -1785,9 +1867,13 @@ class Api:
             except Exception:
                 pass
             servers = self.get_servers()
+            removed = next((s for s in servers if s["id"] == server_id), None)
+            old_sub = (removed or {}).get("subdomain")
             servers = [s for s in servers if s["id"] != server_id]
-            with open(SERVERS_JSON, "w", encoding="utf-8") as f:
-                json.dump(servers, f, indent=2, ensure_ascii=False)
+            save_json_file(SERVERS_JSON, servers)
+
+            if old_sub:
+                threading.Thread(target=self.relay.release_subdomain, args=(old_sub, server_id), daemon=True).start()
 
             server_folder = os.path.join(DATA_DIR, server_id)
             if os.path.exists(server_folder):
@@ -1858,17 +1944,32 @@ class Api:
         if not ok:
             return {"success": False, "error": msg_l(err_en, err_tr)}
 
+        avail = self.check_subdomain_availability(clean_sub, exclude_server_id=server_id)
+        if not avail.get("available"):
+            return {"success": False, "error": avail.get("error") or msg_l("This subdomain is already taken.", "Bu subdomain daha önce alınmış.")}
+
         servers = load_json_file(SERVERS_JSON, default=[])
         target = None
+        old_sub = ""
         for s in servers:
             if s.get("id") == server_id:
-                s["subdomain"] = clean_sub
-                s["address"] = f"{clean_sub}.{TUNNEL_DOMAIN}"
+                old_sub = str(s.get("subdomain") or "").strip().lower()
                 target = s
                 break
         if not target:
             return {"success": False, "error": msg_l("Server not found", "Sunucu bulunamadı")}
+
+        if clean_sub != old_sub:
+            claim_res = self.relay.claim_subdomain(clean_sub, server_id)
+            if not claim_res.get("success"):
+                return {"success": False, "error": claim_res.get("error") or msg_l("This subdomain is already taken.", "Bu subdomain daha önce alınmış.")}
+
+        target["subdomain"] = clean_sub
+        target["address"] = f"{clean_sub}.{TUNNEL_DOMAIN}"
         save_json_file(SERVERS_JSON, servers)
+
+        if old_sub and old_sub != clean_sub:
+            threading.Thread(target=self.relay.release_subdomain, args=(old_sub, server_id), daemon=True).start()
 
         # If server is currently running, re-register & reconnect tunnel with new subdomain
         if proc_manager.get_status(server_id) in ("starting", "running"):
@@ -3057,6 +3158,7 @@ def main():
 
     api = Api()
     api.relay.start()
+    threading.Thread(target=api.sync_existing_subdomains, daemon=True).start()
     atexit.register(api.relay.stop)
     window = webview.create_window(
         title="Furnace Hosting",
