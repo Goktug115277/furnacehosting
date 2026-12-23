@@ -47,6 +47,7 @@ from server_tools import (
     parse_tps_from_log_line,
     analyze_plugin_performance,
 )
+from firebase_relay import FirebaseRelay
 
 # Set explicit Windows AppUserModelID so taskbar groups properly and displays application icon
 if os.name == 'nt':
@@ -1534,6 +1535,80 @@ class Api:
     def __init__(self):
         ensure_data_dirs()
         load_app_settings()
+        self.relay = FirebaseRelay(
+            settings_dir=LOCAL_APPDATA_SETTINGS_DIR,
+            data_dir=DATA_DIR,
+            open_url_fn=open_url,
+            msg_l_fn=msg_l,
+            handlers={
+                "get_server_snapshot": self._get_relay_server_snapshot,
+                "start_server": self.start_server,
+                "stop_server": self.stop_server,
+                "restart_server": self.restart_server,
+                "kill_server": self.kill_server,
+                "send_console_command": self.send_console_command,
+                "get_console_logs": self.get_console_logs,
+                "get_properties": self.get_properties,
+                "save_properties": self.save_properties,
+                "get_plugins": self.get_plugins,
+                "toggle_plugin": self.toggle_plugin,
+                "delete_plugin": self.delete_plugin,
+            },
+        )
+
+    def _get_relay_server_snapshot(self, server_id):
+        servers = load_json_file(SERVERS_JSON, default=[])
+        srv = next((x for x in servers if x.get("id") == server_id), None)
+        if not srv:
+            return None
+        stats = proc_manager.get_stats(server_id)
+        props = self.get_properties(server_id)
+        sub = srv.get("subdomain") or suggest_subdomain(srv.get("name") or server_id)
+        live_addr = stats.get("tunnel_address") or ""
+        if not live_addr or live_addr in ("Server Offline", "Sunucu Kapalı", "Connecting...", "Bağlanıyor..."):
+            live_addr = f"{sub}.{TUNNEL_DOMAIN}"
+        online_names = sorted(list(proc_manager.players_online.get(server_id, set())))
+        try:
+            max_p = int(props.get("max-players", "20") or 20)
+        except Exception:
+            max_p = 20
+        return {
+            "id": server_id,
+            "name": srv.get("name") or server_id,
+            "software": srv.get("software") or "Paper",
+            "version": srv.get("version") or "",
+            "subdomain": sub,
+            "address": live_addr,
+            "status": stats.get("status", "offline"),
+            "cpu": stats.get("cpu", 0.0),
+            "ram_mb": stats.get("ram_mb", 0.0),
+            "ram_max": srv.get("ram_max", 4),
+            "tps": stats.get("tps", 0.0),
+            "players": len(online_names),
+            "max_players": max_p,
+            "online_player_names": online_names,
+            "console_lines": proc_manager.get_logs(server_id)[-120:],
+        }
+
+    def get_server_shares(self, server_id):
+        return {
+            "success": True,
+            "shares": self.relay.list_shares(server_id),
+            "relay": self.relay.get_relay_status(),
+        }
+
+    def create_server_share(self, server_id, permissions=None, label=""):
+        return self.relay.create_share(server_id, permissions=permissions, label=label)
+
+    def update_server_share(self, code, permissions, label=None):
+        return self.relay.update_share_permissions(code, permissions, label=label)
+
+    def delete_server_share(self, code):
+        return self.relay.delete_share(code)
+
+    def sync_server_shares_now(self):
+        self.relay.trigger_heartbeat_now()
+        return {"success": True, "relay": self.relay.get_relay_status()}
 
     def get_app_settings(self):
         return load_app_settings()
@@ -1682,6 +1757,10 @@ class Api:
     def delete_server(self, server_id):
         try:
             proc_manager.kill(server_id)
+            try:
+                self.relay.delete_shares_for_server(server_id)
+            except Exception:
+                pass
             servers = self.get_servers()
             servers = [s for s in servers if s["id"] != server_id]
             with open(SERVERS_JSON, "w", encoding="utf-8") as f:
@@ -2943,6 +3022,8 @@ def main():
     init_theme = settings.get("theme", "black")
 
     api = Api()
+    api.relay.start()
+    atexit.register(api.relay.stop)
     window = webview.create_window(
         title="Furnace Hosting",
         url=html_path,
@@ -3015,6 +3096,10 @@ def main():
     window.events.loaded += on_loaded
 
     def on_closing():
+        try:
+            api.relay.stop()
+        except Exception:
+            pass
         tunnel_manager.stop_all()
         for sid in list(proc_manager.processes.keys()):
             srv_folder = os.path.join(DATA_DIR, sid)

@@ -75,6 +75,33 @@
       object-fit: cover;
     }
 
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-panel-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 6px;
+      background: rgba(255, 107, 0, 0.14);
+      border: 1px solid rgba(255, 107, 0, 0.42);
+      color: #fdba74;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .nav-panel-link:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
     .lang-switch {
       display: inline-flex;
       background: var(--surface);
@@ -212,6 +239,24 @@
 
     .btn-secondary:hover {
       border-color: #4b5563;
+    }
+
+    .btn-panel {
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      padding: 12px 22px;
+      border-radius: 8px;
+      transition: 0.15s;
+      background: rgba(255, 107, 0, 0.14);
+      color: #fdba74;
+      border: 1px solid rgba(255, 107, 0, 0.45);
+    }
+
+    .btn-panel:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
     }
 
     .note {
@@ -447,9 +492,12 @@
       <img src="logo.jpg" alt="Furnace Hosting" onerror="this.style.display='none'">
       <span>Furnace Hosting</span>
     </a>
-    <div class="lang-switch">
-      <button type="button" class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
-      <button type="button" class="lang-btn" id="btn-tr" onclick="setLang('tr')">TR</button>
+    <div class="nav-right">
+      <a href="panel.html" class="nav-panel-link" data-i18n="navPanel">Web Panel</a>
+      <div class="lang-switch">
+        <button type="button" class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+        <button type="button" class="lang-btn" id="btn-tr" onclick="setLang('tr')">TR</button>
+      </div>
     </div>
   </nav>
 
@@ -473,6 +521,9 @@
         </a>
         <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.4.0/furnace-hosting_1.4.0_amd64.snap" class="btn-primary" data-i18n="dlLinuxBtn">
           Download for Linux
+        </a>
+        <a href="panel.html" class="btn-panel" data-i18n="heroPanelBtn">
+          Web Panel / Server Sharing
         </a>
         <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer" class="btn-secondary" data-i18n="srcBtn">
           GitHub Repository
@@ -596,6 +647,8 @@
 
     const i18n = {
       en: {
+        navPanel: "Web Panel",
+        heroPanelBtn: "Web Panel / Server Sharing",
         tag: "No Playit.gg • Custom Portless IP • Open Source (MIT)",
         title: "Host a free Minecraft server with <span>your own custom IP</span>.",
         desc: "No port forwarding, no Playit.gg, and no queues. Furnace Hosting runs Paper, Purpur, Spigot, Fabric, or Vanilla on your own PC and connects it instantly via our built-in native tunnel.",
@@ -645,6 +698,8 @@
         footer: 'Open-source under MIT License • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">Goktug115277/furnacehosting</a>'
       },
       tr: {
+        navPanel: "Web Panel",
+        heroPanelBtn: "Web Panel / Sunucu Paylaşımı",
         tag: "Playit.gg Yok • Portsuz Özel IP • Açık Kaynak (MIT)",
         title: "Kendi seçtiğin IP ile <span>ücretsiz Minecraft sunucusu</span> kur.",
         desc: "Modemden port açma yok, Playit.gg yok, sıra beklemek yok. Furnace Hosting; Paper, Purpur, Spigot, Fabric veya Vanilla sunucularını kendi bilgisayarında çalıştırır ve dahili tüneliyle anında internete bağlar.",

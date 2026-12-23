@@ -1,0 +1,38 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "shares": {
+      ".read": false,
+      ".write": false,
+      "$code": {
+        ".read": false,
+        ".write": "auth != null && $code.matches(/^[0-9]{10}$/) && data.exists() && data.child('meta/hostUid').val() == auth.uid && !newData.exists()",
+        "meta": {
+          ".read": "auth != null && $code.matches(/^[0-9]{10}$/)",
+          ".write": "auth != null && $code.matches(/^[0-9]{10}$/) && (!data.exists() || data.child('hostUid').val() == auth.uid) && (!newData.exists() || newData.child('hostUid').val() == auth.uid)"
+        },
+        "responses": {
+          ".read": "auth != null && $code.matches(/^[0-9]{10}$/)",
+          ".write": "auth != null && $code.matches(/^[0-9]{10}$/) && root.child('shares').child($code).child('meta/hostUid').val() == auth.uid"
+        },
+        "commands": {
+          ".read": "auth != null && $code.matches(/^[0-9]{10}$/) && root.child('shares').child($code).child('meta/hostUid').val() == auth.uid",
+          ".write": "auth != null && $code.matches(/^[0-9]{10}$/) && root.child('shares').child($code).child('meta/hostUid').val() == auth.uid",
+          "$cmdId": {
+            ".read": "auth != null && $code.matches(/^[0-9]{10}$/) && (root.child('shares').child($code).child('meta/hostUid').val() == auth.uid || data.child('uid').val() == auth.uid)",
+            ".write": "auth != null && $code.matches(/^[0-9]{10}$/) && (root.child('shares').child($code).child('meta/hostUid').val() == auth.uid || (!data.exists() && newData.exists() && root.child('shares').child($code).child('meta/hostUid').exists() && newData.child('uid').val() == auth.uid))"
+          }
+        }
+      }
+    },
+    "users": {
+      ".read": false,
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    }
+  }
+}

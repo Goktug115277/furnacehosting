@@ -2035,6 +2035,140 @@
     }
     .subdomain-hint.invalid { color: #f87171; }
     .subdomain-hint.valid { color: #4ade80; }
+
+    .share-perm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .share-perm-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 13px;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .share-perm-item:hover {
+      border-color: var(--accent);
+    }
+    .share-perm-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .share-perm-label-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.3;
+    }
+    .share-perm-label-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    .share-code-card {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      padding: 15px 16px;
+      margin-bottom: 12px;
+    }
+    .share-code-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .share-code-digits {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--accent);
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      padding: 5px 12px;
+      border-radius: 7px;
+      user-select: all;
+    }
+    .share-code-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .share-code-label-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-heading);
+      background: rgba(255, 107, 0, 0.14);
+      border: 1px solid rgba(255, 107, 0, 0.32);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .share-code-date {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .share-code-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .share-code-perms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-card);
+    }
+    .share-code-perm-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-heading);
+      cursor: pointer;
+      user-select: none;
+    }
+    .share-code-perm-chip input[type="checkbox"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .share-relay-alert {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .share-empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -2401,6 +2535,10 @@
         <div class="nav-item" onclick="switchTab('tab-ports', this)">
           <i class="fa-solid fa-headset"></i>
           <span data-i18n="nav_ports">Portlar & Voice Chat</span>
+        </div>
+        <div class="nav-item" id="navItemSharing" onclick="switchTab('tab-sharing', this)">
+          <i class="fa-solid fa-share-nodes"></i>
+          <span data-i18n="nav_sharing">Sunucu Paylaşımı</span>
         </div>
         <div class="nav-item" id="navItemAdvanced" onclick="switchTab('tab-advanced', this)">
           <i class="fa-solid fa-shield-halved"></i>
@@ -3697,6 +3835,77 @@
         </div>
       </div>
 
+      <div id="tab-sharing" class="tab-pane">
+        <div class="tab-header">
+          <div>
+            <div class="tab-title"><i class="fa-solid fa-share-nodes" style="color:var(--accent);"></i> <span data-i18n="share_tab_title">Sunucu Paylaşımı & Uzaktan Web Panel</span></div>
+            <div class="tab-subtitle" data-i18n="share_tab_sub">10 haneli paylaşım kodlarıyla arkadaşlarına veya kendi hesabına furnacehosting.com üzerinden güvenli uzaktan erişim ver</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="status-badge badge-offline" id="shareRelayStatusBadge">RELAY</span>
+            <button class="btn" style="background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--border-card);" onclick="openWebPanelExternal()" data-i18n="share_open_web_btn"><i class="fa-solid fa-up-right-from-square"></i> Web Paneli Aç</button>
+            <button class="btn" style="background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--border-card);" onclick="loadServerShares(true)" data-i18n="share_refresh_btn"><i class="fa-solid fa-rotate"></i> Senkronize Et</button>
+          </div>
+        </div>
+
+        <div id="shareRelayAlertBox" class="share-relay-alert"></div>
+
+        <div class="card">
+          <div class="card-title"><i class="fa-solid fa-key" style="color:var(--accent);"></i> <span data-i18n="share_create_title">Yeni Paylaşım Kodu Oluştur</span></div>
+          <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;" data-i18n="share_create_desc">Rastgele 10 haneli benzersiz bir kod oluşturulur. Bu kodu yalnızca izin vermek istediğin kişilerle paylaş; tüm izinler bu bilgisayarda yerel olarak doğrulanır.</div>
+
+          <div class="form-group" style="margin-bottom:14px;">
+            <label data-i18n="share_label_title">Kod Etiketi (İsteğe Bağlı)</label>
+            <input type="text" id="newShareLabel" class="form-control" maxlength="48" placeholder="Örn: Moderatör Ekibi veya Telefon Erişimim" data-i18n-ph="share_label_ph">
+          </div>
+
+          <div style="font-size:12px; font-weight:700; color:var(--text-heading); text-transform:uppercase; letter-spacing:0.4px;" data-i18n="share_perms_heading">Bu Kodun İzinleri</div>
+          <div class="share-perm-grid">
+            <label class="share-perm-item">
+              <input type="checkbox" id="newSharePermPower" checked>
+              <div>
+                <div class="share-perm-label-title" data-i18n="share_perm_power_title">Sunucuyu Aç / Kapat / Yeniden Başlat</div>
+                <div class="share-perm-label-desc" data-i18n="share_perm_power_desc">Web panelinden sunucuyu başlatma, durdurma ve yeniden başlatma yetkisi (power)</div>
+              </div>
+            </label>
+            <label class="share-perm-item">
+              <input type="checkbox" id="newSharePermConsole" checked>
+              <div>
+                <div class="share-perm-label-title" data-i18n="share_perm_console_title">Canlı Konsol & Komut Gönderme</div>
+                <div class="share-perm-label-desc" data-i18n="share_perm_console_desc">Canlı sunucu loglarını izleme ve konsola komut gönderme yetkisi (console)</div>
+              </div>
+            </label>
+            <label class="share-perm-item">
+              <input type="checkbox" id="newSharePermFiles">
+              <div>
+                <div class="share-perm-label-title" data-i18n="share_perm_files_title">Dosya Yöneticisi (Okuma & Düzenleme)</div>
+                <div class="share-perm-label-desc" data-i18n="share_perm_files_desc">Yalnızca bu sunucu klasöründeki 1 MB altı metin ve yapılandırma dosyalarını düzenleme (files)</div>
+              </div>
+            </label>
+            <label class="share-perm-item">
+              <input type="checkbox" id="newSharePermSettings">
+              <div>
+                <div class="share-perm-label-title" data-i18n="share_perm_settings_title">Sunucu Ayarları & Eklenti Yönetimi</div>
+                <div class="share-perm-label-desc" data-i18n="share_perm_settings_desc">server.properties düzenleme ve eklentileri etkinleştirme/devre dışı bırakma (settings)</div>
+              </div>
+            </label>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px;">
+            <span style="font-size:11.5px; color:var(--text-muted);" data-i18n="share_security_note"><i class="fa-solid fa-shield-halved" style="color:#2ea043; margin-right:5px;"></i> Tüm komut izinleri ve klasör sınırları yerel uygulamada zorunlu olarak kontrol edilir.</span>
+            <button class="btn" style="background:var(--accent); color:#fff;" onclick="createShareCodeFromUI()" data-i18n="share_create_btn"><i class="fa-solid fa-plus"></i> Yeni Paylaşım Kodu Oluştur</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div class="card-title" style="margin-bottom:0;"><i class="fa-solid fa-list-check" style="color:#38bdf8;"></i> <span data-i18n="share_list_title">Aktif Paylaşım Kodları</span></div>
+            <span class="status-badge badge-offline" id="shareCodeCountBadge">0</span>
+          </div>
+          <div id="sharesListContainer"></div>
+        </div>
+      </div>
+
     </main>
   </div>
 
@@ -3730,6 +3939,7 @@
     let appDialogMode = 'alert';
     let systemRamInfo = { total_ram_gb: 16, max_alloc_ram_gb: 14 };
     let lastAdvancedData = null;
+    let lastSharesData = null;
     let lastTunnelInfo = null;
     let createSubdomainManual = false;
     let fmCurrentPath = '';
@@ -3911,6 +4121,7 @@
         nav_network: "Tünel & Bağlantı",
         nav_ports: "Portlar & Voice Chat",
         nav_files: "Dosya Yöneticisi",
+        nav_sharing: "Sunucu Paylaşımı",
         nav_advanced: "Gelişmiş Seçenekler",
         dash_title: "Kontrol Merkezi",
         dash_subtitle: "Sunucunun anlık durumu, kaynak kullanımı ve hızlı aksiyonlar",
@@ -4116,7 +4327,27 @@
         net_active_conns_desc: "Şu anda tünel üzerinden sunucunuza bağlı olan TCP istemci sayısı",
         ports_title: "Portlar & Simple Voice Chat",
         ports_subtitle: "Aktif furnacemc.xyz tünel bağlantınız ve Simple Voice Chat yapılandırması",
-        ports_tunnels_title: "Açık Tüneller ve Port Eşleşmeleri"
+        ports_tunnels_title: "Açık Tüneller ve Port Eşleşmeleri",
+        share_tab_title: "Sunucu Paylaşımı & Uzaktan Web Panel",
+        share_tab_sub: "10 haneli paylaşım kodlarıyla arkadaşlarına veya kendi hesabına furnacehosting.com üzerinden güvenli uzaktan erişim ver",
+        share_open_web_btn: '<i class="fa-solid fa-up-right-from-square"></i> Web Paneli Aç',
+        share_refresh_btn: '<i class="fa-solid fa-rotate"></i> Senkronize Et',
+        share_create_title: "Yeni Paylaşım Kodu Oluştur",
+        share_create_desc: "Rastgele 10 haneli benzersiz bir kod oluşturulur. Bu kodu yalnızca izin vermek istediğin kişilerle paylaş; tüm izinler bu bilgisayarda yerel olarak doğrulanır.",
+        share_label_title: "Kod Etiketi (İsteğe Bağlı)",
+        share_label_ph: "Örn: Moderatör Ekibi veya Telefon Erişimim",
+        share_perms_heading: "Bu Kodun İzinleri",
+        share_perm_power_title: "Sunucuyu Aç / Kapat / Yeniden Başlat",
+        share_perm_power_desc: "Web panelinden sunucuyu başlatma, durdurma ve yeniden başlatma yetkisi (power)",
+        share_perm_console_title: "Canlı Konsol & Komut Gönderme",
+        share_perm_console_desc: "Canlı sunucu loglarını izleme ve konsola komut gönderme yetkisi (console)",
+        share_perm_files_title: "Dosya Yöneticisi (Okuma & Düzenleme)",
+        share_perm_files_desc: "Yalnızca bu sunucu klasöründeki 1 MB altı metin ve yapılandırma dosyalarını düzenleme (files)",
+        share_perm_settings_title: "Sunucu Ayarları & Eklenti Yönetimi",
+        share_perm_settings_desc: "server.properties düzenleme ve eklentileri etkinleştirme/devre dışı bırakma (settings)",
+        share_create_btn: '<i class="fa-solid fa-plus"></i> Yeni Paylaşım Kodu Oluştur',
+        share_list_title: "Aktif Paylaşım Kodları",
+        share_security_note: '<i class="fa-solid fa-shield-halved" style="color:#2ea043; margin-right:5px;"></i> Tüm komut izinleri ve klasör sınırları yerel uygulamada zorunlu olarak kontrol edilir.'
       },
       en: {
         app_title: "Furnace Hosting",
@@ -4154,6 +4385,7 @@
         nav_network: "Tunnel & Network",
         nav_ports: "Ports & Voice Chat",
         nav_files: "File Manager",
+        nav_sharing: "Server Sharing",
         nav_advanced: "Advanced Options",
         dash_title: "Dashboard",
         dash_subtitle: "Live status, resource usage, and quick actions",
@@ -4359,7 +4591,27 @@
         net_active_conns_desc: "Number of TCP client connections currently active through the tunnel",
         ports_title: "Ports & Simple Voice Chat",
         ports_subtitle: "Your active furnacemc.xyz tunnel connection and Simple Voice Chat configuration",
-        ports_tunnels_title: "Open Tunnels & Port Mappings"
+        ports_tunnels_title: "Open Tunnels & Port Mappings",
+        share_tab_title: "Server Sharing & Remote Web Panel",
+        share_tab_sub: "Share secure remote access via furnacehosting.com using unique 10-digit share codes and granular permissions",
+        share_open_web_btn: '<i class="fa-solid fa-up-right-from-square"></i> Open Web Panel',
+        share_refresh_btn: '<i class="fa-solid fa-rotate"></i> Sync Now',
+        share_create_title: "Generate New Share Code",
+        share_create_desc: "Creates a random unique 10-digit code. Share it only with trusted users — every permission is enforced locally on this machine.",
+        share_label_title: "Code Label (Optional)",
+        share_label_ph: "e.g. Moderator Team or My Phone Access",
+        share_perms_heading: "Permissions for This Code",
+        share_perm_power_title: "Start / Stop / Restart Server",
+        share_perm_power_desc: "Allow powering the server on, off, or restarting from the web panel (power)",
+        share_perm_console_title: "Live Console & Send Commands",
+        share_perm_console_desc: "Allow viewing live server logs and executing console commands (console)",
+        share_perm_files_title: "File Manager (Read & Edit)",
+        share_perm_files_desc: "Allow browsing and editing text/config files under 1 MB inside this server folder only (files)",
+        share_perm_settings_title: "Server Settings & Plugins",
+        share_perm_settings_desc: "Allow editing server.properties and toggling or removing installed plugins (settings)",
+        share_create_btn: '<i class="fa-solid fa-plus"></i> Generate New Share Code',
+        share_list_title: "Active Share Codes",
+        share_security_note: '<i class="fa-solid fa-shield-halved" style="color:#2ea043; margin-right:5px;"></i> Every remote command permission and folder boundary is strictly verified locally.'
       }
     };
 
@@ -4378,6 +4630,7 @@
       ["Dünya & Yedekler", "Worlds & Backups"],
       ["Tünel & Bağlantı", "Tunnel & Network"],
       ["Portlar & Voice Chat", "Ports & Voice Chat"],
+      ["Sunucu Paylaşımı", "Server Sharing"],
       ["Gelişmiş Seçenekler", "Advanced Options"],
       ["Kontrol Merkezi", "Dashboard"],
       ["Sunucunun anlık durumu, kaynak kullanımı ve hızlı aksiyonlar", "Live server status, resource usage, and quick actions"],
@@ -4741,6 +4994,9 @@
         if (typeof lastAdvancedData !== 'undefined' && lastAdvancedData) {
           renderAdvancedSettings(lastAdvancedData);
         }
+        if (typeof lastSharesData !== 'undefined' && lastSharesData) {
+          renderServerShares(lastSharesData);
+        }
       }
       updateSystemRamHints();
     }
@@ -5029,6 +5285,7 @@
       await loadNetworkTunnelSettings();
       await loadPortsInfo();
       await loadAdvancedSettings();
+      await loadServerShares();
       startStatsPolling();
     }
 
@@ -5080,6 +5337,8 @@
           loadFileManager(fmCurrentPath);
         } else if (tabId === 'tab-advanced') {
           loadAdvancedSettings();
+        } else if (tabId === 'tab-sharing') {
+          loadServerShares();
         }
       }
       if (tabId !== 'tab-ports') {
@@ -7010,6 +7269,204 @@
       const res = await window.pywebview.api.unban_ip_address(activeServer.id, ipAddr);
       if (res && res.success) {
         await loadAdvancedSettings();
+      } else {
+        alert(L('Error: ', 'Hata: ') + ((res && res.error) || ''));
+      }
+    }
+
+    function openWebPanelExternal() {
+      const targetUrl = 'https://furnacehosting.com/panel.html';
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.open_external_url) {
+        window.pywebview.api.open_external_url(targetUrl);
+      } else {
+        window.open(targetUrl, '_blank');
+      }
+    }
+
+    async function copyShareCode(code) {
+      if (!code) return;
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.copy_to_clipboard) {
+        try {
+          const res = await window.pywebview.api.copy_to_clipboard(String(code));
+          if (res && res.success) {
+            alert(L(`Share code copied to clipboard:\n${code}`, `Paylaşım kodu panoya kopyalandı:\n${code}`));
+            return;
+          }
+        } catch (e) {}
+      }
+      copyText(String(code), L('Share code', 'Paylaşım kodu'));
+    }
+
+    async function loadServerShares(forceSync = false) {
+      if (!activeServer || !window.pywebview || !window.pywebview.api || !window.pywebview.api.get_server_shares) return;
+      try {
+        if (forceSync && window.pywebview.api.sync_server_shares_now) {
+          await window.pywebview.api.sync_server_shares_now();
+        }
+        const data = await window.pywebview.api.get_server_shares(activeServer.id);
+        if (data && data.success) {
+          renderServerShares(data);
+        }
+      } catch (e) {}
+    }
+
+    function renderServerShares(data) {
+      if (!data) return;
+      lastSharesData = data;
+      const shares = Array.isArray(data.shares) ? data.shares : [];
+      const relay = data.relay || {};
+
+      const badge = document.getElementById('shareRelayStatusBadge');
+      if (badge) {
+        if (relay.connected) {
+          badge.className = 'status-badge badge-running';
+          badge.innerText = L('RELAY ONLINE', 'RELAY AKTİF');
+        } else if (relay.last_error) {
+          badge.className = 'status-badge badge-error';
+          badge.innerText = L('RELAY ATTENTION', 'RELAY UYARISI');
+        } else {
+          badge.className = 'status-badge badge-offline';
+          badge.innerText = L('RELAY STANDBY', 'RELAY BEKLEMEDE');
+        }
+      }
+
+      const alertBox = document.getElementById('shareRelayAlertBox');
+      if (alertBox) {
+        if (relay.last_error) {
+          alertBox.style.display = 'block';
+          alertBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="margin-right:6px;"></i> <b>${L('Relay Notice:', 'Relay Bildirimi:')}</b> ${escapeHtmlSafe(relay.last_error)}`;
+        } else {
+          alertBox.style.display = 'none';
+          alertBox.innerHTML = '';
+        }
+      }
+
+      const countBadge = document.getElementById('shareCodeCountBadge');
+      if (countBadge) {
+        countBadge.className = shares.length > 0 ? 'status-badge badge-running' : 'status-badge badge-offline';
+        countBadge.innerText = shares.length === 1
+          ? L('1 Code', '1 Kod')
+          : L(`${shares.length} Codes`, `${shares.length} Kod`);
+      }
+
+      const container = document.getElementById('sharesListContainer');
+      if (!container) return;
+
+      if (shares.length === 0) {
+        container.innerHTML = `<div class="share-empty-state"><i class="fa-solid fa-share-nodes" style="font-size:24px; margin-bottom:8px; display:block; opacity:0.5;"></i>${L('No share codes created for this server yet. Generate a 10-digit code above to manage it remotely at furnacehosting.com/panel.html.', 'Bu sunucu için henüz paylaşım kodu oluşturulmadı. furnacehosting.com/panel.html üzerinden uzaktan yönetmek için yukarıdan 10 haneli bir kod oluştur.')}</div>`;
+        return;
+      }
+
+      const permDefs = [
+        { key: 'power', icon: 'fa-power-off', en: 'Power', tr: 'Güç (Aç/Kapat)' },
+        { key: 'console', icon: 'fa-terminal', en: 'Console', tr: 'Canlı Konsol' },
+        { key: 'files', icon: 'fa-folder-open', en: 'File Manager', tr: 'Dosya Yöneticisi' },
+        { key: 'settings', icon: 'fa-sliders', en: 'Settings & Plugins', tr: 'Ayarlar & Eklenti' }
+      ];
+
+      let html = '';
+      shares.forEach(item => {
+        const code = String(item.code || '');
+        const safeCode = escapeHtmlSafe(code);
+        const label = String(item.label || '').trim();
+        const perms = item.permissions || {};
+        const createdText = item.created_at ? new Date(item.created_at).toLocaleString() : '';
+
+        let permHtml = '';
+        permDefs.forEach(pd => {
+          const checkedAttr = perms[pd.key] ? 'checked' : '';
+          permHtml += `
+            <label class="share-code-perm-chip">
+              <input type="checkbox" ${checkedAttr} onchange="toggleSharePermission('${safeCode}', '${pd.key}', this.checked)">
+              <i class="fa-solid ${pd.icon}" style="color:var(--accent); font-size:11px;"></i>
+              <span>${L(pd.en, pd.tr)}</span>
+            </label>
+          `;
+        });
+
+        html += `
+          <div class="share-code-card">
+            <div class="share-code-top">
+              <div class="share-code-meta">
+                <div class="share-code-digits">${safeCode}</div>
+                ${label ? `<span class="share-code-label-tag">${escapeHtmlSafe(label)}</span>` : ''}
+                ${createdText ? `<span class="share-code-date">${escapeHtmlSafe(createdText)}</span>` : ''}
+              </div>
+              <div class="share-code-actions">
+                <button class="btn" style="background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--border-card); padding:6px 12px; font-size:12px;" onclick="copyShareCode('${safeCode}')">
+                  <i class="fa-regular fa-copy"></i> ${L('Copy Code', 'Kodu Kopyala')}
+                </button>
+                <button class="btn" style="background:rgba(248,81,73,0.16); color:#f87171; border:1px solid rgba(248,81,73,0.35); padding:6px 12px; font-size:12px;" onclick="revokeShareCode('${safeCode}')">
+                  <i class="fa-solid fa-trash"></i> ${L('Revoke / Delete', 'İptal Et / Sil')}
+                </button>
+              </div>
+            </div>
+            <div class="share-code-perms">
+              ${permHtml}
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    async function createShareCodeFromUI() {
+      if (!activeServer || !window.pywebview || !window.pywebview.api || !window.pywebview.api.create_server_share) return;
+      const perms = {
+        power: !!document.getElementById('newSharePermPower')?.checked,
+        console: !!document.getElementById('newSharePermConsole')?.checked,
+        files: !!document.getElementById('newSharePermFiles')?.checked,
+        settings: !!document.getElementById('newSharePermSettings')?.checked
+      };
+      if (!perms.power && !perms.console && !perms.files && !perms.settings) {
+        alert(L('Please select at least one permission for the share code.', 'Lütfen paylaşım kodu için en az bir izin seçin.'));
+        return;
+      }
+      const labelEl = document.getElementById('newShareLabel');
+      const label = labelEl ? labelEl.value.trim() : '';
+      const res = await window.pywebview.api.create_server_share(activeServer.id, perms, label);
+      if (res && res.success && res.share) {
+        if (labelEl) labelEl.value = '';
+        await loadServerShares();
+        const extra = res.relay_error
+          ? '\n\n' + L('Note: ', 'Not: ') + res.relay_error
+          : '';
+        alert(L(
+          `New 10-digit share code created:\n${res.share.code}\n\nEnter this code in the Web Panel (furnacehosting.com/panel.html) to connect.${extra}`,
+          `Yeni 10 haneli paylaşım kodu oluşturuldu:\n${res.share.code}\n\nBağlanmak için bu kodu Web Panelde (furnacehosting.com/panel.html) girin.${extra}`
+        ));
+      } else {
+        alert(L('Error: ', 'Hata: ') + ((res && res.error) || ''));
+      }
+    }
+
+    async function toggleSharePermission(code, permKey, isChecked) {
+      if (!window.pywebview || !window.pywebview.api || !window.pywebview.api.update_server_share) return;
+      const list = (lastSharesData && Array.isArray(lastSharesData.shares)) ? lastSharesData.shares : [];
+      const item = list.find(x => String(x.code) === String(code));
+      if (!item) return;
+      const nextPerms = Object.assign({}, item.permissions || {});
+      nextPerms[permKey] = !!isChecked;
+      const res = await window.pywebview.api.update_server_share(String(code), nextPerms, item.label || '');
+      if (res && res.success) {
+        await loadServerShares();
+      } else {
+        alert(L('Error: ', 'Hata: ') + ((res && res.error) || ''));
+        await loadServerShares();
+      }
+    }
+
+    async function revokeShareCode(code) {
+      if (!window.pywebview || !window.pywebview.api || !window.pywebview.api.delete_server_share) return;
+      const ok = await appConfirm(L(
+        `Revoke and permanently delete share code ${code}? Anyone using this code in the Web Panel will immediately lose access.`,
+        `${code} paylaşım kodu iptal edilip kalıcı olarak silinsin mi? Web Panelde bu kodu kullanan herkesin erişimi anında kesilir.`
+      ));
+      if (!ok) return;
+      const res = await window.pywebview.api.delete_server_share(String(code));
+      if (res && res.success) {
+        await loadServerShares();
       } else {
         alert(L('Error: ', 'Hata: ') + ((res && res.error) || ''));
       }

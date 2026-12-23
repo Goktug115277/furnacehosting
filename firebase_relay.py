@@ -1,0 +1,787 @@
+import json
+import os
+import re
+import secrets
+import shutil
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime
+
+
+FIREBASE_CONFIG = {
+    "apiKey": "AIzaSyAH1LXR1hf5J1PJFxYS-4twqoeaxw6iaSI",
+    "authDomain": "furnace-hosting-panel.firebaseapp.com",
+    "databaseURL": "https://furnace-hosting-panel-default-rtdb.europe-west1.firebasedatabase.app",
+    "projectId": "furnace-hosting-panel",
+    "storageBucket": "furnace-hosting-panel.firebasestorage.app",
+    "messagingSenderId": "721201654521",
+    "appId": "1:721201654521:web:d380fd1141797b070d9028",
+}
+
+MAX_REMOTE_FILE_BYTES = 1024 * 1024
+
+REMOTE_ALLOWED_EXTENSIONS = {
+    ".properties",
+    ".yml",
+    ".yaml",
+    ".json",
+    ".txt",
+    ".sk",
+    ".toml",
+    ".cfg",
+    ".conf",
+    ".ini",
+    ".log",
+    ".md",
+    ".csv",
+    ".mcmeta",
+    ".xml",
+}
+
+ACTION_PERMISSION_MAP = {
+    "start": "power",
+    "stop": "power",
+    "restart": "power",
+    "kill": "power",
+    "console_cmd": "console",
+    "get_console": "console",
+    "list_files": "files",
+    "read_file": "files",
+    "write_file": "files",
+    "delete_file": "files",
+    "create_file": "files",
+    "get_properties": "settings",
+    "save_properties": "settings",
+    "get_plugins": "settings",
+    "toggle_plugin": "settings",
+    "delete_plugin": "settings",
+}
+
+
+def normalize_permissions(perms):
+    src = perms if isinstance(perms, dict) else {}
+    return {
+        "power": bool(src.get("power", False)),
+        "console": bool(src.get("console", False)),
+        "files": bool(src.get("files", False)),
+        "settings": bool(src.get("settings", False)),
+    }
+
+
+def _format_size(num_bytes):
+    size = float(max(0, int(num_bytes or 0)))
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024.0 or unit == "GB":
+            if unit == "B":
+                return f"{int(size)} B"
+            return f"{size:.1f} {unit}"
+        size /= 1024.0
+    return f"{int(num_bytes)} B"
+
+
+def safe_resolve_server_path(srv_folder, rel_path=""):
+    if not srv_folder:
+        raise ValueError("Server directory is missing")
+    os.makedirs(srv_folder, exist_ok=True)
+    real_root = os.path.realpath(srv_folder)
+    raw = str(rel_path or "").strip()
+    if raw.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", raw):
+        raise ValueError("Absolute paths are not allowed")
+    clean_rel = raw.replace("\\", "/").strip("/")
+    if not clean_rel:
+        return real_root, ""
+    parts = [p for p in clean_rel.split("/") if p and p != "."]
+    if any(p == ".." for p in parts):
+        raise ValueError("Path traversal is not allowed")
+    joined = os.path.join(real_root, *parts)
+    candidate = os.path.realpath(joined)
+    if os.path.commonpath([real_root, candidate]) != real_root:
+        raise ValueError("Path escapes server directory")
+    norm_rel = os.path.relpath(candidate, real_root).replace("\\", "/")
+    if norm_rel == ".":
+        norm_rel = ""
+    return candidate, norm_rel
+
+
+def _is_remote_text_allowed(file_path):
+    ext = os.path.splitext(file_path)[1].lower()
+    return ext in REMOTE_ALLOWED_EXTENSIONS
+
+
+def remote_list_files(srv_folder, rel_path=""):
+    try:
+        target, norm_rel = safe_resolve_server_path(srv_folder, rel_path)
+        if not os.path.isdir(target):
+            return {"success": False, "error": "Directory not found"}
+        items = []
+        for entry in os.listdir(target):
+            full = os.path.join(target, entry)
+            real_entry = os.path.realpath(full)
+            real_root = os.path.realpath(srv_folder)
+            if os.path.commonpath([real_root, real_entry]) != real_root:
+                continue
+            is_dir = os.path.isdir(real_entry)
+            try:
+                st = os.stat(real_entry)
+                size = 0 if is_dir else st.st_size
+                mtime = datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M")
+            except Exception:
+                size = 0
+                mtime = "-"
+            child_rel = f"{norm_rel}/{entry}" if norm_rel else entry
+            editable = (not is_dir) and _is_remote_text_allowed(real_entry) and size <= MAX_REMOTE_FILE_BYTES
+            items.append({
+                "name": entry,
+                "rel_path": child_rel,
+                "is_dir": is_dir,
+                "size": size,
+                "size_str": "-" if is_dir else _format_size(size),
+                "mtime": mtime,
+                "editable": editable,
+            })
+        items.sort(key=lambda x: (not x["is_dir"], x["name"].lower()))
+        return {"success": True, "current_path": norm_rel, "items": items}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+def remote_read_file(srv_folder, rel_path):
+    try:
+        target, norm_rel = safe_resolve_server_path(srv_folder, rel_path)
+        if not norm_rel or not os.path.isfile(target):
+            return {"success": False, "error": "File not found"}
+        if not _is_remote_text_allowed(target):
+            return {"success": False, "error": "Only text and config files can be opened remotely"}
+        size = os.path.getsize(target)
+        if size > MAX_REMOTE_FILE_BYTES:
+            return {"success": False, "error": "File exceeds 1 MB remote editing limit"}
+        with open(target, "rb") as f:
+            raw = f.read(MAX_REMOTE_FILE_BYTES + 1)
+        if len(raw) > MAX_REMOTE_FILE_BYTES:
+            return {"success": False, "error": "File exceeds 1 MB remote editing limit"}
+        if b"\x00" in raw[:4096]:
+            return {"success": False, "error": "Binary files cannot be opened remotely"}
+        return {
+            "success": True,
+            "rel_path": norm_rel,
+            "name": os.path.basename(target),
+            "size_str": _format_size(size),
+            "content": raw.decode("utf-8", errors="replace"),
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+def remote_write_file(srv_folder, rel_path, content):
+    try:
+        target, norm_rel = safe_resolve_server_path(srv_folder, rel_path)
+        if not norm_rel:
+            return {"success": False, "error": "Cannot overwrite server root directory"}
+        if os.path.isdir(target):
+            return {"success": False, "error": "Target path is a directory"}
+        if not _is_remote_text_allowed(target):
+            return {"success": False, "error": "Only text and config files can be modified remotely"}
+        text_val = "" if content is None else str(content)
+        encoded = text_val.encode("utf-8")
+        if len(encoded) > MAX_REMOTE_FILE_BYTES:
+            return {"success": False, "error": "Content exceeds 1 MB remote editing limit"}
+        if b"\x00" in encoded[:4096]:
+            return {"success": False, "error": "Binary content is not allowed"}
+        parent_dir = os.path.dirname(target)
+        real_root = os.path.realpath(srv_folder)
+        if os.path.commonpath([real_root, os.path.realpath(parent_dir)]) != real_root:
+            return {"success": False, "error": "Target parent escapes server directory"}
+        os.makedirs(parent_dir, exist_ok=True)
+        with open(target, "wb") as f:
+            f.write(encoded)
+        return {
+            "success": True,
+            "rel_path": norm_rel,
+            "size_str": _format_size(len(encoded)),
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+def remote_delete_file(srv_folder, rel_path):
+    try:
+        target, norm_rel = safe_resolve_server_path(srv_folder, rel_path)
+        if not norm_rel:
+            return {"success": False, "error": "Cannot delete server root directory"}
+        if norm_rel.lower() == "server.jar":
+            return {"success": False, "error": "Deleting server.jar remotely is blocked"}
+        if not os.path.exists(target):
+            return {"success": False, "error": "Path not found"}
+        if os.path.isdir(target):
+            return {"success": False, "error": "Deleting directories remotely is not allowed"}
+        if not _is_remote_text_allowed(target):
+            return {"success": False, "error": "Only text and config files can be deleted remotely"}
+        if os.path.getsize(target) > MAX_REMOTE_FILE_BYTES:
+            return {"success": False, "error": "File exceeds 1 MB remote limit"}
+        os.remove(target)
+        return {"success": True, "rel_path": norm_rel}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+class FirebaseRelay:
+    def __init__(self, settings_dir, data_dir, open_url_fn, msg_l_fn, handlers):
+        self.settings_dir = settings_dir
+        self.data_dir = data_dir
+        self.open_url = open_url_fn
+        self.msg_l = msg_l_fn
+        self.handlers = handlers or {}
+        self.config = dict(FIREBASE_CONFIG)
+        self.db_url = self.config["databaseURL"].rstrip("/")
+        self.api_key = self.config["apiKey"]
+        self._lock = threading.RLock()
+        self._stop_event = threading.Event()
+        self._wake_event = threading.Event()
+        self._thread = None
+        self._last_heartbeat_ts = 0.0
+        self._last_error = None
+        self._auth = {
+            "uid": None,
+            "id_token": None,
+            "refresh_token": None,
+            "expires_at": 0.0,
+        }
+        self._shares = {}
+        self._load_state()
+
+    def _state_paths(self):
+        return [
+            os.path.join(self.settings_dir, "firebase_shares.json"),
+            os.path.join(self.data_dir, "firebase_shares.json"),
+        ]
+
+    def _load_state(self):
+        with self._lock:
+            for path in self._state_paths():
+                if os.path.isfile(path):
+                    try:
+                        with open(path, "r", encoding="utf-8") as f:
+                            data = json.load(f)
+                        if isinstance(data, dict):
+                            auth = data.get("auth")
+                            if isinstance(auth, dict):
+                                self._auth["uid"] = auth.get("uid")
+                                self._auth["id_token"] = auth.get("id_token")
+                                self._auth["refresh_token"] = auth.get("refresh_token")
+                                self._auth["expires_at"] = float(auth.get("expires_at") or 0.0)
+                            shares = data.get("shares")
+                            if isinstance(shares, dict):
+                                cleaned = {}
+                                for code, entry in shares.items():
+                                    if re.match(r"^[0-9]{10}$", str(code)) and isinstance(entry, dict):
+                                        cleaned[str(code)] = {
+                                            "code": str(code),
+                                            "server_id": str(entry.get("server_id") or ""),
+                                            "label": str(entry.get("label") or ""),
+                                            "created_at": int(entry.get("created_at") or int(time.time() * 1000)),
+                                            "enabled": bool(entry.get("enabled", True)),
+                                            "permissions": normalize_permissions(entry.get("permissions")),
+                                        }
+                                self._shares = cleaned
+                            return
+                    except Exception:
+                        continue
+
+    def _save_state(self):
+        with self._lock:
+            payload = {
+                "auth": dict(self._auth),
+                "shares": dict(self._shares),
+            }
+        for path in self._state_paths():
+            try:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(payload, f, indent=2, ensure_ascii=False)
+            except Exception:
+                pass
+
+    def _http_json(self, url, method="GET", body=None, form_encoded=False, timeout=12):
+        headers = {"User-Agent": "FurnaceHosting-Relay/1.4"}
+        data_bytes = None
+        if body is not None:
+            if form_encoded:
+                data_bytes = urllib.parse.urlencode(body).encode("utf-8")
+                headers["Content-Type"] = "application/x-www-form-urlencoded"
+            else:
+                data_bytes = json.dumps(body, ensure_ascii=False).encode("utf-8")
+                headers["Content-Type"] = "application/json; charset=utf-8"
+        req = urllib.request.Request(url, data=data_bytes, headers=headers, method=method)
+        try:
+            with self.open_url(req, timeout=timeout) as resp:
+                raw = resp.read().decode("utf-8", errors="replace").strip()
+                if not raw or raw == "null":
+                    return 200, None
+                try:
+                    return resp.status, json.loads(raw)
+                except Exception:
+                    return resp.status, raw
+        except urllib.error.HTTPError as e:
+            err_raw = ""
+            try:
+                err_raw = e.read().decode("utf-8", errors="replace")
+            except Exception:
+                pass
+            try:
+                err_obj = json.loads(err_raw) if err_raw else {"error": str(e)}
+            except Exception:
+                err_obj = {"error": err_raw or str(e)}
+            return e.code, err_obj
+        except Exception as e:
+            return 0, {"error": str(e)}
+
+    def _ensure_auth(self, force_refresh=False):
+        now = time.time()
+        with self._lock:
+            uid = self._auth.get("uid")
+            token = self._auth.get("id_token")
+            refresh_token = self._auth.get("refresh_token")
+            expires_at = float(self._auth.get("expires_at") or 0.0)
+        if not force_refresh and uid and token and now < (expires_at - 120):
+            return uid, token
+
+        if refresh_token:
+            code, res = self._http_json(
+                f"https://securetoken.googleapis.com/v1/token?key={urllib.parse.quote(self.api_key)}",
+                method="POST",
+                body={
+                    "grant_type": "refresh_token",
+                    "refresh_token": refresh_token,
+                },
+                form_encoded=True,
+                timeout=12,
+            )
+            if code == 200 and isinstance(res, dict) and res.get("id_token"):
+                new_uid = res.get("user_id") or uid
+                new_token = res.get("id_token")
+                new_refresh = res.get("refresh_token") or refresh_token
+                exp_sec = int(res.get("expires_in") or 3600)
+                with self._lock:
+                    self._auth = {
+                        "uid": new_uid,
+                        "id_token": new_token,
+                        "refresh_token": new_refresh,
+                        "expires_at": time.time() + exp_sec,
+                    }
+                    self._last_error = None
+                self._save_state()
+                return new_uid, new_token
+
+        code, res = self._http_json(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={urllib.parse.quote(self.api_key)}",
+            method="POST",
+            body={},
+            timeout=12,
+        )
+        if code == 200 and isinstance(res, dict) and res.get("idToken") and res.get("localId"):
+            new_uid = res["localId"]
+            new_token = res["idToken"]
+            new_refresh = res.get("refreshToken")
+            exp_sec = int(res.get("expiresIn") or 3600)
+            with self._lock:
+                self._auth = {
+                    "uid": new_uid,
+                    "id_token": new_token,
+                    "refresh_token": new_refresh,
+                    "expires_at": time.time() + exp_sec,
+                }
+                self._last_error = None
+            self._save_state()
+            return new_uid, new_token
+
+        err_msg = ""
+        if isinstance(res, dict):
+            err_inner = res.get("error")
+            if isinstance(err_inner, dict):
+                err_msg = str(err_inner.get("message") or "")
+            else:
+                err_msg = str(err_inner or "")
+        if "CONFIGURATION_NOT_FOUND" in err_msg or "ADMIN_RESTRICTED_OPERATION" in err_msg:
+            self._last_error = self.msg_l(
+                "Enable Anonymous & Email/Password sign-in in Firebase Console > Authentication > Sign-in method.",
+                "Firebase Console > Authentication > Sign-in method bölümünden Anonymous ve Email/Password girişlerini etkinleştirin.",
+            )
+        else:
+            self._last_error = err_msg or f"Firebase Auth HTTP {code}"
+        return None, None
+
+    def _rtdb_request(self, path, method="GET", body=None, retry_auth=True):
+        uid, token = self._ensure_auth(force_refresh=False)
+        if not uid or not token:
+            return 0, {"error": self._last_error or "Firebase auth unavailable"}
+        clean_path = str(path or "").strip("/")
+        url = f"{self.db_url}/{clean_path}.json?auth={urllib.parse.quote(token)}"
+        code, res = self._http_json(url, method=method, body=body, timeout=12)
+        if code == 401 and retry_auth:
+            uid, token = self._ensure_auth(force_refresh=True)
+            if uid and token:
+                url = f"{self.db_url}/{clean_path}.json?auth={urllib.parse.quote(token)}"
+                code, res = self._http_json(url, method=method, body=body, timeout=12)
+        if code == 200:
+            self._last_error = None
+        elif isinstance(res, dict) and res.get("error"):
+            self._last_error = str(res.get("error"))
+        return code, res
+
+    def _generate_unique_code(self):
+        for _ in range(8):
+            candidate = str(secrets.randbelow(9_000_000_000) + 1_000_000_000)
+            with self._lock:
+                if candidate in self._shares:
+                    continue
+            status, existing = self._rtdb_request(f"shares/{candidate}/meta", method="GET")
+            if status == 200 and existing is not None:
+                continue
+            return candidate
+        return str(secrets.randbelow(9_000_000_000) + 1_000_000_000)
+
+    def get_relay_status(self):
+        with self._lock:
+            return {
+                "connected": bool(self._auth.get("uid")) and not self._last_error,
+                "host_uid": self._auth.get("uid"),
+                "project_id": self.config.get("projectId"),
+                "database_url": self.db_url,
+                "last_error": self._last_error,
+                "active_share_count": sum(1 for s in self._shares.values() if s.get("enabled", True)),
+            }
+
+    def list_shares(self, server_id=None):
+        with self._lock:
+            items = []
+            for entry in self._shares.values():
+                if server_id and entry.get("server_id") != server_id:
+                    continue
+                items.append({
+                    "code": entry["code"],
+                    "server_id": entry["server_id"],
+                    "label": entry.get("label", ""),
+                    "created_at": entry.get("created_at", 0),
+                    "enabled": bool(entry.get("enabled", True)),
+                    "permissions": dict(entry.get("permissions") or {}),
+                })
+        items.sort(key=lambda x: x.get("created_at", 0), reverse=True)
+        return items
+
+    def create_share(self, server_id, permissions=None, label=""):
+        if not server_id:
+            return {"success": False, "error": self.msg_l("No server selected", "Sunucu seçilmedi")}
+        perms = normalize_permissions(permissions)
+        if not any(perms.values()):
+            perms["power"] = True
+            perms["console"] = True
+        code = self._generate_unique_code()
+        entry = {
+            "code": code,
+            "server_id": str(server_id),
+            "label": str(label or "").strip()[:48],
+            "created_at": int(time.time() * 1000),
+            "enabled": True,
+            "permissions": perms,
+        }
+        with self._lock:
+            self._shares[code] = entry
+        self._save_state()
+        sync_ok = self._publish_share_meta(entry)
+        self._wake_event.set()
+        return {
+            "success": True,
+            "share": dict(entry),
+            "synced": sync_ok,
+            "relay_error": self._last_error,
+        }
+
+    def update_share_permissions(self, code, permissions, label=None):
+        clean_code = str(code or "").strip()
+        with self._lock:
+            entry = self._shares.get(clean_code)
+            if not entry:
+                return {"success": False, "error": self.msg_l("Share code not found", "Paylaşım kodu bulunamadı")}
+            entry["permissions"] = normalize_permissions(permissions)
+            if label is not None:
+                entry["label"] = str(label).strip()[:48]
+            updated = dict(entry)
+        self._save_state()
+        sync_ok = self._publish_share_meta(updated)
+        self._wake_event.set()
+        return {
+            "success": True,
+            "share": updated,
+            "synced": sync_ok,
+            "relay_error": self._last_error,
+        }
+
+    def delete_share(self, code):
+        clean_code = str(code or "").strip()
+        with self._lock:
+            entry = self._shares.pop(clean_code, None)
+        if not entry:
+            return {"success": False, "error": self.msg_l("Share code not found", "Paylaşım kodu bulunamadı")}
+        self._save_state()
+        self._rtdb_request(f"shares/{clean_code}", method="DELETE")
+        self._wake_event.set()
+        return {"success": True, "code": clean_code}
+
+    def delete_shares_for_server(self, server_id):
+        if not server_id:
+            return
+        with self._lock:
+            codes = [c for c, s in self._shares.items() if s.get("server_id") == server_id]
+        for code in codes:
+            self.delete_share(code)
+
+    def _build_meta_payload(self, share_entry, host_uid):
+        server_id = share_entry["server_id"]
+        perms = normalize_permissions(share_entry.get("permissions"))
+        get_snapshot = self.handlers.get("get_server_snapshot")
+        snap = get_snapshot(server_id) if callable(get_snapshot) else None
+        if not snap:
+            return None
+        console_lines = []
+        if perms.get("console"):
+            raw_logs = snap.get("console_lines") or []
+            console_lines = [str(line)[:500] for line in raw_logs[-120:]]
+        return {
+            "hostUid": host_uid,
+            "code": share_entry["code"],
+            "label": share_entry.get("label", ""),
+            "serverId": server_id,
+            "serverName": snap.get("name", "Minecraft Server"),
+            "software": snap.get("software", "Paper"),
+            "version": snap.get("version", ""),
+            "subdomain": snap.get("subdomain", ""),
+            "address": snap.get("address", ""),
+            "status": snap.get("status", "offline"),
+            "cpu": float(snap.get("cpu", 0.0) or 0.0),
+            "ramMb": float(snap.get("ram_mb", 0.0) or 0.0),
+            "ramMaxGb": int(snap.get("ram_max", 4) or 4),
+            "tps": float(snap.get("tps", 0.0) or 0.0),
+            "playersOnline": int(snap.get("players", 0) or 0),
+            "maxPlayers": int(snap.get("max_players", 20) or 20),
+            "onlinePlayerNames": list(snap.get("online_player_names") or [])[:50],
+            "permissions": perms,
+            "consoleLines": console_lines,
+            "lastHeartbeat": int(time.time() * 1000),
+        }
+
+    def _publish_share_meta(self, share_entry):
+        uid, token = self._ensure_auth(force_refresh=False)
+        if not uid or not token:
+            return False
+        payload = self._build_meta_payload(share_entry, uid)
+        if payload is None:
+            return False
+        status, _ = self._rtdb_request(f"shares/{share_entry['code']}/meta", method="PUT", body=payload)
+        return status == 200
+
+    def execute_remote_command(self, code, cmd_payload):
+        clean_code = str(code or "").strip()
+        with self._lock:
+            share_entry = dict(self._shares.get(clean_code) or {})
+        if not share_entry:
+            return {"success": False, "error": "Share code is invalid or revoked"}
+
+        if not isinstance(cmd_payload, dict):
+            return {"success": False, "error": "Invalid command payload"}
+
+        action = str(cmd_payload.get("action") or "").strip().lower()
+        required_perm = ACTION_PERMISSION_MAP.get(action)
+        if not required_perm:
+            return {"success": False, "error": f"Unknown command action: {action}"}
+
+        perms = normalize_permissions(share_entry.get("permissions"))
+        if not perms.get(required_perm, False):
+            return {
+                "success": False,
+                "error": f"Permission denied: this share code does not have '{required_perm}' permission",
+            }
+
+        server_id = share_entry["server_id"]
+        srv_folder = os.path.join(self.data_dir, server_id)
+        if not os.path.isdir(srv_folder):
+            return {"success": False, "error": "Target server folder does not exist"}
+
+        if action == "start":
+            fn = self.handlers.get("start_server")
+            return fn(server_id) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+        if action == "stop":
+            fn = self.handlers.get("stop_server")
+            return fn(server_id) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+        if action == "restart":
+            fn = self.handlers.get("restart_server")
+            return fn(server_id) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+        if action == "kill":
+            fn = self.handlers.get("kill_server")
+            return fn(server_id) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "console_cmd":
+            raw_cmd = str(cmd_payload.get("command") or "").strip()
+            if not raw_cmd:
+                return {"success": False, "error": "Empty console command"}
+            if len(raw_cmd) > 512:
+                return {"success": False, "error": "Command is too long"}
+            fn = self.handlers.get("send_console_command")
+            return fn(server_id, raw_cmd) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "get_console":
+            fn = self.handlers.get("get_console_logs")
+            lines = fn(server_id) if callable(fn) else []
+            return {"success": True, "lines": [str(x)[:500] for x in (lines or [])[-150:]]}
+
+        if action == "list_files":
+            return remote_list_files(srv_folder, cmd_payload.get("path", ""))
+
+        if action == "read_file":
+            return remote_read_file(srv_folder, cmd_payload.get("path", ""))
+
+        if action == "write_file":
+            return remote_write_file(srv_folder, cmd_payload.get("path", ""), cmd_payload.get("content", ""))
+
+        if action == "create_file":
+            return remote_write_file(srv_folder, cmd_payload.get("path", ""), cmd_payload.get("content", ""))
+
+        if action == "delete_file":
+            return remote_delete_file(srv_folder, cmd_payload.get("path", ""))
+
+        if action == "get_properties":
+            fn = self.handlers.get("get_properties")
+            props = fn(server_id) if callable(fn) else {}
+            return {"success": True, "properties": props}
+
+        if action == "save_properties":
+            new_props = cmd_payload.get("properties")
+            if not isinstance(new_props, dict):
+                return {"success": False, "error": "Invalid properties payload"}
+            fn = self.handlers.get("save_properties")
+            return fn(server_id, new_props) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "get_plugins":
+            fn = self.handlers.get("get_plugins")
+            items = fn(server_id) if callable(fn) else []
+            return {"success": True, "plugins": items}
+
+        if action == "toggle_plugin":
+            fname = os.path.basename(str(cmd_payload.get("filename") or "").strip())
+            if not fname:
+                return {"success": False, "error": "Plugin filename required"}
+            fn = self.handlers.get("toggle_plugin")
+            return fn(server_id, fname) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "delete_plugin":
+            fname = os.path.basename(str(cmd_payload.get("filename") or "").strip())
+            if not fname:
+                return {"success": False, "error": "Plugin filename required"}
+            fn = self.handlers.get("delete_plugin")
+            return fn(server_id, fname) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        return {"success": False, "error": "Unsupported command"}
+
+    def _poll_commands_for_share(self, share_entry):
+        code = share_entry["code"]
+        status, cmds = self._rtdb_request(f"shares/{code}/commands", method="GET")
+        if status != 200 or not isinstance(cmds, dict):
+            return False
+        any_handled = False
+        for cmd_id, payload in list(cmds.items()):
+            safe_id = re.sub(r"[^A-Za-z0-9_-]", "", str(cmd_id))
+            if not safe_id:
+                continue
+            try:
+                result = self.execute_remote_command(code, payload)
+            except Exception as e:
+                result = {"success": False, "error": str(e)}
+            if not isinstance(result, dict):
+                result = {"success": True, "data": result}
+            result["cmdId"] = safe_id
+            result["handledAt"] = int(time.time() * 1000)
+            self._rtdb_request(f"shares/{code}/responses/{safe_id}", method="PUT", body=result)
+            self._rtdb_request(f"shares/{code}/commands/{safe_id}", method="DELETE")
+            any_handled = True
+        return any_handled
+
+    def _prune_old_responses(self, code):
+        status, resps = self._rtdb_request(f"shares/{code}/responses", method="GET")
+        if status != 200 or not isinstance(resps, dict) or len(resps) <= 25:
+            return
+        ordered = sorted(
+            resps.items(),
+            key=lambda kv: int((kv[1] or {}).get("handledAt", 0)) if isinstance(kv[1], dict) else 0,
+        )
+        for old_id, _ in ordered[:-20]:
+            safe_id = re.sub(r"[^A-Za-z0-9_-]", "", str(old_id))
+            if safe_id:
+                self._rtdb_request(f"shares/{code}/responses/{safe_id}", method="DELETE")
+
+    def trigger_heartbeat_now(self):
+        self._last_heartbeat_ts = 0.0
+        self._wake_event.set()
+
+    def _run_loop(self):
+        prune_counter = 0
+        while not self._stop_event.is_set():
+            try:
+                with self._lock:
+                    active_shares = [dict(s) for s in self._shares.values() if s.get("enabled", True)]
+
+                if not active_shares:
+                    self._wake_event.wait(timeout=5.0)
+                    self._wake_event.clear()
+                    continue
+
+                now = time.time()
+                need_heartbeat = (now - self._last_heartbeat_ts) >= 15.0
+                if need_heartbeat:
+                    self._last_heartbeat_ts = now
+                    for share in active_shares:
+                        if self._stop_event.is_set():
+                            break
+                        self._publish_share_meta(share)
+                    prune_counter += 1
+                    if prune_counter >= 8:
+                        prune_counter = 0
+                        for share in active_shares:
+                            if self._stop_event.is_set():
+                                break
+                            self._prune_old_responses(share["code"])
+
+                any_cmd = False
+                for share in active_shares:
+                    if self._stop_event.is_set():
+                        break
+                    if self._poll_commands_for_share(share):
+                        any_cmd = True
+
+                if any_cmd:
+                    time.sleep(0.6)
+                    for share in active_shares:
+                        if self._stop_event.is_set():
+                            break
+                        self._publish_share_meta(share)
+                    self._last_heartbeat_ts = time.time()
+
+                self._wake_event.wait(timeout=2.0)
+                self._wake_event.clear()
+            except Exception as e:
+                self._last_error = str(e)
+                self._wake_event.wait(timeout=4.0)
+                self._wake_event.clear()
+
+    def start(self):
+        with self._lock:
+            if self._thread and self._thread.is_alive():
+                return
+            self._stop_event.clear()
+            self._thread = threading.Thread(target=self._run_loop, name="FirebaseRelayLoop", daemon=True)
+            self._thread.start()
+
+    def stop(self):
+        self._stop_event.set()
+        self._wake_event.set()
