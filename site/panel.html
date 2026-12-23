@@ -1334,6 +1334,132 @@
       margin-bottom: 8px;
     }
 
+    .jar-dropzone {
+      border: 2px dashed var(--border-card);
+      border-radius: 10px;
+      background: var(--bg-card-sub);
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .jar-dropzone:hover,
+    .jar-dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .jar-upload-progress {
+      margin-top: 12px;
+      display: none;
+    }
+
+    .jar-upload-progress.show {
+      display: block;
+    }
+
+    .store-search-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .store-quick-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .store-tag-btn {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-sub);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .store-tag-btn:hover {
+      border-color: var(--accent);
+      color: var(--text-heading);
+    }
+
+    .store-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .store-card {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-sub);
+      border-radius: 9px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .store-card:hover {
+      border-color: var(--accent);
+    }
+
+    .store-card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .store-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      flex-shrink: 0;
+    }
+
+    .store-icon-fallback {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .store-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .store-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-sub);
+    }
+
     .toast-stack {
       position: fixed;
       right: 18px;
@@ -1895,12 +2021,64 @@
       <section id="panePlugins" class="hidden">
         <div class="tab-header">
           <div>
-            <div class="tab-title"><i class="fa-solid fa-puzzle-piece" style="color:#a855f7;"></i> <span data-i18n="settingsPluginsTitle">Installed Plugins</span></div>
-            <div class="tab-subtitle" data-i18n="pluginsSubtitle">Enable, disable, or remove installed server plugins</div>
+            <div class="tab-title"><i class="fa-solid fa-puzzle-piece" style="color:#a855f7;"></i> <span data-i18n="settingsPluginsTitle">Plugins & Mods</span></div>
+            <div class="tab-subtitle" data-i18n="pluginsSubtitle">Install plugins from Modrinth & CurseForge, upload custom .jar files, or manage installed plugins</div>
           </div>
           <button type="button" class="btn-action btn-neutral btn-sm" id="btnReloadPlugins"><i class="fa-solid fa-rotate"></i> <span data-i18n="btnRefresh">Refresh</span></button>
         </div>
+
         <div class="card">
+          <div class="card-title">
+            <span class="card-title-left"><i class="fa-solid fa-cloud-arrow-up" style="color:#4ade80;"></i> <span data-i18n="jarUploadTitle">Upload Plugin (.jar)</span></span>
+            <span style="font-size:11.5px; color:var(--text-muted);" data-i18n="jarUploadLimit">Max 35 MB • .jar only</span>
+          </div>
+          <input type="file" id="jarFileInput" accept=".jar" class="hidden">
+          <div id="jarDropzone" class="jar-dropzone">
+            <i class="fa-solid fa-file-arrow-up" style="font-size:24px; color:var(--accent); margin-bottom:8px;"></i>
+            <div style="font-size:13.5px; font-weight:600; color:var(--text-heading);" data-i18n="jarDropTitle">Drop a .jar plugin file here or click to browse</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:3px;" data-i18n="jarDropHint">Uploaded directly into your server's plugins/ folder</div>
+          </div>
+          <div id="jarUploadProgress" class="jar-upload-progress">
+            <div class="metric-header" style="margin-bottom:6px;">
+              <span id="jarUploadStatusText">Uploading...</span>
+              <span id="jarUploadPctText">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-fill fill-cpu" id="jarUploadBar" style="width:0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left"><i class="fa-solid fa-store" style="color:var(--accent);"></i> <span data-i18n="pluginStoreTitle">Plugin Store (Modrinth & CurseForge)</span></span>
+            <span style="font-size:11.5px; color:var(--text-muted);" data-i18n="pluginStoreHint">Auto-matches your server's Minecraft version</span>
+          </div>
+          <form id="pluginStoreForm" class="store-search-bar">
+            <input type="text" id="storeSearchInput" class="form-control" style="flex:1; min-width:190px;" data-i18n-ph="phStoreSearch" placeholder="Search plugins (e.g. EssentialsX, WorldEdit, LuckPerms)...">
+            <select id="storePlatformSelect" class="tool-select" style="min-width:130px;">
+              <option value="all" data-i18n="platformAll">All Platforms</option>
+              <option value="modrinth">Modrinth</option>
+              <option value="curseforge">CurseForge</option>
+            </select>
+            <button type="submit" class="btn-action btn-primary btn-sm" id="btnStoreSearch"><i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="btnSearch">Search</span></button>
+          </form>
+          <div class="store-quick-tags" id="storeQuickTags">
+            <button type="button" class="store-tag-btn" data-quick-plugin="EssentialsX">EssentialsX</button>
+            <button type="button" class="store-tag-btn" data-quick-plugin="LuckPerms">LuckPerms</button>
+            <button type="button" class="store-tag-btn" data-quick-plugin="WorldEdit">WorldEdit</button>
+            <button type="button" class="store-tag-btn" data-quick-plugin="Vault">Vault</button>
+            <button type="button" class="store-tag-btn" data-quick-plugin="ViaVersion">ViaVersion</button>
+            <button type="button" class="store-tag-btn" data-quick-plugin="Simple Voice Chat">Simple Voice Chat</button>
+            <button type="button" class="store-tag-btn" data-quick-plugin="Geyser">GeyserMC</button>
+          </div>
+          <div id="pluginStoreResults" class="store-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left"><i class="fa-solid fa-cubes" style="color:#a855f7;"></i> <span data-i18n="installedPluginsCardTitle">Installed Plugins</span></span>
+          </div>
           <div id="pluginsListBox"></div>
         </div>
       </section>
@@ -1980,6 +2158,8 @@
     let confirmResolver = null;
     let lastConsoleText = "";
     let consoleStickBottom = true;
+    let storeLoadedForCode = null;
+    let isUploadingJar = false;
 
     const i18n = {
       en: {
@@ -2063,8 +2243,26 @@
         propAllowFlight: "Allow Flight",
         propViewDistance: "View Distance",
         propSeed: "Level Seed",
-        settingsPluginsTitle: "Installed Plugins",
-        pluginsSubtitle: "Enable, disable, or remove installed server plugins",
+        settingsPluginsTitle: "Plugins & Mods",
+        pluginsSubtitle: "Install plugins from Modrinth & CurseForge, upload custom .jar files, or manage installed plugins",
+        installedPluginsCardTitle: "Installed Plugins",
+        jarUploadTitle: "Upload Plugin (.jar)",
+        jarUploadLimit: "Max 35 MB • .jar only",
+        jarDropTitle: "Drop a .jar plugin file here or click to browse",
+        jarDropHint: "Uploaded directly into your server's plugins/ folder",
+        pluginStoreTitle: "Plugin Store (Modrinth & CurseForge)",
+        pluginStoreHint: "Auto-matches your server's Minecraft version",
+        phStoreSearch: "Search plugins (e.g. EssentialsX, WorldEdit, LuckPerms)...",
+        platformAll: "All Platforms",
+        btnSearch: "Search",
+        btnInstall: "Install",
+        installingText: "Installing...",
+        storeEmptyMsg: "No plugins matched your search.",
+        jarOnlyToast: "Please choose a valid .jar plugin file.",
+        jarTooBigToast: "File exceeds the 35 MB upload limit.",
+        jarUploadingText: "Uploading {name}...",
+        jarUploadedToast: "Plugin uploaded into plugins/! Restart the server to load it.",
+        pluginInstalledToast: "Plugin installed! Restart the server to activate it.",
         btnConfirm: "Confirm",
         hostOnline: "Host PC Online",
         hostOffline: "Host PC Offline",
@@ -2199,8 +2397,26 @@
         propAllowFlight: "Uçmaya İzin Ver",
         propViewDistance: "Görüş Mesafesi",
         propSeed: "Dünya Tohumu (Seed)",
-        settingsPluginsTitle: "Yüklü Eklentiler",
-        pluginsSubtitle: "Yüklü eklentileri etkinleştir, devre dışı bırak veya sil",
+        settingsPluginsTitle: "Eklenti & Modlar",
+        pluginsSubtitle: "Modrinth ve CurseForge mağazasından eklenti indir, özel .jar yükle veya kurulu eklentileri yönet",
+        installedPluginsCardTitle: "Yüklü Eklentiler",
+        jarUploadTitle: "Özel Eklenti Yükle (.jar)",
+        jarUploadLimit: "Maks. 35 MB • Yalnızca .jar",
+        jarDropTitle: ".jar eklenti dosyasını buraya sürükle veya seçmek için tıkla",
+        jarDropHint: "Doğrudan sunucunun plugins/ klasörüne yüklenir",
+        pluginStoreTitle: "Eklenti Mağazası (Modrinth & CurseForge)",
+        pluginStoreHint: "Sunucunun Minecraft sürümüne uygun dosyayı otomatik seçer",
+        phStoreSearch: "Eklenti ara (ör. EssentialsX, WorldEdit, LuckPerms)...",
+        platformAll: "Tüm Platformlar",
+        btnSearch: "Ara",
+        btnInstall: "İndir & Kur",
+        installingText: "Kuruluyor...",
+        storeEmptyMsg: "Aramanla eşleşen eklenti bulunamadı.",
+        jarOnlyToast: "Lütfen geçerli bir .jar eklenti dosyası seçin.",
+        jarTooBigToast: "Dosya 35 MB yükleme sınırını aşıyor.",
+        jarUploadingText: "{name} yükleniyor...",
+        jarUploadedToast: "Eklenti plugins/ klasörüne yüklendi! Aktif olması için sunucuyu yeniden başlatın.",
+        pluginInstalledToast: "Eklenti kuruldu! Aktif olması için sunucuyu yeniden başlatın.",
         btnConfirm: "Onayla",
         hostOnline: "Host PC Çevrimiçi",
         hostOffline: "Host PC Çevrimdışı",
@@ -2662,6 +2878,9 @@
         loadRemoteSettings();
       } else if (tabName === "plugins" && activeCode && isHostOnline(meta)) {
         loadRemotePlugins();
+        if (storeLoadedForCode !== activeCode) {
+          searchRemotePluginStore("", "all");
+        }
       }
     }
 
@@ -2837,7 +3056,7 @@
       }
     }
 
-    function sendRemoteCommand(code, payload) {
+    function sendRemoteCommand(code, payload, timeoutMs = COMMAND_TIMEOUT_MS) {
       return new Promise((resolve, reject) => {
         if (!currentUser) {
           reject(new Error("Not signed in"));
@@ -2858,7 +3077,7 @@
           settled = true;
           off(respRef);
           reject(new Error(T("cmdTimeoutToast")));
-        }, COMMAND_TIMEOUT_MS);
+        }, timeoutMs);
 
         onValue(respRef, (snap) => {
           if (!snap.exists() || settled) return;
@@ -3118,6 +3337,142 @@
       }
     }
 
+    function formatDownloads(num) {
+      const n = Number(num || 0);
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+      if (n >= 1000) return (n / 1000).toFixed(1) + "K";
+      return String(n);
+    }
+
+    async function searchRemotePluginStore(query, platform) {
+      if (!activeCode) return;
+      const grid = document.getElementById("pluginStoreResults");
+      const btn = document.getElementById("btnStoreSearch");
+      grid.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">${escapeHtml(T("loadingText"))}</div>`;
+      btn.disabled = true;
+      try {
+        const res = await sendRemoteCommand(activeCode, {
+          action: "search_plugins",
+          query: query || "",
+          platform: platform || "all"
+        }, 30000);
+        if (!res || !res.success) {
+          grid.innerHTML = `<div style="color:#f87171; font-size:13px;">${escapeHtml((res && res.error) || "Search failed")}</div>`;
+          return;
+        }
+        storeLoadedForCode = activeCode;
+        const items = Array.isArray(res.results) ? res.results : [];
+        if (items.length === 0) {
+          grid.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">${escapeHtml(T("storeEmptyMsg"))}</div>`;
+          return;
+        }
+        grid.innerHTML = items.map((item) => {
+          const safeTitle = escapeHtml(item.title || item.name || "Plugin");
+          const safeDesc = escapeHtml(item.description || "");
+          const safeAuthor = escapeHtml(item.author || "");
+          const safePlat = escapeHtml(item.platform || "modrinth");
+          const safeId = escapeHtml(item.id || "");
+          const platColor = safePlat === "modrinth" ? "#1bd96a" : "#f16436";
+          const iconHtml = item.icon_url
+            ? `<img class="store-icon" src="${escapeHtml(item.icon_url)}" alt="${safeTitle}" onerror="this.style.display='none'">`
+            : `<div class="store-icon-fallback"><i class="fa-solid fa-puzzle-piece"></i></div>`;
+          return `
+            <div class="store-card">
+              <div class="store-card-head">
+                ${iconHtml}
+                <div style="min-width:0; flex:1;">
+                  <div style="font-size:13.5px; font-weight:700; color:var(--text-heading); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${safeTitle}</div>
+                  <div style="font-size:11.5px; color:var(--text-muted); display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px;">
+                    <span style="color:${platColor}; font-weight:700; text-transform:uppercase; font-size:10px;">${safePlat}</span>
+                    ${safeAuthor ? `<span>• ${safeAuthor}</span>` : ""}
+                    <span>• <i class="fa-solid fa-download" style="font-size:10px;"></i> ${formatDownloads(item.downloads)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="store-desc">${safeDesc}</div>
+              <div class="store-foot">
+                <span style="font-size:11px; color:var(--text-muted);">Paper / Spigot / Purpur</span>
+                <button type="button" class="btn-action btn-start btn-sm" data-install-plat="${safePlat}" data-install-id="${safeId}" data-install-name="${safeTitle}">
+                  <i class="fa-solid fa-download"></i> ${escapeHtml(T("btnInstall"))}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        grid.innerHTML = `<div style="color:#f87171; font-size:13px;">${escapeHtml(err.message || String(err))}</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function arrayBufferToBase64(uint8) {
+      let binary = "";
+      const step = 0x8000;
+      for (let i = 0; i < uint8.length; i += step) {
+        binary += String.fromCharCode.apply(null, uint8.subarray(i, i + step));
+      }
+      return btoa(binary);
+    }
+
+    async function uploadPluginJarFile(file) {
+      if (!activeCode || !file || isUploadingJar) return;
+      if (!file.name || !file.name.toLowerCase().endsWith(".jar")) {
+        showToast(T("jarOnlyToast"), "err");
+        return;
+      }
+      const maxBytes = 35 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        showToast(T("jarTooBigToast"), "err");
+        return;
+      }
+      isUploadingJar = true;
+      const progWrap = document.getElementById("jarUploadProgress");
+      const statusEl = document.getElementById("jarUploadStatusText");
+      const pctEl = document.getElementById("jarUploadPctText");
+      const barEl = document.getElementById("jarUploadBar");
+      progWrap.classList.add("show");
+      statusEl.textContent = T("jarUploadingText").replace("{name}", file.name);
+      pctEl.textContent = "0%";
+      barEl.style.width = "0%";
+
+      try {
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const chunkSize = 512 * 1024;
+        const totalChunks = Math.max(1, Math.ceil(buf.length / chunkSize));
+        const uploadId = "up_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+
+        for (let i = 0; i < totalChunks; i++) {
+          const slice = buf.subarray(i * chunkSize, Math.min(buf.length, (i + 1) * chunkSize));
+          const b64 = arrayBufferToBase64(slice);
+          const res = await sendRemoteCommand(activeCode, {
+            action: "upload_plugin_chunk",
+            upload_id: uploadId,
+            filename: file.name,
+            chunk_index: i,
+            total_chunks: totalChunks,
+            data_b64: b64
+          }, 35000);
+          if (!res || !res.success) {
+            throw new Error((res && res.error) || "Upload failed");
+          }
+          const pct = Math.round(((i + 1) / totalChunks) * 100);
+          pctEl.textContent = pct + "%";
+          barEl.style.width = pct + "%";
+        }
+        showToast(T("jarUploadedToast"), "ok");
+        await loadRemotePlugins();
+      } catch (err) {
+        showToast(err.message || String(err), "err");
+      } finally {
+        isUploadingJar = false;
+        document.getElementById("jarFileInput").value = "";
+        setTimeout(() => {
+          progWrap.classList.remove("show");
+        }, 1200);
+      }
+    }
+
     document.getElementById("langSelectTop").addEventListener("change", (e) => applyLang(e.target.value));
     document.getElementById("langSelectSide").addEventListener("change", (e) => applyLang(e.target.value));
     document.getElementById("themeSelectTop").addEventListener("change", (e) => applyTheme(e.target.value));
@@ -3357,6 +3712,75 @@
     document.getElementById("btnReloadSettings").addEventListener("click", loadRemoteSettings);
     document.getElementById("btnSaveProps").addEventListener("click", saveRemoteSettings);
     document.getElementById("btnReloadPlugins").addEventListener("click", loadRemotePlugins);
+
+    document.getElementById("pluginStoreForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = document.getElementById("storeSearchInput").value.trim();
+      const plat = document.getElementById("storePlatformSelect").value;
+      searchRemotePluginStore(q, plat);
+    });
+
+    document.getElementById("storeQuickTags").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-quick-plugin]");
+      if (!btn) return;
+      const q = btn.getAttribute("data-quick-plugin");
+      document.getElementById("storeSearchInput").value = q;
+      const plat = document.getElementById("storePlatformSelect").value;
+      searchRemotePluginStore(q, plat);
+    });
+
+    document.getElementById("pluginStoreResults").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-install-id]");
+      if (!btn || !activeCode) return;
+      const platform = btn.getAttribute("data-install-plat");
+      const pluginId = btn.getAttribute("data-install-id");
+      const pluginName = btn.getAttribute("data-install-name");
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${escapeHtml(T("installingText"))}`;
+      try {
+        const res = await sendRemoteCommand(activeCode, {
+          action: "install_plugin",
+          platform,
+          plugin_id: pluginId,
+          plugin_name: pluginName
+        }, 65000);
+        if (res && res.success) {
+          showToast(res.message || T("pluginInstalledToast"), "ok");
+          loadRemotePlugins();
+        } else {
+          showToast((res && res.error) || "Install failed", "err");
+        }
+      } catch (err) {
+        showToast(err.message || String(err), "err");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    });
+
+    const jarDropzone = document.getElementById("jarDropzone");
+    const jarFileInput = document.getElementById("jarFileInput");
+    jarDropzone.addEventListener("click", () => {
+      if (!isUploadingJar) jarFileInput.click();
+    });
+    jarFileInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) uploadPluginJarFile(f);
+    });
+    jarDropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      jarDropzone.classList.add("dragover");
+    });
+    jarDropzone.addEventListener("dragleave", () => {
+      jarDropzone.classList.remove("dragover");
+    });
+    jarDropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      jarDropzone.classList.remove("dragover");
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) uploadPluginJarFile(f);
+    });
 
     document.getElementById("pluginsListBox").addEventListener("click", async (e) => {
       if (!activeCode) return;

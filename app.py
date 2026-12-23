@@ -1560,6 +1560,8 @@ class Api:
                 "get_plugins": self.get_plugins,
                 "toggle_plugin": self.toggle_plugin,
                 "delete_plugin": self.delete_plugin,
+                "search_plugins_store": self.search_plugins_store,
+                "install_plugin_from_store": self.install_plugin_from_store,
             },
         )
 
@@ -2641,6 +2643,8 @@ class Api:
                         break
         except Exception:
             pass
+        if not server_version or server_version.lower() == "latest":
+            server_version = get_latest_mc_version()
 
         download_url = None
         filename = None

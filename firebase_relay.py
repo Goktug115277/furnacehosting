@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import re
@@ -22,6 +23,8 @@ FIREBASE_CONFIG = {
 }
 
 MAX_REMOTE_FILE_BYTES = 1024 * 1024
+MAX_PLUGIN_UPLOAD_BYTES = 35 * 1024 * 1024
+MAX_PLUGIN_UPLOAD_CHUNKS = 80
 
 REMOTE_ALLOWED_EXTENSIONS = {
     ".properties",
@@ -58,6 +61,9 @@ ACTION_PERMISSION_MAP = {
     "get_plugins": "settings",
     "toggle_plugin": "settings",
     "delete_plugin": "settings",
+    "search_plugins": "settings",
+    "install_plugin": "settings",
+    "upload_plugin_chunk": "settings",
 }
 
 
@@ -223,6 +229,76 @@ def remote_delete_file(srv_folder, rel_path):
             return {"success": False, "error": "File exceeds 1 MB remote limit"}
         os.remove(target)
         return {"success": True, "rel_path": norm_rel}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+def remote_upload_plugin_chunk(srv_folder, upload_id, filename, chunk_index, total_chunks, data_b64):
+    try:
+        safe_uid = re.sub(r"[^A-Za-z0-9_-]", "", str(upload_id or ""))[:48]
+        if not safe_uid:
+            return {"success": False, "error": "Invalid upload id"}
+        raw_name = os.path.basename(str(filename or "").replace("\\", "/").strip())
+        safe_name = re.sub(r"[^A-Za-z0-9._ -]", "_", raw_name).strip(" .")
+        if not safe_name or not safe_name.lower().endswith(".jar") or len(safe_name) > 120:
+            return {"success": False, "error": "Only valid .jar plugin files are allowed"}
+        if ".." in safe_name or "/" in safe_name or "\\" in safe_name:
+            return {"success": False, "error": "Invalid plugin filename"}
+        idx = int(chunk_index)
+        total = int(total_chunks)
+        if total < 1 or total > MAX_PLUGIN_UPLOAD_CHUNKS or idx < 0 or idx >= total:
+            return {"success": False, "error": "Invalid chunk range"}
+        chunk_bytes = base64.b64decode(str(data_b64 or ""), validate=True)
+        if not chunk_bytes and total > 1:
+            return {"success": False, "error": "Empty chunk data"}
+        if len(chunk_bytes) > 1024 * 1024:
+            return {"success": False, "error": "Chunk exceeds maximum size"}
+        if idx == 0 and not (chunk_bytes.startswith(b"PK\x03\x04") or chunk_bytes.startswith(b"PK\x05\x06")):
+            return {"success": False, "error": "Invalid JAR archive header"}
+
+        plugins_dir, _ = safe_resolve_server_path(srv_folder, "plugins")
+        os.makedirs(plugins_dir, exist_ok=True)
+        real_plugins = os.path.realpath(plugins_dir)
+        part_path = os.path.realpath(os.path.join(real_plugins, f".furnace_upload_{safe_uid}.part"))
+        final_path = os.path.realpath(os.path.join(real_plugins, safe_name))
+        if os.path.commonpath([real_plugins, part_path]) != real_plugins:
+            return {"success": False, "error": "Invalid upload target"}
+        if os.path.commonpath([real_plugins, final_path]) != real_plugins:
+            return {"success": False, "error": "Invalid plugin destination"}
+
+        if idx == 0:
+            if os.path.exists(part_path):
+                os.remove(part_path)
+            with open(part_path, "wb") as f:
+                f.write(chunk_bytes)
+        else:
+            if not os.path.exists(part_path):
+                return {"success": False, "error": "Upload session expired or missing"}
+            cur_size = os.path.getsize(part_path)
+            if cur_size + len(chunk_bytes) > MAX_PLUGIN_UPLOAD_BYTES:
+                os.remove(part_path)
+                return {"success": False, "error": "Plugin JAR exceeds 35 MB upload limit"}
+            with open(part_path, "ab") as f:
+                f.write(chunk_bytes)
+
+        written_size = os.path.getsize(part_path)
+        if idx == total - 1:
+            if written_size > MAX_PLUGIN_UPLOAD_BYTES:
+                os.remove(part_path)
+                return {"success": False, "error": "Plugin JAR exceeds 35 MB upload limit"}
+            os.replace(part_path, final_path)
+            return {
+                "success": True,
+                "completed": True,
+                "filename": safe_name,
+                "size_str": _format_size(written_size),
+            }
+        return {
+            "success": True,
+            "completed": False,
+            "chunk_index": idx,
+            "total_chunks": total,
+        }
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -717,15 +793,47 @@ class FirebaseRelay:
             fn = self.handlers.get("delete_plugin")
             return fn(server_id, fname) if callable(fn) else {"success": False, "error": "Handler unavailable"}
 
+        if action == "search_plugins":
+            query = str(cmd_payload.get("query") or "").strip()[:80]
+            platform = str(cmd_payload.get("platform") or "all").strip().lower()
+            if platform not in ("all", "modrinth", "curseforge"):
+                platform = "all"
+            fn = self.handlers.get("search_plugins_store")
+            return fn(query, platform) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "install_plugin":
+            platform = str(cmd_payload.get("platform") or "").strip().lower()
+            plugin_id = str(cmd_payload.get("plugin_id") or "").strip()[:80]
+            plugin_name = str(cmd_payload.get("plugin_name") or "plugin").strip()[:80]
+            if platform not in ("modrinth", "curseforge") or not plugin_id:
+                return {"success": False, "error": "Invalid plugin store parameters"}
+            fn = self.handlers.get("install_plugin_from_store")
+            return fn(server_id, platform, plugin_id, plugin_name) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "upload_plugin_chunk":
+            return remote_upload_plugin_chunk(
+                srv_folder,
+                cmd_payload.get("upload_id"),
+                cmd_payload.get("filename"),
+                cmd_payload.get("chunk_index", 0),
+                cmd_payload.get("total_chunks", 1),
+                cmd_payload.get("data_b64", ""),
+            )
+
         return {"success": False, "error": "Unsupported command"}
 
     def _poll_commands_for_share(self, share_entry):
         code = share_entry["code"]
         status, cmds = self._rtdb_request(f"shares/{code}/commands", method="GET")
         if status != 200 or not isinstance(cmds, dict):
-            return False
+            return False, False
         any_handled = False
-        for cmd_id, payload in list(cmds.items()):
+        need_meta_sync = False
+        ordered_cmds = sorted(
+            cmds.items(),
+            key=lambda kv: int((kv[1] or {}).get("createdAt", 0)) if isinstance(kv[1], dict) else 0,
+        )
+        for cmd_id, payload in ordered_cmds:
             safe_id = re.sub(r"[^A-Za-z0-9_-]", "", str(cmd_id))
             if not safe_id:
                 continue
@@ -740,7 +848,10 @@ class FirebaseRelay:
             self._rtdb_request(f"shares/{code}/responses/{safe_id}", method="PUT", body=result)
             self._rtdb_request(f"shares/{code}/commands/{safe_id}", method="DELETE")
             any_handled = True
-        return any_handled
+            act = str((payload or {}).get("action") or "").lower() if isinstance(payload, dict) else ""
+            if act != "upload_plugin_chunk" or result.get("completed"):
+                need_meta_sync = True
+        return any_handled, need_meta_sync
 
     def _prune_old_responses(self, code):
         status, resps = self._rtdb_request(f"shares/{code}/responses", method="GET")
@@ -762,6 +873,7 @@ class FirebaseRelay:
     def _run_loop(self):
         prune_counter = 0
         any_running = False
+        burst_ticks = 0
         while not self._stop_event.is_set():
             try:
                 with self._lock:
@@ -794,25 +906,34 @@ class FirebaseRelay:
                             self._prune_old_responses(share["code"])
 
                 any_cmd = False
+                need_meta_sync = False
                 for share in active_shares:
                     if self._stop_event.is_set():
                         break
-                    if self._poll_commands_for_share(share):
+                    handled, sync_now = self._poll_commands_for_share(share)
+                    if handled:
                         any_cmd = True
+                    if sync_now:
+                        need_meta_sync = True
 
                 if any_cmd:
-                    time.sleep(0.4)
-                    running_seen = False
-                    for share in active_shares:
-                        if self._stop_event.is_set():
-                            break
-                        _, srv_st = self._publish_share_meta(share)
-                        if srv_st in ("running", "starting"):
-                            running_seen = True
-                    any_running = running_seen
-                    self._last_heartbeat_ts = time.time()
+                    burst_ticks = 6
+                    if need_meta_sync:
+                        time.sleep(0.3)
+                        running_seen = False
+                        for share in active_shares:
+                            if self._stop_event.is_set():
+                                break
+                            _, srv_st = self._publish_share_meta(share)
+                            if srv_st in ("running", "starting"):
+                                running_seen = True
+                        any_running = running_seen
+                        self._last_heartbeat_ts = time.time()
 
-                self._wake_event.wait(timeout=1.2)
+                wait_s = 0.25 if burst_ticks > 0 else 1.2
+                if burst_ticks > 0:
+                    burst_ticks -= 1
+                self._wake_event.wait(timeout=wait_s)
                 self._wake_event.clear()
             except Exception as e:
                 self._last_error = str(e)
