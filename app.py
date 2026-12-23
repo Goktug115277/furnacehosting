@@ -918,6 +918,8 @@ class ServerProcessManager:
         self.current_mspt = {}
         self._last_overload_ts = {}
         self._last_sample_ts = {}
+        self._last_cpu_ts = {}
+        self._last_cpu_val = {}
 
     def get_status(self, server_id):
         return self.status.get(server_id, "offline")
@@ -962,10 +964,15 @@ class ServerProcessManager:
         if p:
             try:
                 if p.is_running():
-                    cpu = round(p.cpu_percent(interval=None), 1)
+                    now_ts = time.time()
+                    if (now_ts - self._last_cpu_ts.get(server_id, 0.0)) >= 0.8 or server_id not in self._last_cpu_val:
+                        cpu = round(p.cpu_percent(interval=None), 1)
+                        self._last_cpu_ts[server_id] = now_ts
+                        self._last_cpu_val[server_id] = cpu
+                    else:
+                        cpu = self._last_cpu_val.get(server_id, 0.0)
                     mem = round(p.memory_info().rss / (1024 * 1024), 1)
                     st_now = self.status.get(server_id, "running")
-                    now_ts = time.time()
                     tps = float(self.current_tps.get(server_id, 20.0))
                     mspt = float(self.current_mspt.get(server_id, 14.0))
                     last_ov = self._last_overload_ts.get(server_id, 0.0)
@@ -1572,6 +1579,17 @@ class Api:
             max_p = int(props.get("max-players", "20") or 20)
         except Exception:
             max_p = 20
+        raw_hist = stats.get("metrics_history") or []
+        compact_hist = []
+        for pt in raw_hist[-30:]:
+            if isinstance(pt, dict):
+                compact_hist.append({
+                    "ts": str(pt.get("ts") or ""),
+                    "cpu": round(float(pt.get("cpu", 0.0) or 0.0), 1),
+                    "ramMb": round(float(pt.get("ram_mb", 0.0) or 0.0), 1),
+                    "tps": round(float(pt.get("tps", 0.0) or 0.0), 1),
+                    "mspt": round(float(pt.get("mspt", 0.0) or 0.0), 1),
+                })
         return {
             "id": server_id,
             "name": srv.get("name") or server_id,
@@ -1580,10 +1598,13 @@ class Api:
             "subdomain": sub,
             "address": live_addr,
             "status": stats.get("status", "offline"),
+            "tunnel_status": stats.get("tunnel_status", "offline"),
             "cpu": stats.get("cpu", 0.0),
             "ram_mb": stats.get("ram_mb", 0.0),
             "ram_max": srv.get("ram_max", 4),
             "tps": stats.get("tps", 0.0),
+            "mspt": stats.get("mspt", 0.0),
+            "metrics_history": compact_hist,
             "players": len(online_names),
             "max_players": max_p,
             "online_player_names": online_names,
@@ -1882,7 +1903,7 @@ class Api:
             return {"success": False, "error": msg_l("Server not found", "Sunucu bulunamadı")}
         srv_folder = os.path.join(DATA_DIR, server_id)
         os.makedirs(srv_folder, exist_ok=True)
-        return proc_manager.start_real_server(
+        res = proc_manager.start_real_server(
             server_id, srv_folder,
             s.get("software", "Paper / Purpur (Önerilen)"),
             s.get("version", "1.20.4"),
@@ -1892,23 +1913,32 @@ class Api:
             s.get("flags_preset", "aikar"),
             server_cfg=s,
         )
+        self.relay.trigger_heartbeat_now()
+        return res
 
     def stop_server(self, server_id):
-        return proc_manager.stop(server_id)
+        res = proc_manager.stop(server_id)
+        self.relay.trigger_heartbeat_now()
+        return res
 
     def restart_server(self, server_id):
         proc_manager.stop(server_id)
+        self.relay.trigger_heartbeat_now()
         time.sleep(2)
         return self.start_server(server_id)
 
     def kill_server(self, server_id):
-        return proc_manager.kill(server_id)
+        res = proc_manager.kill(server_id)
+        self.relay.trigger_heartbeat_now()
+        return res
 
     def get_console_logs(self, server_id):
         return proc_manager.get_logs(server_id)
 
     def send_console_command(self, server_id, cmd):
-        return proc_manager.send_cmd(server_id, cmd)
+        res = proc_manager.send_cmd(server_id, cmd)
+        self.relay.trigger_heartbeat_now()
+        return res
 
     def export_logs(self, server_id):
         logs = proc_manager.get_logs(server_id)

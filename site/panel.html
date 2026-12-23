@@ -3,119 +3,289 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Furnace Hosting - Remote Web Control Panel</title>
+  <title>Furnace Hosting - Web Control Panel</title>
   <meta name="description" content="Manage shared Furnace Hosting Minecraft servers remotely from your browser.">
   <link rel="icon" type="image/jpeg" href="logo.jpg">
   <link rel="apple-touch-icon" href="logo.jpg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg: #11141a;
-      --surface: #191e27;
-      --surface-alt: #141922;
-      --border: #262d3a;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #ff6b00;
-      --accent-hover: #e56000;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+    :root, body.theme-black {
+      --bg-app: #0d1117;
+      --bg-header: #161b22;
+      --bg-sidebar: #161b22;
+      --bg-card: #161b22;
+      --bg-card-sub: #090d13;
+      --bg-inner: #090d13;
+      --bg-hover: #1c2128;
+      --border-color: #30363d;
+      --border-card: #30363d;
+      --border-sub: #30363d;
+      --text-main: #c9d1d9;
+      --text-muted: #8b949e;
+      --text-heading: #ffffff;
+      --btn-bg: #21262d;
+      --btn-hover: #30363d;
+      --btn-text: #c9d1d9;
+      --input-bg: #0d1117;
+      --input-border: #30363d;
+      --accent: #58a6ff;
+      --accent-hover: #388bfd;
+      --accent-soft: rgba(88, 166, 255, 0.13);
+      --accent-border: rgba(88, 166, 255, 0.36);
+      --brand-orange: #ff6b00;
+      --success: #2ea043;
+      --success-hover: #2c974b;
+      --danger: #e54d42;
+      --danger-hover: #da3633;
+      --warning: #d29922;
+    }
+
+    body.theme-gray {
+      --bg-app: #1e2228;
+      --bg-header: #282e36;
+      --bg-sidebar: #282e36;
+      --bg-card: #282e36;
+      --bg-card-sub: #1e2228;
+      --bg-inner: #1c2026;
+      --bg-hover: #303742;
+      --border-color: #38424f;
+      --border-card: #38424f;
+      --border-sub: #38424f;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-heading: #ffffff;
+      --btn-bg: #343d49;
+      --btn-hover: #404b5a;
+      --btn-text: #e2e8f0;
+      --input-bg: #1e2228;
+      --input-border: #38424f;
+      --accent: #60a5fa;
+      --accent-hover: #3b82f6;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.38);
+      --brand-orange: #ff6b00;
+      --success: #2ea043;
+      --success-hover: #2c974b;
+      --danger: #e54d42;
+      --danger-hover: #da3633;
+      --warning: #d29922;
+    }
+
+    body.theme-blue {
+      --bg-app: #0a1124;
+      --bg-header: #0f1938;
+      --bg-sidebar: #0f1938;
+      --bg-card: #121f42;
+      --bg-card-sub: #0b1329;
+      --bg-inner: #070c1b;
+      --bg-hover: #172752;
+      --border-color: #1e3168;
+      --border-card: #233979;
+      --border-sub: #1e3168;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-heading: #ffffff;
+      --btn-bg: #1a2c63;
+      --btn-hover: #233c87;
+      --btn-text: #e2e8f0;
+      --input-bg: #0b1329;
+      --input-border: #223a78;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.38);
+      --brand-orange: #ff6b00;
+      --success: #2ea043;
+      --success-hover: #2c974b;
+      --danger: #e54d42;
+      --danger-hover: #da3633;
+      --warning: #d29922;
+    }
+
+    body.theme-white {
+      --bg-app: #f4f6f8;
+      --bg-header: #ffffff;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-sub: #f8fafc;
+      --bg-inner: #f1f5f9;
+      --bg-hover: #eef2f6;
+      --border-color: #e2e8f0;
+      --border-card: #e2e8f0;
+      --border-sub: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --text-heading: #0f172a;
+      --btn-bg: #f1f5f9;
+      --btn-hover: #e2e8f0;
+      --btn-text: #1e293b;
+      --input-bg: #ffffff;
+      --input-border: #cbd5e1;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --accent-border: rgba(2, 132, 199, 0.34);
+      --brand-orange: #ff6b00;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --warning: #ca8a04;
+    }
+
+    body.theme-oled {
+      --bg-app: #000000;
+      --bg-header: #000000;
+      --bg-sidebar: #000000;
+      --bg-card: #080808;
+      --bg-card-sub: #040404;
+      --bg-inner: #020202;
+      --bg-hover: #101010;
+      --border-color: #1a1a1a;
+      --border-card: #202020;
+      --border-sub: #1a1a1a;
+      --text-main: #ededed;
+      --text-muted: #737373;
+      --text-heading: #ffffff;
+      --btn-bg: #141414;
+      --btn-hover: #222222;
+      --btn-text: #ededed;
+      --input-bg: #040404;
+      --input-border: #222222;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --accent-border: rgba(56, 189, 248, 0.35);
+      --brand-orange: #ff6b00;
+      --success: #2ea043;
+      --success-hover: #2c974b;
+      --danger: #e54d42;
+      --danger-hover: #da3633;
+      --warning: #d29922;
     }
 
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     body {
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
+      background: var(--bg-app);
+      color: var(--text-main);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
     }
 
     .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    nav {
-      max-width: 1120px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 18px 24px;
+    .hidden {
+      display: none !important;
+    }
+
+    .tool-select {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border: 1px solid var(--border-card);
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .tool-select:focus {
+      border-color: var(--accent);
+    }
+
+    .home-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 60px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 24px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-      border-bottom: 1px solid var(--border);
+      justify-content: space-between;
+      gap: 12px;
     }
 
-    .brand {
+    .brand-link {
       display: flex;
       align-items: center;
       gap: 10px;
       text-decoration: none;
-      color: var(--text);
+      color: var(--text-heading);
       font-weight: 700;
-      font-size: 18px;
+      font-size: 15.5px;
+      letter-spacing: -0.2px;
     }
 
-    .brand img {
-      width: 32px;
-      height: 32px;
+    .brand-link img {
+      width: 30px;
+      height: 30px;
       border-radius: 7px;
       object-fit: cover;
+      border: 1px solid var(--border-card);
     }
 
-    .brand-sub {
-      font-size: 12px;
-      font-weight: 600;
+    .brand-pill {
+      font-size: 11px;
+      font-weight: 700;
       color: #fdba74;
-      background: rgba(255, 107, 0, 0.14);
+      background: rgba(255, 107, 0, 0.15);
       border: 1px solid rgba(255, 107, 0, 0.36);
       padding: 2px 8px;
       border-radius: 999px;
     }
 
-    .nav-right {
+    .header-tools {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .nav-link {
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 600;
+    .btn-header {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border: 1px solid var(--border-card);
       padding: 6px 11px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      transition: 0.15s;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .nav-link:hover {
-      color: var(--text);
-      border-color: #4b5563;
+    .btn-header:hover {
+      background: var(--btn-hover);
+      color: var(--text-heading);
     }
 
     .user-chip {
       display: none;
       align-items: center;
       gap: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 4px 6px 4px 11px;
-      font-size: 12.5px;
-      color: var(--muted);
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-card);
+      border-radius: 7px;
+      padding: 3px 5px 3px 10px;
+      font-size: 12px;
     }
 
     .user-chip.show {
@@ -123,137 +293,97 @@
     }
 
     .user-email {
-      color: var(--text);
+      color: var(--text-heading);
       font-weight: 600;
-      max-width: 200px;
+      max-width: 180px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .lang-switch {
-      display: inline-flex;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 2px;
-    }
-
-    .lang-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 9px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-
-    .lang-btn.active {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    main {
-      max-width: 1120px;
+    .home-body {
+      max-width: 1140px;
       width: 100%;
       margin: 0 auto;
-      padding: 32px 24px 64px;
-      flex: 1;
+      padding: 28px 24px 64px;
     }
 
-    .hidden {
-      display: none !important;
+    .auth-wrap {
+      max-width: 430px;
+      margin: 54px auto 0;
     }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
+    .auth-brand-head {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .auth-brand-head img {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border-card);
+      margin-bottom: 12px;
+    }
+
+    .auth-brand-head h1 {
+      font-size: 23px;
+      font-weight: 800;
+      color: var(--text-heading);
+      letter-spacing: -0.3px;
+      margin-bottom: 6px;
+    }
+
+    .auth-brand-head h1 span {
+      color: var(--brand-orange);
+    }
+
+    .auth-brand-head p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-card);
       border-radius: 8px;
-      padding: 9px 16px;
-      font-size: 13.5px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+
+    .auth-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 13px;
       font-weight: 600;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: 0.15s;
-      text-decoration: none;
-    }
-
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      border-color: #4b5563;
-    }
-
-    .btn-ok {
-      background: rgba(34, 197, 94, 0.16);
-      color: #4ade80;
-      border-color: rgba(34, 197, 94, 0.38);
-    }
-
-    .btn-ok:hover:not(:disabled) {
-      background: rgba(34, 197, 94, 0.28);
-    }
-
-    .btn-warn {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-      border-color: rgba(245, 158, 11, 0.38);
-    }
-
-    .btn-warn:hover:not(:disabled) {
-      background: rgba(245, 158, 11, 0.28);
-    }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.15);
-      color: #f87171;
-      border-color: rgba(239, 68, 68, 0.38);
-    }
-
-    .btn-danger:hover:not(:disabled) {
-      background: rgba(239, 68, 68, 0.28);
-    }
-
-    .btn-sm {
-      padding: 6px 11px;
-      font-size: 12.5px;
+      padding: 8px;
       border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: var(--accent);
+      color: #ffffff;
     }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
       padding: 20px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .card-title {
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 700;
-      margin-bottom: 12px;
+      color: var(--text-heading);
+      margin-bottom: 13px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -261,97 +391,133 @@
       flex-wrap: wrap;
     }
 
-    .auth-wrap {
-      max-width: 440px;
-      margin: 40px auto 0;
-    }
-
-    .auth-header {
-      text-align: center;
-      margin-bottom: 22px;
-    }
-
-    .auth-header h1 {
-      font-size: 26px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 8px;
-    }
-
-    .auth-header h1 span {
-      color: var(--accent);
-    }
-
-    .auth-header p {
-      font-size: 14px;
-      color: var(--muted);
-    }
-
-    .auth-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 4px;
-      margin-bottom: 18px;
-    }
-
-    .auth-tab {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 13.5px;
-      font-weight: 600;
-      padding: 9px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .auth-tab.active {
-      background: var(--accent);
-      color: #fff;
+    .card-title-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .field {
-      margin-bottom: 14px;
+      margin-bottom: 13px;
     }
 
     .field label {
       display: block;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 6px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
     }
 
-    .input,
-    .select,
-    .textarea {
+    .form-control {
       width: 100%;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      padding: 10px 12px;
-      font-size: 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 7px;
+      color: var(--text-heading);
+      padding: 9px 12px;
+      font-size: 13.5px;
       outline: none;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s ease;
     }
 
-    .input:focus,
-    .select:focus,
-    .textarea:focus {
+    .form-control:focus {
       border-color: var(--accent);
+    }
+
+    .btn-action {
+      padding: 9px 16px;
+      border-radius: 7px;
+      font-size: 12.8px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-action:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-neutral {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border-color: var(--border-card);
+    }
+
+    .btn-neutral:hover:not(:disabled) {
+      background: var(--btn-hover);
+      color: var(--text-heading);
+    }
+
+    .btn-start {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-start:hover:not(:disabled) {
+      background: var(--success-hover);
+    }
+
+    .btn-stop {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .btn-restart {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    .btn-restart:hover:not(:disabled) {
+      background: #b45309;
+    }
+
+    .btn-kill {
+      background: rgba(239, 68, 68, 0.12);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-kill:hover:not(:disabled) {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
     }
 
     .alert-box {
       padding: 11px 14px;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12.8px;
       margin-bottom: 14px;
       line-height: 1.45;
+      display: flex;
+      align-items: center;
+      gap: 9px;
     }
 
     .alert-error {
@@ -362,19 +528,27 @@
 
     .alert-warn {
       background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.38);
+      border: 1px solid rgba(245, 158, 11, 0.4);
       color: #fde68a;
     }
 
     .alert-info {
-      background: rgba(255, 107, 0, 0.1);
-      border: 1px solid rgba(255, 107, 0, 0.35);
-      color: #fdba74;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--text-heading);
+    }
+
+    body.theme-white .alert-warn {
+      color: #92400e;
+    }
+
+    body.theme-white .alert-error {
+      color: #991b1b;
     }
 
     .add-bar {
       display: grid;
-      grid-template-columns: minmax(190px, 1.2fr) minmax(170px, 1fr) auto;
+      grid-template-columns: minmax(190px, 1.15fr) minmax(180px, 1fr) auto;
       gap: 10px;
       align-items: end;
     }
@@ -386,277 +560,662 @@
     }
 
     .server-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
       padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      transition: border-color 0.15s, transform 0.15s;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
 
     .server-card:hover {
       border-color: var(--accent);
-      transform: translateY(-1px);
+      transform: translateY(-2px);
     }
 
-    .server-card-head {
+    .server-card-header {
       display: flex;
-      justify-content: space-between;
       align-items: flex-start;
+      justify-content: space-between;
       gap: 10px;
+      margin-bottom: 12px;
     }
 
-    .server-name {
-      font-size: 17px;
+    .card-name-box h3 {
+      font-size: 15.5px;
       font-weight: 700;
-      color: var(--text);
-      line-height: 1.25;
+      letter-spacing: -0.2px;
+      color: var(--text-heading);
+      margin-bottom: 3px;
     }
 
-    .server-sub-meta {
-      font-size: 12.5px;
-      color: var(--muted);
-      margin-top: 3px;
+    .card-address {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
     }
 
-    .pill {
+    .status-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
+      gap: 5px;
     }
 
-    .pill-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
+    .badge-offline {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-muted);
+      border: 1px solid rgba(148, 163, 184, 0.22);
     }
 
-    .pill-online {
-      background: rgba(34, 197, 94, 0.16);
+    .badge-running {
+      background: rgba(34, 197, 94, 0.14);
       color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.35);
+      border: 1px solid rgba(34, 197, 94, 0.32);
     }
 
-    .pill-offline {
-      background: rgba(156, 163, 175, 0.14);
-      color: #9ca3af;
-      border: 1px solid rgba(156, 163, 175, 0.3);
+    .badge-starting {
+      background: rgba(234, 179, 8, 0.14);
+      color: #facc15;
+      border: 1px solid rgba(234, 179, 8, 0.32);
     }
 
-    .pill-starting {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.36);
-    }
-
-    .pill-danger {
-      background: rgba(239, 68, 68, 0.16);
+    .badge-crashed {
+      background: rgba(239, 68, 68, 0.14);
       color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.36);
+      border: 1px solid rgba(239, 68, 68, 0.34);
     }
 
-    .pill-accent {
-      background: rgba(255, 107, 0, 0.14);
-      color: #fdba74;
-      border: 1px solid rgba(255, 107, 0, 0.35);
-    }
+    body.theme-white .badge-running { color: #15803d; }
+    body.theme-white .badge-starting { color: #a16207; }
+    body.theme-white .badge-crashed { color: #b91c1c; }
 
-    .status-row {
+    .server-card-meta {
       display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
       flex-wrap: wrap;
-      gap: 7px;
-      align-items: center;
     }
 
-    .ip-box {
-      display: flex;
-      justify-content: space-between;
+    .server-card-meta span {
+      background: var(--bg-card-sub);
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border-sub);
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 11px;
-      font-size: 13px;
-    }
-
-    .ip-text {
-      color: #fdba74;
-      font-weight: 600;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      gap: 5px;
+      font-weight: 500;
     }
 
     .perm-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
+      margin-bottom: 14px;
     }
 
     .perm-chip {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      color: var(--muted);
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-sub);
+      color: var(--text-muted);
+      opacity: 0.55;
     }
 
     .perm-chip.granted {
-      color: var(--text);
-      border-color: rgba(255, 107, 0, 0.4);
-      background: rgba(255, 107, 0, 0.1);
+      opacity: 1;
+      color: var(--text-heading);
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
     }
 
-    .card-footer-actions {
+    .server-card-actions {
       display: flex;
       gap: 8px;
+      border-top: 1px solid var(--border-sub);
+      padding-top: 13px;
       margin-top: auto;
-      padding-top: 4px;
     }
 
-    .card-footer-actions .btn-primary {
+    .btn-card-enter {
       flex: 1;
+      background: var(--btn-bg);
+      color: var(--text-heading);
+      border: 1px solid var(--border-card);
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-card-enter:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-card-enter:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-card-delete {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border-card);
+      padding: 8px 11px;
+      font-size: 12.5px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-card-delete:hover {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #f87171;
     }
 
     .empty-box {
       text-align: center;
       padding: 44px 20px;
-      color: var(--muted);
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px dashed var(--border-card);
+      border-radius: 10px;
+      background: var(--bg-card);
     }
 
     .empty-box h3 {
-      color: var(--text);
-      font-size: 16px;
+      color: var(--text-heading);
+      font-size: 15.5px;
       margin-bottom: 6px;
     }
 
-    .detail-header {
+    .panel-shell {
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
+      width: 100%;
+      min-height: 100vh;
     }
 
-    .detail-title-group {
+    .sidebar {
+      width: 248px;
+      background: var(--bg-sidebar);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      border-right: 1px solid var(--border-color);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
     }
 
-    .detail-title {
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+    .sidebar-top-action {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-color);
     }
 
-    .panel-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 12px;
-      margin-bottom: 20px;
-    }
-
-    .panel-tab-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 13.5px;
+    .btn-back-home {
+      width: 100%;
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border: 1px solid var(--border-card);
+      padding: 7px 11px;
+      border-radius: 7px;
+      font-size: 12px;
       font-weight: 600;
-      padding: 8px 15px;
-      border-radius: 8px;
       cursor: pointer;
-      transition: 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .panel-tab-btn:hover {
-      color: var(--text);
-      border-color: #4b5563;
+    .btn-back-home:hover {
+      background: var(--btn-hover);
+      color: var(--text-heading);
     }
 
-    .panel-tab-btn.active {
+    .server-identity {
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .server-identity-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      overflow: hidden;
+    }
+
+    .server-identity-info img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      object-fit: cover;
+      border: 1px solid var(--border-card);
+      flex-shrink: 0;
+    }
+
+    .server-name-display {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text-heading);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-links {
+      flex: 1;
+      padding: 10px 8px 16px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto;
+    }
+
+    .nav-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      padding: 10px 10px 4px 10px;
+      opacity: 0.85;
+    }
+
+    .nav-section-label:first-child {
+      padding-top: 2px;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 11px;
+      color: var(--text-muted);
+      border-radius: 7px;
+      font-size: 12.8px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-item i {
+      font-size: 13.5px;
+      width: 17px;
+      text-align: center;
+      opacity: 0.85;
+    }
+
+    .nav-item:hover {
+      background: var(--btn-bg);
+      color: var(--text-heading);
+    }
+
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--text-heading);
+      font-weight: 600;
+    }
+
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
       background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
     }
 
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px;
+    .nav-item.active i {
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .host-live-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-sub);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .host-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .host-live-dot.online {
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+    }
+
+    .host-live-dot.offline {
+      background: #64748b;
+    }
+
+    .content-viewport {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg-app);
+      padding: 24px 32px 48px;
+      overflow-y: auto;
+    }
+
+    .mobile-panel-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .tab-header {
       margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
-    .stat-tile {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
+    .tab-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text-heading);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .tab-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .dashboard-hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
       border-radius: 10px;
-      padding: 14px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
     }
 
-    .stat-label {
+    .hero-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .live-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
       font-size: 11.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
-      color: var(--muted);
-      margin-bottom: 5px;
+      letter-spacing: 0.45px;
     }
 
-    .stat-val {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--text);
+    .pill-offline {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-muted);
+      border: 1px solid rgba(148, 163, 184, 0.25);
     }
 
-    .stat-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
+    .pill-running {
+      background: rgba(34, 197, 94, 0.14);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.32);
     }
 
-    .power-actions {
+    .pill-starting {
+      background: rgba(234, 179, 8, 0.14);
+      color: #facc15;
+      border: 1px solid rgba(234, 179, 8, 0.32);
+    }
+
+    .pill-crashed {
+      background: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.36);
+    }
+
+    body.theme-white .pill-running { color: #15803d; }
+
+    .quick-actions {
       display: flex;
+      justify-content: flex-start;
+      gap: 9px;
+      margin-top: 16px;
       flex-wrap: wrap;
-      gap: 10px;
     }
 
-    .console-screen {
-      background: #0b0e13;
-      border: 1px solid var(--border);
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
       border-radius: 10px;
-      padding: 14px;
-      height: 400px;
+      padding: 16px 18px;
+    }
+
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 9px;
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-header span:last-child {
+      color: var(--text-heading);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-inner);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+
+    .fill-cpu { background: #3b82f6; }
+    .fill-ram { background: #8b5cf6; }
+
+    .quick-info-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .info-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 9px;
+      padding: 13px 15px;
+    }
+
+    .info-box-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      font-weight: 600;
+    }
+
+    .info-box-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-heading);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .perf-charts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .perf-chart-card {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-sub);
+      border-radius: 9px;
+      padding: 12px;
+    }
+
+    .perf-chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .perf-chart-title {
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .perf-chart-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+    }
+
+    .perf-chart-canvas {
+      width: 100%;
+      height: 86px;
+      display: block;
+    }
+
+    .console-wrapper {
+      background: var(--bg-inner);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      height: 540px;
+      overflow: hidden;
+    }
+
+    .console-toolbar {
+      background: var(--bg-card);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .console-body {
+      flex: 1;
+      padding: 14px 16px;
       overflow-y: auto;
       font-size: 12.5px;
-      line-height: 1.5;
-      color: #d1d5db;
+      line-height: 1.55;
+      color: #c9d1d9;
+      background: #090d13;
       white-space: pre-wrap;
       word-break: break-word;
       user-select: text;
     }
 
-    .console-input-row {
+    .console-input-bar {
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-color);
+      padding: 10px 12px;
       display: flex;
+      align-items: center;
       gap: 10px;
-      margin-top: 12px;
+    }
+
+    .console-prompt {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 15px;
     }
 
     .fm-toolbar {
@@ -665,7 +1224,7 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .fm-breadcrumbs {
@@ -673,17 +1232,16 @@
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
-      font-size: 13px;
     }
 
     .fm-crumb {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      color: var(--text);
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-card);
+      color: var(--text-heading);
       padding: 4px 10px;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
     }
 
@@ -694,51 +1252,58 @@
     .fm-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13.5px;
+      font-size: 13px;
     }
 
     .fm-table th,
     .fm-table td {
       text-align: left;
-      padding: 10px 10px;
-      border-bottom: 1px solid var(--border);
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-sub);
     }
 
     .fm-table th {
-      font-size: 11.5px;
+      font-size: 11px;
       text-transform: uppercase;
-      color: var(--muted);
+      color: var(--text-muted);
       font-weight: 700;
     }
 
     .fm-row-btn {
       background: transparent;
       border: none;
-      color: var(--text);
-      font-size: 13.5px;
+      color: var(--text-heading);
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
 
-    .fm-row-btn:hover {
-      color: #fdba74;
-      text-decoration: underline;
+    .fm-row-btn:hover:not(:disabled) {
+      color: var(--accent);
+    }
+
+    .fm-row-btn:disabled {
+      cursor: default;
+      opacity: 0.7;
     }
 
     .fm-editor-box {
       margin-top: 16px;
-      border-top: 1px solid var(--border);
+      border-top: 1px solid var(--border-color);
       padding-top: 16px;
     }
 
     .fm-editor-area {
       width: 100%;
-      min-height: 340px;
-      background: #0b0e13;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: #e5e7eb;
+      min-height: 350px;
+      background: #090d13;
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      color: #e6edf3;
       padding: 14px;
       font-size: 13px;
       line-height: 1.5;
@@ -762,17 +1327,17 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      padding: 11px 12px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
+      padding: 12px 14px;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-sub);
       border-radius: 8px;
       margin-bottom: 8px;
     }
 
     .toast-stack {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
+      right: 18px;
+      bottom: 18px;
       z-index: 1000;
       display: flex;
       flex-direction: column;
@@ -781,28 +1346,23 @@
     }
 
     .toast {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
       border-left: 4px solid var(--accent);
-      color: var(--text);
-      padding: 11px 14px;
+      color: var(--text-heading);
+      padding: 10px 14px;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12.8px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
     }
 
-    .toast.ok {
-      border-left-color: var(--ok);
-    }
-
-    .toast.err {
-      border-left-color: var(--danger);
-    }
+    .toast.ok { border-left-color: #2ea043; }
+    .toast.err { border-left-color: #e54d42; }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(0, 0, 0, 0.7);
       display: none;
       align-items: center;
       justify-content: center;
@@ -817,21 +1377,23 @@
     .modal-card {
       width: 100%;
       max-width: 420px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
       padding: 20px;
     }
 
     .modal-card h3 {
-      font-size: 16px;
+      font-size: 15.5px;
+      color: var(--text-heading);
       margin-bottom: 8px;
     }
 
     .modal-card p {
-      font-size: 13.5px;
-      color: var(--muted);
-      margin-bottom: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      white-space: pre-line;
     }
 
     .modal-actions {
@@ -840,195 +1402,384 @@
       gap: 8px;
     }
 
-    footer {
-      margin-top: auto;
-      border-top: 1px solid var(--border);
-      padding: 20px 24px;
-      text-align: center;
-      font-size: 13px;
-      color: var(--muted);
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 55;
     }
 
-    footer a {
-      color: var(--text);
-      text-decoration: none;
-      font-weight: 600;
+    .sidebar-backdrop.open {
+      display: block;
     }
 
-    footer a:hover {
-      text-decoration: underline;
-    }
-
-    @media (max-width: 720px) {
+    @media (max-width: 860px) {
+      .panel-shell {
+        flex-direction: column;
+      }
+      .mobile-panel-bar {
+        display: flex;
+      }
+      .sidebar {
+        position: fixed;
+        left: -260px;
+        top: 0;
+        bottom: 0;
+        z-index: 60;
+        transition: left 0.2s ease;
+      }
+      .sidebar.open {
+        left: 0;
+      }
+      .content-viewport {
+        padding: 18px 16px 40px;
+      }
+      .metrics-grid,
+      .perf-charts-grid,
       .add-bar {
         grid-template-columns: 1fr;
-      }
-      .console-input-row {
-        flex-direction: column;
       }
     }
   </style>
 </head>
-<body>
+<body class="theme-black">
 
-  <nav>
-    <a href="index.html" class="brand">
-      <img src="logo.jpg" alt="Furnace Hosting" onerror="this.style.display='none'">
-      <span>Furnace Hosting</span>
-      <span class="brand-sub" data-i18n="navBadge">Web Panel</span>
-    </a>
-    <div class="nav-right">
-      <a href="index.html" class="nav-link" data-i18n="navHome">Home</a>
-      <div class="user-chip" id="userChip">
-        <span class="user-email" id="userEmailLabel"></span>
-        <button type="button" class="btn btn-secondary btn-sm" id="signOutBtn" data-i18n="signOut">Sign Out</button>
-      </div>
-      <div class="lang-switch">
-        <button type="button" class="lang-btn active" id="btn-en">EN</button>
-        <button type="button" class="lang-btn" id="btn-tr">TR</button>
-      </div>
-    </div>
-  </nav>
-
-  <main>
-    <section id="viewAuth" class="auth-wrap">
-      <div class="auth-header">
-        <h1 data-i18n-html="authTitle">Remote <span>Web Control Panel</span></h1>
-        <p data-i18n="authSubtitle">Sign in with your account to connect to shared Furnace Hosting servers using a 10-digit code.</p>
-      </div>
-      <div class="card">
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab active" id="authTabLogin" data-i18n="tabLogin">Sign In</button>
-          <button type="button" class="auth-tab" id="authTabRegister" data-i18n="tabRegister">Sign Up</button>
+  <div id="topShell">
+    <header class="home-header">
+      <a href="index.html" class="brand-link">
+        <img src="logo.jpg" alt="Furnace Hosting" onerror="this.style.display='none'">
+        <span>Furnace Hosting</span>
+        <span class="brand-pill" data-i18n="navBadge">Web Panel</span>
+      </a>
+      <div class="header-tools">
+        <a href="index.html" class="btn-header"><i class="fa-solid fa-house"></i> <span data-i18n="navHome">Home</span></a>
+        <div class="user-chip" id="userChip">
+          <i class="fa-solid fa-user-shield" style="color:var(--accent);"></i>
+          <span class="user-email" id="userEmailLabel"></span>
+          <button type="button" class="btn-header" style="padding:4px 8px;" id="signOutBtn" data-i18n="signOut">Sign Out</button>
         </div>
-        <div id="authErrorBox" class="alert-box alert-error hidden"></div>
-        <form id="authForm">
-          <div class="field">
-            <label for="authEmail" data-i18n="labelEmail">Email Address</label>
-            <input type="email" id="authEmail" class="input" required autocomplete="email" placeholder="you@example.com">
-          </div>
-          <div class="field">
-            <label for="authPassword" data-i18n="labelPassword">Password</label>
-            <input type="password" id="authPassword" class="input" required minlength="6" autocomplete="current-password" placeholder="••••••••">
-          </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;" id="authSubmitBtn" data-i18n="btnSignIn">Sign In</button>
-        </form>
+        <select id="langSelectTop" class="tool-select">
+          <option value="en">EN</option>
+          <option value="tr">TR</option>
+        </select>
+        <select id="themeSelectTop" class="tool-select">
+          <option value="black" data-i18n="themeBlack">Black</option>
+          <option value="gray" data-i18n="themeGray">Dark Gray</option>
+          <option value="blue" data-i18n="themeBlue">Midnight Blue</option>
+          <option value="white" data-i18n="themeWhite">Light</option>
+          <option value="oled" data-i18n="themeOled">OLED</option>
+        </select>
       </div>
-    </section>
+    </header>
 
-    <section id="viewDashboard" class="hidden">
-      <div class="card">
-        <div class="card-title">
-          <span data-i18n="addServerTitle">Add Shared Server</span>
-          <span style="font-size:12px; color:var(--muted); font-weight:500;" data-i18n="addServerHint">Enter the 10-digit code created in the Furnace Hosting desktop app</span>
+    <div class="home-body">
+      <section id="viewAuth" class="auth-wrap">
+        <div class="auth-brand-head">
+          <img src="logo.jpg" alt="Furnace Hosting" onerror="this.style.display='none'">
+          <h1 data-i18n-html="authTitle">Remote <span>Web Control Panel</span></h1>
+          <p data-i18n="authSubtitle">Sign in to connect to shared Furnace Hosting servers using a 10-digit code.</p>
         </div>
-        <form id="addServerForm" class="add-bar">
-          <div class="field" style="margin-bottom:0;">
-            <label for="inputShareCode" data-i18n="labelShareCode">10-Digit Share Code</label>
-            <input type="text" id="inputShareCode" class="input mono" inputmode="numeric" maxlength="10" placeholder="8217239286" required>
-          </div>
-          <div class="field" style="margin-bottom:0;">
-            <label for="inputServerNickname" data-i18n="labelNickname">Custom Name (Optional)</label>
-            <input type="text" id="inputServerNickname" class="input" maxlength="40" data-i18n-ph="phNickname" placeholder="My Friend's SMP">
-          </div>
-          <button type="submit" class="btn btn-primary" id="btnAddServer" data-i18n="btnAddServer">Add Server</button>
-        </form>
-      </div>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
-        <h2 style="font-size:19px; font-weight:700;" data-i18n="mySharedServers">My Shared Servers</h2>
-        <span style="font-size:12.5px; color:var(--muted);" id="serverCountText"></span>
-      </div>
-
-      <div id="serversGrid" class="servers-grid"></div>
-      <div id="serversEmpty" class="empty-box hidden">
-        <h3 data-i18n="noServersTitle">No shared servers yet</h3>
-        <p data-i18n="noServersDesc">Generate a 10-digit code in the Server Sharing tab of Furnace Hosting and add it above.</p>
-      </div>
-    </section>
-
-    <section id="viewServerDetail" class="hidden">
-      <div class="detail-header">
-        <div class="detail-title-group">
-          <div>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnBackToList" data-i18n="btnBack">Back to Servers</button>
-          </div>
-          <div class="detail-title" id="detailServerName">Server</div>
-          <div class="status-row" id="detailStatusRow"></div>
-        </div>
-        <div class="ip-box" style="min-width:250px;">
-          <span class="ip-text mono" id="detailAddress">-</span>
-          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyDetailIp" data-i18n="btnCopy">Copy</button>
-        </div>
-      </div>
-
-      <div id="detailOfflineBanner" class="alert-box alert-warn hidden"></div>
-
-      <div class="panel-tabs" id="detailTabsBar">
-        <button type="button" class="panel-tab-btn active" data-tab="overview" id="tabBtnOverview" data-i18n="tabOverview">Status & Power</button>
-        <button type="button" class="panel-tab-btn hidden" data-tab="console" id="tabBtnConsole" data-i18n="tabConsole">Live Console</button>
-        <button type="button" class="panel-tab-btn hidden" data-tab="files" id="tabBtnFiles" data-i18n="tabFiles">File Manager</button>
-        <button type="button" class="panel-tab-btn hidden" data-tab="settings" id="tabBtnSettings" data-i18n="tabSettings">Settings & Plugins</button>
-      </div>
-
-      <div id="paneOverview">
-        <div class="stats-grid" id="detailStatsGrid"></div>
-
         <div class="card">
-          <div class="card-title">
-            <span data-i18n="powerControlsTitle">Power Controls</span>
-            <span class="pill pill-accent mono" id="detailCodeBadge"></span>
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab active" id="authTabLogin" data-i18n="tabLogin">Sign In</button>
+            <button type="button" class="auth-tab" id="authTabRegister" data-i18n="tabRegister">Sign Up</button>
           </div>
-          <div id="powerButtonsWrap" class="power-actions hidden">
-            <button type="button" class="btn btn-ok" id="btnPowerStart" data-i18n="btnStart">Start</button>
-            <button type="button" class="btn btn-warn" id="btnPowerRestart" data-i18n="btnRestart">Restart</button>
-            <button type="button" class="btn btn-danger" id="btnPowerStop" data-i18n="btnStop">Stop</button>
-            <button type="button" class="btn btn-secondary" id="btnPowerKill" data-i18n="btnKill">Force Kill</button>
-          </div>
-          <div id="powerNoPermNote" class="alert-box alert-info hidden" style="margin-bottom:0;" data-i18n="noPowerPerm">This share code does not include power control permission.</div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">
-            <span data-i18n="onlinePlayersTitle">Online Players</span>
-            <span style="font-size:12.5px; color:var(--muted);" id="detailPlayersRatio">0 / 20</span>
-          </div>
-          <div id="detailPlayersList" style="font-size:13.5px; color:var(--muted);"></div>
-        </div>
-      </div>
-
-      <div id="paneConsole" class="hidden">
-        <div class="card">
-          <div class="card-title">
-            <span data-i18n="liveConsoleTitle">Live Console</span>
-            <div style="display:flex; gap:8px;">
-              <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshConsole" data-i18n="btnRefresh">Refresh</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnCopyConsole" data-i18n="btnCopyAll">Copy All</button>
+          <div id="authErrorBox" class="alert-box alert-error hidden"></div>
+          <form id="authForm">
+            <div class="field">
+              <label for="authEmail" data-i18n="labelEmail">Email Address</label>
+              <input type="email" id="authEmail" class="form-control" required autocomplete="email" placeholder="you@example.com">
             </div>
-          </div>
-          <div id="consoleOutput" class="console-screen mono"></div>
-          <form id="consoleForm" class="console-input-row">
-            <input type="text" id="consoleCmdInput" class="input mono" data-i18n-ph="phConsoleCmd" placeholder="Type a Minecraft command (e.g. say Hello, list, time set day)..." maxlength="512">
-            <button type="submit" class="btn btn-primary" id="btnSendConsoleCmd" data-i18n="btnSend">Send</button>
+            <div class="field">
+              <label for="authPassword" data-i18n="labelPassword">Password</label>
+              <input type="password" id="authPassword" class="form-control" required minlength="6" autocomplete="current-password" placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn-action btn-primary" style="width:100%;" id="authSubmitBtn" data-i18n="btnSignIn">Sign In</button>
           </form>
         </div>
+      </section>
+
+      <section id="viewDashboard" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left"><i class="fa-solid fa-key" style="color:var(--accent);"></i> <span data-i18n="addServerTitle">Add Shared Server</span></span>
+            <span style="font-size:12px; color:var(--text-muted); font-weight:500;" data-i18n="addServerHint">Enter the 10-digit code from Furnace Hosting</span>
+          </div>
+          <form id="addServerForm" class="add-bar">
+            <div class="field" style="margin-bottom:0;">
+              <label for="inputShareCode" data-i18n="labelShareCode">10-Digit Share Code</label>
+              <input type="text" id="inputShareCode" class="form-control mono" inputmode="numeric" maxlength="10" placeholder="8217239286" required>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="inputServerNickname" data-i18n="labelNickname">Custom Name (Optional)</label>
+              <input type="text" id="inputServerNickname" class="form-control" maxlength="40" data-i18n-ph="phNickname" placeholder="My Friend's SMP">
+            </div>
+            <button type="submit" class="btn-action btn-primary" id="btnAddServer"><i class="fa-solid fa-plus"></i> <span data-i18n="btnAddServer">Add Server</span></button>
+          </form>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+          <h2 style="font-size:17px; font-weight:700; color:var(--text-heading); display:flex; align-items:center; gap:8px;">
+            <i class="fa-solid fa-server" style="color:var(--accent);"></i>
+            <span data-i18n="mySharedServers">My Shared Servers</span>
+          </h2>
+          <span style="font-size:12.5px; color:var(--text-muted);" id="serverCountText"></span>
+        </div>
+
+        <div id="serversGrid" class="servers-grid"></div>
+        <div id="serversEmpty" class="empty-box hidden">
+          <i class="fa-solid fa-share-nodes" style="font-size:28px; margin-bottom:10px; opacity:0.5;"></i>
+          <h3 data-i18n="noServersTitle">No shared servers yet</h3>
+          <p data-i18n="noServersDesc">Generate a 10-digit code in the Server Sharing tab of Furnace Hosting and add it above.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="viewServerDetail" class="panel-shell hidden">
+    <div class="mobile-panel-bar">
+      <button type="button" class="btn-header" id="btnMobileMenu"><i class="fa-solid fa-bars"></i></button>
+      <strong id="mobileServerTitle" style="font-size:14px; color:var(--text-heading);">Server</strong>
+      <button type="button" class="btn-header" id="btnMobileBack"><i class="fa-solid fa-arrow-left"></i></button>
+    </div>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="panelSidebar">
+      <div class="sidebar-top-action">
+        <button type="button" class="btn-back-home" id="btnBackToList">
+          <i class="fa-solid fa-arrow-left"></i> <span data-i18n="btnBack">Back to Servers</span>
+        </button>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <select id="langSelectSide" class="tool-select" style="flex:1; padding:5px 6px; font-size:11.5px;">
+            <option value="en">EN</option>
+            <option value="tr">TR</option>
+          </select>
+          <select id="themeSelectSide" class="tool-select" style="flex:1; padding:5px 6px; font-size:11.5px;">
+            <option value="black" data-i18n="themeBlack">Black</option>
+            <option value="gray" data-i18n="themeGray">Gray</option>
+            <option value="blue" data-i18n="themeBlue">Blue</option>
+            <option value="white" data-i18n="themeWhite">Light</option>
+            <option value="oled" data-i18n="themeOled">OLED</option>
+          </select>
+        </div>
       </div>
 
-      <div id="paneFiles" class="hidden">
+      <div class="server-identity">
+        <div class="server-identity-info">
+          <img src="logo.jpg" alt="Furnace Hosting" onerror="this.style.display='none'">
+          <div class="server-name-display" id="sidebarServerName">Server</div>
+        </div>
+        <span class="status-badge badge-offline" id="sidebarStatusBadge">OFFLINE</span>
+      </div>
+
+      <nav class="nav-links" id="detailTabsBar">
+        <div class="nav-section-label" data-i18n="navSecServer">Server</div>
+        <button type="button" class="nav-item active" data-tab="overview" id="tabBtnOverview">
+          <i class="fa-solid fa-gauge-high"></i>
+          <span data-i18n="tabOverview">Dashboard</span>
+        </button>
+        <button type="button" class="nav-item hidden" data-tab="console" id="tabBtnConsole">
+          <i class="fa-solid fa-terminal"></i>
+          <span data-i18n="tabConsole">Console & Logs</span>
+        </button>
+        <button type="button" class="nav-item hidden" data-tab="files" id="tabBtnFiles">
+          <i class="fa-solid fa-folder-tree"></i>
+          <span data-i18n="tabFiles">File Manager</span>
+        </button>
+
+        <div class="nav-section-label hidden" id="navSecConfig" data-i18n="navSecConfig">Configuration</div>
+        <button type="button" class="nav-item hidden" data-tab="properties" id="tabBtnProperties">
+          <i class="fa-solid fa-sliders"></i>
+          <span data-i18n="tabProperties">Server Properties</span>
+        </button>
+        <button type="button" class="nav-item hidden" data-tab="plugins" id="tabBtnPlugins">
+          <i class="fa-solid fa-puzzle-piece"></i>
+          <span data-i18n="tabPlugins">Plugins & Mods</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="host-live-box">
+          <span><span class="host-live-dot offline" id="sideHostDot"></span><span id="sideHostText">Host Offline</span></span>
+          <span class="mono" style="font-size:10.5px; color:var(--text-muted);" id="sideHeartbeatAge"></span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="mono" style="color:var(--accent); font-weight:700;" id="sideCodeTag">#0000000000</span>
+          <button type="button" class="btn-header" style="padding:3px 8px; font-size:11px;" id="sideSignOutBtn" data-i18n="signOut">Sign Out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content-viewport">
+      <div id="detailOfflineBanner" class="alert-box alert-warn hidden"></div>
+
+      <section id="paneOverview">
+        <div class="tab-header">
+          <div>
+            <div class="tab-title"><i class="fa-solid fa-gauge-high" style="color:#3b82f6;"></i> <span data-i18n="dashTitle">Dashboard</span></div>
+            <div class="tab-subtitle" data-i18n="dashSubtitle">Live server status, resource usage, and quick actions</div>
+          </div>
+          <span class="status-badge badge-offline" id="dashHostPill">HOST PC OFFLINE</span>
+        </div>
+
+        <div class="dashboard-hero">
+          <div class="hero-status-row">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="color:var(--text-muted); font-size:11.5px; text-transform:uppercase; font-weight:700;" data-i18n="dashLiveStatus">Live Status:</span>
+              <div class="live-status-pill pill-offline" id="dashStatusPill">
+                <i class="fa-solid fa-circle-dot"></i> <span id="dashStatusText">OFFLINE</span>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="mono" style="color:var(--accent); font-size:13.5px; font-weight:700;" id="detailAddress">-</div>
+              <button type="button" class="btn-action btn-sm btn-primary" id="btnCopyDetailIp"><i class="fa-regular fa-copy"></i> <span data-i18n="btnCopy">Copy</span></button>
+            </div>
+          </div>
+
+          <div id="powerButtonsWrap" class="quick-actions hidden">
+            <button type="button" class="btn-action btn-start" id="btnPowerStart"><i class="fa-solid fa-play"></i> <span data-i18n="btnStart">Start</span></button>
+            <button type="button" class="btn-action btn-stop" id="btnPowerStop"><i class="fa-solid fa-power-off"></i> <span data-i18n="btnStop">Stop</span></button>
+            <button type="button" class="btn-action btn-restart" id="btnPowerRestart"><i class="fa-solid fa-rotate-right"></i> <span data-i18n="btnRestart">Restart</span></button>
+            <button type="button" class="btn-action btn-kill" id="btnPowerKill"><i class="fa-solid fa-skull"></i> <span data-i18n="btnKill">Force Kill</span></button>
+          </div>
+          <div id="powerNoPermNote" class="alert-box alert-info hidden" style="margin-top:14px; margin-bottom:0;">
+            <i class="fa-solid fa-lock"></i>
+            <span data-i18n="noPowerPerm">This share code does not include power control permission.</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-header">
+              <span data-i18n="statCpu">CPU USAGE</span>
+              <span id="metricCpuText">0.0%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-fill fill-cpu" id="metricCpuBar"></div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-header">
+              <span data-i18n="statRam">RAM USAGE</span>
+              <span id="metricRamText">0 MB / 4 GB</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-fill fill-ram" id="metricRamBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-info-strip">
+          <div class="info-box">
+            <div class="info-box-label" data-i18n="statPlayers">Players</div>
+            <div class="info-box-value" id="dashPlayersVal">0 / 20</div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-label" data-i18n="dashVersionCore">Version & Core</div>
+            <div class="info-box-value" id="dashVersionVal">-</div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-label" data-i18n="dashTunnel">Furnace Tunnel</div>
+            <div class="info-box-value" id="dashTunnelVal">Offline</div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-label" data-i18n="statTps">Live TPS</div>
+            <div class="info-box-value" id="dashTpsVal">-- / 20</div>
+          </div>
+          <div class="info-box">
+            <div class="info-box-label" data-i18n="dashRamAlloc">Allocated RAM</div>
+            <div class="info-box-value" id="dashRamVal">4 GB</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom:4px;">
+            <span class="card-title-left"><i class="fa-solid fa-chart-area" style="color:#38bdf8;"></i> <span data-i18n="perfChartsTitle">Live Performance Charts (CPU / RAM / TPS)</span></span>
+            <span style="font-size:11.5px; color:var(--text-muted);" id="chartSyncLabel"></span>
+          </div>
+          <div class="perf-charts-grid">
+            <div class="perf-chart-card">
+              <div class="perf-chart-head">
+                <span class="perf-chart-title"><i class="fa-solid fa-microchip" style="color:#38bdf8;"></i> CPU (%)</span>
+                <span class="perf-chart-val" id="dashChartCpuVal" style="color:#38bdf8;">0.0%</span>
+              </div>
+              <canvas id="dashCpuChart" class="perf-chart-canvas"></canvas>
+            </div>
+            <div class="perf-chart-card">
+              <div class="perf-chart-head">
+                <span class="perf-chart-title"><i class="fa-solid fa-memory" style="color:#a855f7;"></i> RAM (MB)</span>
+                <span class="perf-chart-val" id="dashChartRamVal" style="color:#c084fc;">0 MB</span>
+              </div>
+              <canvas id="dashRamChart" class="perf-chart-canvas"></canvas>
+            </div>
+            <div class="perf-chart-card">
+              <div class="perf-chart-head">
+                <span class="perf-chart-title"><i class="fa-solid fa-gauge-high" style="color:#56d364;"></i> TPS / MSPT</span>
+                <span class="perf-chart-val" id="dashChartTpsVal" style="color:#56d364;">--</span>
+              </div>
+              <canvas id="dashTpsChart" class="perf-chart-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left"><i class="fa-solid fa-users" style="color:var(--accent);"></i> <span data-i18n="onlinePlayersTitle">Online Players</span></span>
+            <span style="font-size:12px; color:var(--text-muted);" id="detailPlayersRatio">0 / 20</span>
+          </div>
+          <div id="detailPlayersList" style="font-size:13px; color:var(--text-muted);"></div>
+        </div>
+      </section>
+
+      <section id="paneConsole" class="hidden">
+        <div class="tab-header">
+          <div>
+            <div class="tab-title"><i class="fa-solid fa-terminal" style="color:#4ade80;"></i> <span data-i18n="liveConsoleTitle">Live Console</span></div>
+            <div class="tab-subtitle" data-i18n="consoleSubtitle">Minecraft server logs and remote command input</div>
+          </div>
+        </div>
+        <div class="console-wrapper">
+          <div class="console-toolbar">
+            <span style="font-size:12px; font-weight:700; color:var(--text-muted); display:inline-flex; align-items:center; gap:7px;">
+              <i class="fa-solid fa-wave-square" style="color:#4ade80;"></i> STDOUT / STDERR Live Stream
+            </span>
+            <div style="display:flex; gap:7px; flex-wrap:wrap;">
+              <button type="button" class="btn-action btn-neutral btn-sm" id="btnRefreshConsole"><i class="fa-solid fa-rotate"></i> <span data-i18n="btnRefresh">Refresh</span></button>
+              <button type="button" class="btn-action btn-neutral btn-sm" id="btnCopyConsole"><i class="fa-regular fa-copy"></i> <span data-i18n="btnCopyAll">Copy All</span></button>
+              <button type="button" class="btn-action btn-neutral btn-sm" id="btnScrollBottom"><i class="fa-solid fa-arrow-down"></i> <span data-i18n="btnScrollBottom">Bottom</span></button>
+            </div>
+          </div>
+          <div id="consoleOutput" class="console-body mono"></div>
+          <form id="consoleForm" class="console-input-bar">
+            <span class="console-prompt mono">&gt;</span>
+            <input type="text" id="consoleCmdInput" class="form-control mono" data-i18n-ph="phConsoleCmd" placeholder="Type a Minecraft command (e.g. say Hello, list, time set day)..." maxlength="512">
+            <button type="submit" class="btn-action btn-primary btn-sm" id="btnSendConsoleCmd"><i class="fa-solid fa-paper-plane"></i> <span data-i18n="btnSend">Send</span></button>
+          </form>
+        </div>
+      </section>
+
+      <section id="paneFiles" class="hidden">
+        <div class="tab-header">
+          <div>
+            <div class="tab-title"><i class="fa-solid fa-folder-tree" style="color:#f59e0b;"></i> <span data-i18n="tabFiles">File Manager</span></div>
+            <div class="tab-subtitle" data-i18n="fmLimitHint">Sandboxed to this server folder and text/config files under 1 MB (.properties, .yml, .json, .sk, .txt, .toml, .cfg, .log)</div>
+          </div>
+        </div>
         <div class="card">
           <div class="fm-toolbar">
             <div class="fm-breadcrumbs" id="fmBreadcrumbs"></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary btn-sm" id="btnFmNewFile" data-i18n="btnNewFile">New File</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnFmRefresh" data-i18n="btnRefresh">Refresh</button>
+              <button type="button" class="btn-action btn-neutral btn-sm" id="btnFmNewFile"><i class="fa-solid fa-file-circle-plus"></i> <span data-i18n="btnNewFile">New File</span></button>
+              <button type="button" class="btn-action btn-neutral btn-sm" id="btnFmRefresh"><i class="fa-solid fa-rotate"></i> <span data-i18n="btnRefresh">Refresh</span></button>
             </div>
           </div>
-          <div style="font-size:12px; color:var(--muted); margin-bottom:12px;" data-i18n="fmLimitHint">Remote editing is strictly sandboxed to this server folder and text/config files under 1 MB (.properties, .yml, .json, .sk, .txt, .toml, .cfg, .log).</div>
 
           <div id="fmNewFileRow" class="hidden" style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
-            <input type="text" id="fmNewFileName" class="input mono" style="flex:1; min-width:200px;" data-i18n-ph="phNewFile" placeholder="example.yml">
-            <button type="button" class="btn btn-primary btn-sm" id="btnFmCreateConfirm" data-i18n="btnCreate">Create</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnFmCreateCancel" data-i18n="btnCancel">Cancel</button>
+            <input type="text" id="fmNewFileName" class="form-control mono" style="flex:1; min-width:200px;" data-i18n-ph="phNewFile" placeholder="example.yml">
+            <button type="button" class="btn-action btn-primary btn-sm" id="btnFmCreateConfirm" data-i18n="btnCreate">Create</button>
+            <button type="button" class="btn-action btn-neutral btn-sm" id="btnFmCreateCancel" data-i18n="btnCancel">Cancel</button>
           </div>
 
           <div style="overflow-x:auto;">
@@ -1048,40 +1799,44 @@
           <div id="fmEditorBox" class="fm-editor-box hidden">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
               <div>
-                <strong class="mono" id="fmEditorPath"></strong>
-                <span style="font-size:12px; color:var(--muted); margin-left:8px;" id="fmEditorSize"></span>
+                <i class="fa-solid fa-file-code" style="color:var(--accent); margin-right:6px;"></i>
+                <strong class="mono" id="fmEditorPath" style="color:var(--text-heading);"></strong>
+                <span style="font-size:12px; color:var(--text-muted); margin-left:8px;" id="fmEditorSize"></span>
               </div>
               <div style="display:flex; gap:8px;">
-                <button type="button" class="btn btn-primary btn-sm" id="btnFmSave" data-i18n="btnSaveFile">Save File</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="btnFmCloseEditor" data-i18n="btnClose">Close</button>
+                <button type="button" class="btn-action btn-start btn-sm" id="btnFmSave"><i class="fa-solid fa-floppy-disk"></i> <span data-i18n="btnSaveFile">Save File</span></button>
+                <button type="button" class="btn-action btn-neutral btn-sm" id="btnFmCloseEditor" data-i18n="btnClose">Close</button>
               </div>
             </div>
             <textarea id="fmEditorArea" class="fm-editor-area mono" spellcheck="false"></textarea>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div id="paneSettings" class="hidden">
-        <div class="card">
-          <div class="card-title">
-            <span data-i18n="settingsPropsTitle">Server Properties (server.properties)</span>
-            <div style="display:flex; gap:8px;">
-              <button type="button" class="btn btn-secondary btn-sm" id="btnReloadSettings" data-i18n="btnRefresh">Refresh</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btnSaveProps" data-i18n="btnSaveSettings">Save Properties</button>
-            </div>
+      <section id="paneProperties" class="hidden">
+        <div class="tab-header">
+          <div>
+            <div class="tab-title"><i class="fa-solid fa-sliders" style="color:var(--accent);"></i> <span data-i18n="settingsPropsTitle">Server Properties (server.properties)</span></div>
+            <div class="tab-subtitle" data-i18n="propsSubtitle">Configure core Minecraft server settings remotely</div>
           </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-action btn-neutral btn-sm" id="btnReloadSettings"><i class="fa-solid fa-rotate"></i> <span data-i18n="btnRefresh">Refresh</span></button>
+            <button type="button" class="btn-action btn-start btn-sm" id="btnSaveProps"><i class="fa-solid fa-floppy-disk"></i> <span data-i18n="btnSaveSettings">Save Properties</span></button>
+          </div>
+        </div>
+        <div class="card">
           <div class="props-grid">
             <div class="field">
               <label for="propMotd">MOTD</label>
-              <input type="text" id="propMotd" class="input">
+              <input type="text" id="propMotd" class="form-control">
             </div>
             <div class="field">
               <label for="propMaxPlayers" data-i18n="propMaxPlayers">Max Players</label>
-              <input type="number" id="propMaxPlayers" class="input" min="1" max="500">
+              <input type="number" id="propMaxPlayers" class="form-control" min="1" max="500">
             </div>
             <div class="field">
               <label for="propGamemode" data-i18n="propGamemode">Gamemode</label>
-              <select id="propGamemode" class="select">
+              <select id="propGamemode" class="form-control">
                 <option value="survival">Survival</option>
                 <option value="creative">Creative</option>
                 <option value="adventure">Adventure</option>
@@ -1090,7 +1845,7 @@
             </div>
             <div class="field">
               <label for="propDifficulty" data-i18n="propDifficulty">Difficulty</label>
-              <select id="propDifficulty" class="select">
+              <select id="propDifficulty" class="form-control">
                 <option value="peaceful">Peaceful</option>
                 <option value="easy">Easy</option>
                 <option value="normal">Normal</option>
@@ -1099,70 +1854,71 @@
             </div>
             <div class="field">
               <label for="propOnlineMode" data-i18n="propOnlineMode">Online Mode (Premium Only)</label>
-              <select id="propOnlineMode" class="select">
+              <select id="propOnlineMode" class="form-control">
                 <option value="true">true</option>
                 <option value="false">false</option>
               </select>
             </div>
             <div class="field">
               <label for="propPvp">PvP</label>
-              <select id="propPvp" class="select">
+              <select id="propPvp" class="form-control">
                 <option value="true">true</option>
                 <option value="false">false</option>
               </select>
             </div>
             <div class="field">
               <label for="propWhitelist" data-i18n="propWhitelist">Whitelist</label>
-              <select id="propWhitelist" class="select">
+              <select id="propWhitelist" class="form-control">
                 <option value="false">false</option>
                 <option value="true">true</option>
               </select>
             </div>
             <div class="field">
               <label for="propAllowFlight" data-i18n="propAllowFlight">Allow Flight</label>
-              <select id="propAllowFlight" class="select">
+              <select id="propAllowFlight" class="form-control">
                 <option value="false">false</option>
                 <option value="true">true</option>
               </select>
             </div>
             <div class="field">
               <label for="propViewDistance" data-i18n="propViewDistance">View Distance</label>
-              <input type="number" id="propViewDistance" class="input" min="3" max="32">
+              <input type="number" id="propViewDistance" class="form-control" min="3" max="32">
             </div>
             <div class="field">
               <label for="propSeed" data-i18n="propSeed">Level Seed</label>
-              <input type="text" id="propSeed" class="input">
+              <input type="text" id="propSeed" class="form-control">
             </div>
           </div>
         </div>
+      </section>
 
-        <div class="card">
-          <div class="card-title">
-            <span data-i18n="settingsPluginsTitle">Installed Plugins</span>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnReloadPlugins" data-i18n="btnRefresh">Refresh</button>
+      <section id="panePlugins" class="hidden">
+        <div class="tab-header">
+          <div>
+            <div class="tab-title"><i class="fa-solid fa-puzzle-piece" style="color:#a855f7;"></i> <span data-i18n="settingsPluginsTitle">Installed Plugins</span></div>
+            <div class="tab-subtitle" data-i18n="pluginsSubtitle">Enable, disable, or remove installed server plugins</div>
           </div>
+          <button type="button" class="btn-action btn-neutral btn-sm" id="btnReloadPlugins"><i class="fa-solid fa-rotate"></i> <span data-i18n="btnRefresh">Refresh</span></button>
+        </div>
+        <div class="card">
           <div id="pluginsListBox"></div>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <div class="modal-backdrop" id="confirmModal">
     <div class="modal-card">
       <h3 id="confirmTitle">Confirm</h3>
       <p id="confirmMessage"></p>
       <div class="modal-actions">
-        <button type="button" class="btn btn-secondary btn-sm" id="confirmCancelBtn" data-i18n="btnCancel">Cancel</button>
-        <button type="button" class="btn btn-danger btn-sm" id="confirmOkBtn" data-i18n="btnConfirm">Confirm</button>
+        <button type="button" class="btn-action btn-neutral btn-sm" id="confirmCancelBtn" data-i18n="btnCancel">Cancel</button>
+        <button type="button" class="btn-action btn-stop btn-sm" id="confirmOkBtn" data-i18n="btnConfirm">Confirm</button>
       </div>
     </div>
   </div>
 
   <div class="toast-stack" id="toastStack"></div>
-
-  <footer>
-    <span data-i18n-html="footer">Furnace Hosting Remote Control • <a href="index.html">furnacehosting.com</a> • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">GitHub</a></span>
-  </footer>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -1197,10 +1953,20 @@
     const auth = getAuth(app);
     const db = getDatabase(app);
 
-    const HEARTBEAT_TIMEOUT_MS = 45000;
+    const HEARTBEAT_TIMEOUT_MS = 20000;
     const COMMAND_TIMEOUT_MS = 20000;
 
+    let serverTimeOffset = 0;
+    onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
+      serverTimeOffset = Number(snap.val() || 0);
+    });
+
+    function serverNow() {
+      return Date.now() + serverTimeOffset;
+    }
+
     let currentLang = localStorage.getItem("fh_lang") === "tr" ? "tr" : "en";
+    let currentTheme = localStorage.getItem("fh_panel_theme") || "black";
     let authMode = "login";
     let currentUser = null;
     let userServers = {};
@@ -1212,14 +1978,21 @@
     let fmPath = "";
     let fmEditingRel = null;
     let confirmResolver = null;
+    let lastConsoleText = "";
+    let consoleStickBottom = true;
 
     const i18n = {
       en: {
         navBadge: "Web Panel",
         navHome: "Home",
         signOut: "Sign Out",
+        themeBlack: "Black",
+        themeGray: "Dark Gray",
+        themeBlue: "Midnight Blue",
+        themeWhite: "Light",
+        themeOled: "OLED",
         authTitle: "Remote <span>Web Control Panel</span>",
-        authSubtitle: "Sign in with your account to connect to shared Furnace Hosting servers using a 10-digit code.",
+        authSubtitle: "Sign in to connect to shared Furnace Hosting servers using a 10-digit code.",
         tabLogin: "Sign In",
         tabRegister: "Sign Up",
         labelEmail: "Email Address",
@@ -1227,7 +2000,7 @@
         btnSignIn: "Sign In",
         btnSignUp: "Create Account",
         addServerTitle: "Add Shared Server",
-        addServerHint: "Enter the 10-digit code created in the Furnace Hosting desktop app",
+        addServerHint: "Enter the 10-digit code created in Furnace Hosting",
         labelShareCode: "10-Digit Share Code",
         labelNickname: "Custom Name (Optional)",
         phNickname: "My Friend's SMP",
@@ -1236,25 +2009,40 @@
         noServersTitle: "No shared servers yet",
         noServersDesc: "Generate a 10-digit code in the Server Sharing tab of Furnace Hosting and add it above.",
         btnBack: "Back to Servers",
-        btnCopy: "Copy",
-        tabOverview: "Status & Power",
-        tabConsole: "Live Console",
+        navSecServer: "Server",
+        navSecConfig: "Configuration",
+        tabOverview: "Dashboard",
+        tabConsole: "Console & Logs",
         tabFiles: "File Manager",
-        tabSettings: "Settings & Plugins",
-        powerControlsTitle: "Power Controls",
+        tabProperties: "Server Properties",
+        tabPlugins: "Plugins & Mods",
+        dashTitle: "Dashboard",
+        dashSubtitle: "Live server status, resource usage, and quick actions",
+        dashLiveStatus: "Live Status:",
+        btnCopy: "Copy",
         btnStart: "Start",
         btnRestart: "Restart",
         btnStop: "Stop",
         btnKill: "Force Kill",
         noPowerPerm: "This share code does not include power control permission.",
+        statCpu: "CPU USAGE",
+        statRam: "RAM USAGE",
+        statPlayers: "Players",
+        dashVersionCore: "Version & Core",
+        dashTunnel: "Furnace Tunnel",
+        statTps: "Live TPS",
+        dashRamAlloc: "Allocated RAM",
+        perfChartsTitle: "Live Performance Charts (CPU / RAM / TPS)",
         onlinePlayersTitle: "Online Players",
         liveConsoleTitle: "Live Console",
+        consoleSubtitle: "Minecraft server logs and remote command input",
         btnRefresh: "Refresh",
         btnCopyAll: "Copy All",
+        btnScrollBottom: "Bottom",
         phConsoleCmd: "Type a Minecraft command (e.g. say Hello, list, time set day)...",
         btnSend: "Send",
         btnNewFile: "New File",
-        fmLimitHint: "Remote editing is strictly sandboxed to this server folder and text/config files under 1 MB (.properties, .yml, .json, .sk, .txt, .toml, .cfg, .log).",
+        fmLimitHint: "Sandboxed to this server folder and text/config files under 1 MB (.properties, .yml, .json, .sk, .txt, .toml, .cfg, .log)",
         phNewFile: "example.yml",
         btnCreate: "Create",
         btnCancel: "Cancel",
@@ -1265,6 +2053,7 @@
         btnSaveFile: "Save File",
         btnClose: "Close",
         settingsPropsTitle: "Server Properties (server.properties)",
+        propsSubtitle: "Configure core Minecraft server settings remotely",
         btnSaveSettings: "Save Properties",
         propMaxPlayers: "Max Players",
         propGamemode: "Gamemode",
@@ -1275,31 +2064,29 @@
         propViewDistance: "View Distance",
         propSeed: "Level Seed",
         settingsPluginsTitle: "Installed Plugins",
+        pluginsSubtitle: "Enable, disable, or remove installed server plugins",
         btnConfirm: "Confirm",
-        footer: 'Furnace Hosting Remote Control • <a href="index.html">furnacehosting.com</a> • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">GitHub</a>',
         hostOnline: "Host PC Online",
         hostOffline: "Host PC Offline",
-        srvRunning: "Running",
-        srvStarting: "Starting",
-        srvOffline: "Offline",
-        srvCrashed: "Crashed",
+        srvRunning: "RUNNING",
+        srvStarting: "STARTING...",
+        srvOffline: "OFFLINE",
+        srvCrashed: "CRASHED",
+        srvHostOffline: "HOST OFFLINE",
+        tunnelActive: "Active",
+        tunnelStarting: "Connecting...",
+        tunnelOffline: "Offline",
         permPower: "Power",
         permConsole: "Console",
         permFiles: "Files",
         permSettings: "Settings",
-        btnManage: "Manage",
-        btnRemove: "Remove",
-        codeRevoked: "Share code revoked or host never synced yet.",
-        hostOfflineBanner: "Host PC is currently offline (last heartbeat over 45 seconds ago). Start Furnace Hosting on the host machine to send remote commands.",
-        statStatus: "Server Status",
-        statCpu: "CPU Usage",
-        statRam: "RAM Usage",
-        statTps: "Live TPS",
-        statPlayers: "Players",
+        btnManage: "Manage Server",
+        codeRevoked: "Share code revoked or host has not synced yet.",
+        hostOfflineBanner: "Host PC is offline. Server controls are paused until Furnace Hosting is running on the host computer.",
         noPlayersOnline: "No players currently online.",
         copiedToast: "Copied to clipboard!",
         invalidCodeToast: "Please enter a valid 10-digit numeric share code.",
-        codeNotFoundToast: "Share code not found. Make sure the desktop app is running and the code is active.",
+        codeNotFoundToast: "Share code not found. Make sure Furnace Hosting is running and the code is active.",
         serverAddedToast: "Server added to your account!",
         serverRemovedToast: "Server removed from your list.",
         removeConfirmTitle: "Remove Server",
@@ -1326,12 +2113,20 @@
         loadingText: "Loading...",
         consoleEmpty: "No console output received yet.",
         serversCountOne: "1 server saved",
-        serversCountMany: "{n} servers saved"
+        serversCountMany: "{n} servers saved",
+        liveUpdatedJustNow: "Live • just now",
+        liveUpdatedAgo: "Live • {s}s ago",
+        liveOfflineAgo: "Offline • {s}s ago"
       },
       tr: {
         navBadge: "Web Panel",
         navHome: "Ana Sayfa",
         signOut: "Çıkış Yap",
+        themeBlack: "Siyah",
+        themeGray: "Koyu Gri",
+        themeBlue: "Gece Mavisi",
+        themeWhite: "Açık Beyaz",
+        themeOled: "OLED",
         authTitle: "Uzaktan <span>Web Kontrol Paneli</span>",
         authSubtitle: "10 haneli paylaşım kodu ile paylaşılan Furnace Hosting sunucularını yönetmek için giriş yap.",
         tabLogin: "Giriş Yap",
@@ -1341,34 +2136,49 @@
         btnSignIn: "Giriş Yap",
         btnSignUp: "Hesap Oluştur",
         addServerTitle: "Paylaşılan Sunucu Ekle",
-        addServerHint: "Furnace Hosting masaüstü uygulamasından oluşturulan 10 haneli kodu gir",
+        addServerHint: "Furnace Hosting uygulamasından oluşturulan 10 haneli kodu gir",
         labelShareCode: "10 Haneli Paylaşım Kodu",
         labelNickname: "Özel Ad (İsteğe Bağlı)",
         phNickname: "Arkadaşımın Survival Sunucusu",
         btnAddServer: "Sunucu Ekle",
-        mySharedServers: "Ekli Sunucularım",
+        mySharedServers: "Sunucularım",
         noServersTitle: "Henüz ekli sunucu yok",
         noServersDesc: "Furnace Hosting uygulamasındaki Sunucu Paylaşımı sekmesinden 10 haneli kod oluşturup yukarıdan ekle.",
-        btnBack: "Sunuculara Dön",
-        btnCopy: "Kopyala",
-        tabOverview: "Durum & Güç",
-        tabConsole: "Canlı Konsol",
+        btnBack: "Sunucularıma Dön",
+        navSecServer: "Sunucu",
+        navSecConfig: "Yapılandırma",
+        tabOverview: "Kontrol Merkezi",
+        tabConsole: "Konsol & Loglar",
         tabFiles: "Dosya Yöneticisi",
-        tabSettings: "Ayarlar & Eklentiler",
-        powerControlsTitle: "Güç Kontrolü",
+        tabProperties: "Sunucu Ayarları",
+        tabPlugins: "Eklenti & Modlar",
+        dashTitle: "Kontrol Merkezi",
+        dashSubtitle: "Sunucunun anlık durumu, kaynak kullanımı ve hızlı aksiyonlar",
+        dashLiveStatus: "Canlı Durum:",
+        btnCopy: "Kopyala",
         btnStart: "Başlat",
         btnRestart: "Yeniden Başlat",
         btnStop: "Durdur",
         btnKill: "Zorla Kapat",
         noPowerPerm: "Bu paylaşım kodunun güç kontrolü (açma/kapatma) izni bulunmuyor.",
+        statCpu: "CPU KULLANIMI",
+        statRam: "RAM KULLANIMI",
+        statPlayers: "Oyuncular",
+        dashVersionCore: "Sürüm & Çekirdek",
+        dashTunnel: "Furnace Tüneli",
+        statTps: "Canlı TPS",
+        dashRamAlloc: "Ayrılan RAM",
+        perfChartsTitle: "Canlı Performans Grafikleri (CPU / RAM / TPS)",
         onlinePlayersTitle: "Çevrimiçi Oyuncular",
         liveConsoleTitle: "Canlı Konsol",
+        consoleSubtitle: "Minecraft sunucu logları ve uzaktan komut gönderme",
         btnRefresh: "Yenile",
         btnCopyAll: "Tümünü Kopyala",
+        btnScrollBottom: "En Alta İn",
         phConsoleCmd: "Minecraft komutu yaz (ör. say Merhaba, list, time set day)...",
         btnSend: "Gönder",
         btnNewFile: "Yeni Dosya",
-        fmLimitHint: "Uzaktan düzenleme yalnızca bu sunucu klasörü ve 1 MB altındaki metin/ayar dosyaları (.properties, .yml, .json, .sk, .txt, .toml, .cfg, .log) ile sınırlıdır.",
+        fmLimitHint: "Yalnızca bu sunucu klasörü ve 1 MB altındaki metin/ayar dosyaları (.properties, .yml, .json, .sk, .txt, .toml, .cfg, .log) ile sınırlıdır",
         phNewFile: "ornek.yml",
         btnCreate: "Oluştur",
         btnCancel: "İptal",
@@ -1379,7 +2189,8 @@
         btnSaveFile: "Dosyayı Kaydet",
         btnClose: "Kapat",
         settingsPropsTitle: "Sunucu Ayarları (server.properties)",
-        btnSaveSettings: "Ayarları Kaydet",
+        propsSubtitle: "Minecraft sunucu yapılandırmasını uzaktan düzenle",
+        btnSaveSettings: "Değişiklikleri Kaydet",
         propMaxPlayers: "Maksimum Oyuncu",
         propGamemode: "Oyun Modu",
         propDifficulty: "Zorluk",
@@ -1389,31 +2200,29 @@
         propViewDistance: "Görüş Mesafesi",
         propSeed: "Dünya Tohumu (Seed)",
         settingsPluginsTitle: "Yüklü Eklentiler",
+        pluginsSubtitle: "Yüklü eklentileri etkinleştir, devre dışı bırak veya sil",
         btnConfirm: "Onayla",
-        footer: 'Furnace Hosting Uzaktan Kontrol • <a href="index.html">furnacehosting.com</a> • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">GitHub</a>',
-        hostOnline: "Çevrimiçi (Host PC Online)",
-        hostOffline: "Çevrimdışı (Host PC Offline)",
-        srvRunning: "Çalışıyor",
-        srvStarting: "Başlatılıyor",
-        srvOffline: "Kapalı",
-        srvCrashed: "Çöktü",
+        hostOnline: "Host PC Çevrimiçi",
+        hostOffline: "Host PC Çevrimdışı",
+        srvRunning: "ÇALIŞIYOR",
+        srvStarting: "BAŞLATILIYOR...",
+        srvOffline: "KAPALI",
+        srvCrashed: "ÇÖKTÜ",
+        srvHostOffline: "HOST KAPALI",
+        tunnelActive: "Aktif",
+        tunnelStarting: "Bağlanıyor...",
+        tunnelOffline: "Kapalı",
         permPower: "Güç",
         permConsole: "Konsol",
         permFiles: "Dosyalar",
         permSettings: "Ayarlar",
-        btnManage: "Yönet",
-        btnRemove: "Kaldır",
+        btnManage: "Sunucuyu Yönet",
         codeRevoked: "Paylaşım kodu iptal edilmiş veya ana PC henüz senkronize olmamış.",
-        hostOfflineBanner: "Hedef PC/VPS şu an çevrimdışı (son sinyal 45 saniyeden eski). Komut göndermek için ana bilgisayarda Furnace Hosting açık olmalıdır.",
-        statStatus: "Sunucu Durumu",
-        statCpu: "CPU Kullanımı",
-        statRam: "RAM Tüketimi",
-        statTps: "Canlı TPS",
-        statPlayers: "Oyuncular",
+        hostOfflineBanner: "Ana bilgisayar (Host PC) şu an çevrimdışı. Kontroller ana bilgisayarda Furnace Hosting açılana kadar devre dışıdır.",
         noPlayersOnline: "Şu anda çevrimiçi oyuncu yok.",
         copiedToast: "Panoya kopyalandı!",
         invalidCodeToast: "Lütfen geçerli 10 haneli sayısal bir paylaşım kodu girin.",
-        codeNotFoundToast: "Paylaşım kodu bulunamadı. Masaüstü uygulamasının açık ve kodun aktif olduğundan emin olun.",
+        codeNotFoundToast: "Paylaşım kodu bulunamadı. Furnace Hosting'in açık ve kodun aktif olduğundan emin olun.",
         serverAddedToast: "Sunucu hesabına eklendi!",
         serverRemovedToast: "Sunucu listenden kaldırıldı.",
         removeConfirmTitle: "Sunucuyu Kaldır",
@@ -1440,7 +2249,10 @@
         loadingText: "Yükleniyor...",
         consoleEmpty: "Henüz konsol çıktısı alınmadı.",
         serversCountOne: "1 sunucu kayıtlı",
-        serversCountMany: "{n} sunucu kayıtlı"
+        serversCountMany: "{n} sunucu kayıtlı",
+        liveUpdatedJustNow: "Canlı • az önce",
+        liveUpdatedAgo: "Canlı • {s}sn önce",
+        liveOfflineAgo: "Kapalı • {s}sn önce"
       }
     };
 
@@ -1470,7 +2282,7 @@
     }
 
     function copyStr(text) {
-      if (!text) return;
+      if (!text || text === "-") return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
           showToast(T("copiedToast"), "ok");
@@ -1520,9 +2332,35 @@
       }
     }
 
+    function getHeartbeatAgeMs(meta) {
+      if (!meta || !meta.lastHeartbeat) return Infinity;
+      return Math.max(0, serverNow() - Number(meta.lastHeartbeat));
+    }
+
     function isHostOnline(meta) {
-      if (!meta || !meta.lastHeartbeat) return false;
-      return (Date.now() - Number(meta.lastHeartbeat)) <= HEARTBEAT_TIMEOUT_MS;
+      if (!meta || meta.hostOffline === true || !meta.lastHeartbeat) return false;
+      return getHeartbeatAgeMs(meta) <= HEARTBEAT_TIMEOUT_MS;
+    }
+
+    function getEffectiveStatus(meta) {
+      if (!isHostOnline(meta)) return "host_offline";
+      return String((meta && meta.status) || "offline").toLowerCase();
+    }
+
+    function statusPresentation(effStatus) {
+      if (effStatus === "running") {
+        return { badgeCls: "badge-running", pillCls: "pill-running", text: T("srvRunning") };
+      }
+      if (effStatus === "starting") {
+        return { badgeCls: "badge-starting", pillCls: "pill-starting", text: T("srvStarting") };
+      }
+      if (effStatus === "crashed") {
+        return { badgeCls: "badge-crashed", pillCls: "pill-crashed", text: T("srvCrashed") };
+      }
+      if (effStatus === "host_offline") {
+        return { badgeCls: "badge-offline", pillCls: "pill-offline", text: T("srvHostOffline") };
+      }
+      return { badgeCls: "badge-offline", pillCls: "pill-offline", text: T("srvOffline") };
     }
 
     function formatAuthError(err) {
@@ -1547,12 +2385,25 @@
       return (err && err.message) ? err.message : String(err || "Authentication error");
     }
 
+    function applyTheme(theme) {
+      const valid = ["black", "gray", "blue", "white", "oled"];
+      currentTheme = valid.includes(theme) ? theme : "black";
+      localStorage.setItem("fh_panel_theme", currentTheme);
+      document.body.classList.remove("theme-black", "theme-gray", "theme-blue", "theme-white", "theme-oled");
+      document.body.classList.add("theme-" + currentTheme);
+      document.getElementById("themeSelectTop").value = currentTheme;
+      document.getElementById("themeSelectSide").value = currentTheme;
+      if (activeCode) {
+        renderActiveServerDetail();
+      }
+    }
+
     function applyLang(lang) {
       currentLang = lang === "tr" ? "tr" : "en";
       localStorage.setItem("fh_lang", currentLang);
       document.documentElement.lang = currentLang;
-      document.getElementById("btn-en").classList.toggle("active", currentLang === "en");
-      document.getElementById("btn-tr").classList.toggle("active", currentLang === "tr");
+      document.getElementById("langSelectTop").value = currentLang;
+      document.getElementById("langSelectSide").value = currentLang;
 
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         const key = el.getAttribute("data-i18n");
@@ -1623,12 +2474,53 @@
       });
     }
 
-    function statusBadgeInfo(status) {
-      const s = String(status || "offline").toLowerCase();
-      if (s === "running") return { cls: "pill-online", text: T("srvRunning") };
-      if (s === "starting") return { cls: "pill-starting", text: T("srvStarting") };
-      if (s === "crashed") return { cls: "pill-danger", text: T("srvCrashed") };
-      return { cls: "pill-offline", text: T("srvOffline") };
+    function drawPerfChart(canvasId, values, maxVal, strokeColor, fillColor) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(120, Math.floor(rect.width || 220));
+      const h = Math.max(60, Math.floor(rect.height || 86));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 3; i++) {
+        const gy = (h / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+
+      if (!Array.isArray(values) || values.length === 0) return;
+      const pts = values.length === 1 ? [values[0], values[0]] : values;
+      const safeMax = Math.max(1, maxVal);
+      const stepX = w / (pts.length - 1);
+
+      ctx.beginPath();
+      pts.forEach((v, idx) => {
+        const x = idx * stepX;
+        const clamped = Math.max(0, Math.min(safeMax, Number(v) || 0));
+        const y = h - (clamped / safeMax) * (h - 10) - 5;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
     }
 
     function renderServerCards() {
@@ -1657,30 +2549,33 @@
         const meta = shareMetas[code];
         const title = saved.customName || (meta && meta.serverName) || ("Server #" + code);
         const hostOn = isHostOnline(meta);
-        const srvBadge = statusBadgeInfo(meta ? meta.status : "offline");
+        const effSt = getEffectiveStatus(meta);
+        const pres = statusPresentation(effSt);
         const perms = (meta && meta.permissions) || {};
         const addr = (meta && meta.address) || "-";
-        const versionInfo = meta ? ((meta.software || "Paper") + (meta.version ? " " + meta.version : "")) : "";
+        const playersNow = hostOn && effSt === "running" ? Number(meta.playersOnline || 0) : 0;
+        const maxPlayers = meta ? Number(meta.maxPlayers || 20) : 20;
+        const ramMb = hostOn && (effSt === "running" || effSt === "starting") ? Math.round(Number(meta.ramMb || 0)) : 0;
+        const ramMax = meta ? Number(meta.ramMaxGb || 4) : 4;
+        const verStr = meta ? ((meta.software || "Paper") + (meta.version ? " " + meta.version : "")) : "-";
 
         html += `
           <div class="server-card">
-            <div class="server-card-head">
-              <div>
-                <div class="server-name">${escapeHtml(title)}</div>
-                <div class="server-sub-meta">${escapeHtml(versionInfo)}${versionInfo ? " • " : ""}<span class="mono">#${escapeHtml(code)}</span></div>
+            <div class="server-card-header">
+              <div class="card-name-box">
+                <h3>${escapeHtml(title)}</h3>
+                <div class="card-address mono">${escapeHtml(addr)}</div>
               </div>
-              <span class="pill ${hostOn ? "pill-online" : "pill-offline"}"><span class="pill-dot"></span>${escapeHtml(hostOn ? T("hostOnline") : T("hostOffline"))}</span>
+              <span class="status-badge ${pres.badgeCls}"><i class="fa-solid fa-circle-dot"></i> ${escapeHtml(pres.text)}</span>
             </div>
 
             ${meta ? `
-              <div class="status-row">
-                <span class="pill ${srvBadge.cls}"><span class="pill-dot"></span>${escapeHtml(srvBadge.text)}</span>
-                <span class="pill pill-offline">${Number(meta.playersOnline || 0)} / ${Number(meta.maxPlayers || 20)} ${escapeHtml(T("statPlayers"))}</span>
-                <span class="pill pill-offline">RAM ${Math.round(Number(meta.ramMb || 0))} MB</span>
-              </div>
-              <div class="ip-box">
-                <span class="ip-text mono">${escapeHtml(addr)}</span>
-                <button type="button" class="btn btn-secondary btn-sm" data-copy-ip="${escapeHtml(addr)}">${escapeHtml(T("btnCopy"))}</button>
+              <div class="server-card-meta">
+                <span><i class="fa-solid fa-cube" style="color:var(--accent);"></i> ${escapeHtml(verStr)}</span>
+                <span><i class="fa-solid fa-users" style="color:#4ade80;"></i> ${playersNow}/${maxPlayers}</span>
+                <span><i class="fa-solid fa-memory" style="color:#a855f7;"></i> ${ramMb} MB / ${ramMax} GB</span>
+                <span><i class="fa-solid fa-desktop" style="color:${hostOn ? "#4ade80" : "#8b949e"};"></i> ${escapeHtml(hostOn ? T("hostOnline") : T("hostOffline"))}</span>
+                <span class="mono">#${escapeHtml(code)}</span>
               </div>
               <div class="perm-chips">
                 <span class="perm-chip ${perms.power ? "granted" : ""}">${escapeHtml(T("permPower"))}</span>
@@ -1689,12 +2584,22 @@
                 <span class="perm-chip ${perms.settings ? "granted" : ""}">${escapeHtml(T("permSettings"))}</span>
               </div>
             ` : `
-              <div class="alert-box alert-warn" style="margin-bottom:0;">${escapeHtml(T("codeRevoked"))}</div>
+              <div class="alert-box alert-warn" style="margin-bottom:12px;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>${escapeHtml(T("codeRevoked"))}</span>
+              </div>
             `}
 
-            <div class="card-footer-actions">
-              <button type="button" class="btn btn-primary btn-sm" data-open-code="${escapeHtml(code)}" ${meta ? "" : "disabled"}>${escapeHtml(T("btnManage"))}</button>
-              <button type="button" class="btn btn-danger btn-sm" data-remove-code="${escapeHtml(code)}">${escapeHtml(T("btnRemove"))}</button>
+            <div class="server-card-actions">
+              <button type="button" class="btn-card-enter" data-open-code="${escapeHtml(code)}" ${meta ? "" : "disabled"}>
+                <i class="fa-solid fa-sliders"></i> ${escapeHtml(T("btnManage"))}
+              </button>
+              <button type="button" class="btn-card-delete" data-copy-ip="${escapeHtml(addr)}" title="Copy IP" ${meta ? "" : "disabled"}>
+                <i class="fa-regular fa-copy"></i>
+              </button>
+              <button type="button" class="btn-card-delete" data-remove-code="${escapeHtml(code)}" title="Remove">
+                <i class="fa-solid fa-trash"></i>
+              </button>
             </div>
           </div>
         `;
@@ -1708,18 +2613,27 @@
       activeTab = "overview";
       fmPath = "";
       fmEditingRel = null;
+      lastConsoleText = "";
+      consoleStickBottom = true;
       document.getElementById("fmEditorBox").classList.add("hidden");
-      document.getElementById("viewDashboard").classList.add("hidden");
+      document.getElementById("topShell").classList.add("hidden");
       document.getElementById("viewServerDetail").classList.remove("hidden");
+      closeMobileSidebar();
       renderActiveServerDetail();
     }
 
     function closeServerDetail() {
       activeCode = null;
       activeTab = "overview";
+      closeMobileSidebar();
       document.getElementById("viewServerDetail").classList.add("hidden");
-      document.getElementById("viewDashboard").classList.remove("hidden");
+      document.getElementById("topShell").classList.remove("hidden");
       renderServerCards();
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById("panelSidebar").classList.remove("open");
+      document.getElementById("sidebarBackdrop").classList.remove("open");
     }
 
     function switchDetailTab(tabName) {
@@ -1727,21 +2641,26 @@
       const perms = (meta && meta.permissions) || {};
       if (tabName === "console" && !perms.console) tabName = "overview";
       if (tabName === "files" && !perms.files) tabName = "overview";
-      if (tabName === "settings" && !perms.settings) tabName = "overview";
+      if ((tabName === "properties" || tabName === "plugins") && !perms.settings) tabName = "overview";
 
       activeTab = tabName;
-      document.querySelectorAll("#detailTabsBar .panel-tab-btn").forEach((btn) => {
+      closeMobileSidebar();
+      document.querySelectorAll("#detailTabsBar .nav-item").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tab === tabName);
       });
       document.getElementById("paneOverview").classList.toggle("hidden", tabName !== "overview");
       document.getElementById("paneConsole").classList.toggle("hidden", tabName !== "console");
       document.getElementById("paneFiles").classList.toggle("hidden", tabName !== "files");
-      document.getElementById("paneSettings").classList.toggle("hidden", tabName !== "settings");
+      document.getElementById("paneProperties").classList.toggle("hidden", tabName !== "properties");
+      document.getElementById("panePlugins").classList.toggle("hidden", tabName !== "plugins");
 
-      if (tabName === "files" && activeCode && isHostOnline(meta)) {
+      if (tabName === "overview" && activeCode) {
+        renderActiveServerDetail();
+      } else if (tabName === "files" && activeCode && isHostOnline(meta)) {
         loadRemoteFiles(fmPath);
-      } else if (tabName === "settings" && activeCode && isHostOnline(meta)) {
+      } else if (tabName === "properties" && activeCode && isHostOnline(meta)) {
         loadRemoteSettings();
+      } else if (tabName === "plugins" && activeCode && isHostOnline(meta)) {
         loadRemotePlugins();
       }
     }
@@ -1757,23 +2676,43 @@
       }
 
       const hostOn = isHostOnline(meta);
+      const effSt = getEffectiveStatus(meta);
+      const pres = statusPresentation(effSt);
+      const isLiveRunning = hostOn && (effSt === "running" || effSt === "starting");
       const perms = meta.permissions || {};
-      const srvBadge = statusBadgeInfo(meta.status);
       const displayName = saved.customName || meta.serverName || ("Server #" + activeCode);
 
-      document.getElementById("detailServerName").textContent = displayName;
+      document.getElementById("sidebarServerName").textContent = displayName;
+      document.getElementById("mobileServerTitle").textContent = displayName;
       document.getElementById("detailAddress").textContent = meta.address || "-";
-      document.getElementById("detailCodeBadge").textContent = "#" + activeCode;
+      document.getElementById("sideCodeTag").textContent = "#" + activeCode;
 
-      document.getElementById("detailStatusRow").innerHTML = `
-        <span class="pill ${hostOn ? "pill-online" : "pill-offline"}"><span class="pill-dot"></span>${escapeHtml(hostOn ? T("hostOnline") : T("hostOffline"))}</span>
-        <span class="pill ${srvBadge.cls}"><span class="pill-dot"></span>${escapeHtml(srvBadge.text)}</span>
-        <span class="pill pill-offline">${escapeHtml((meta.software || "Paper") + (meta.version ? " " + meta.version : ""))}</span>
-      `;
+      const sideBadge = document.getElementById("sidebarStatusBadge");
+      sideBadge.className = "status-badge " + pres.badgeCls;
+      sideBadge.textContent = pres.text;
+
+      const hostDot = document.getElementById("sideHostDot");
+      hostDot.className = "host-live-dot " + (hostOn ? "online" : "offline");
+      document.getElementById("sideHostText").textContent = hostOn ? T("hostOnline") : T("hostOffline");
+
+      const ageSec = Math.floor(getHeartbeatAgeMs(meta) / 1000);
+      const ageLabel = hostOn
+        ? (ageSec <= 2 ? T("liveUpdatedJustNow") : T("liveUpdatedAgo").replace("{s}", String(ageSec)))
+        : (Number.isFinite(ageSec) ? T("liveOfflineAgo").replace("{s}", String(ageSec)) : T("hostOffline"));
+      document.getElementById("sideHeartbeatAge").textContent = Number.isFinite(ageSec) ? (ageSec + "s") : "-";
+      document.getElementById("chartSyncLabel").textContent = ageLabel;
+
+      const dashHostPill = document.getElementById("dashHostPill");
+      dashHostPill.className = "status-badge " + (hostOn ? "badge-running" : "badge-offline");
+      dashHostPill.innerHTML = `<i class="fa-solid fa-desktop"></i> ${escapeHtml(hostOn ? T("hostOnline") : T("hostOffline"))}`;
+
+      const dashPill = document.getElementById("dashStatusPill");
+      dashPill.className = "live-status-pill " + pres.pillCls;
+      document.getElementById("dashStatusText").textContent = pres.text;
 
       const offBanner = document.getElementById("detailOfflineBanner");
       if (!hostOn) {
-        offBanner.textContent = T("hostOfflineBanner");
+        offBanner.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>${escapeHtml(T("hostOfflineBanner"))}</span>`;
         offBanner.classList.remove("hidden");
       } else {
         offBanner.classList.add("hidden");
@@ -1781,70 +2720,98 @@
 
       document.getElementById("tabBtnConsole").classList.toggle("hidden", !perms.console);
       document.getElementById("tabBtnFiles").classList.toggle("hidden", !perms.files);
-      document.getElementById("tabBtnSettings").classList.toggle("hidden", !perms.settings);
+      document.getElementById("navSecConfig").classList.toggle("hidden", !perms.settings);
+      document.getElementById("tabBtnProperties").classList.toggle("hidden", !perms.settings);
+      document.getElementById("tabBtnPlugins").classList.toggle("hidden", !perms.settings);
 
       if (
         (activeTab === "console" && !perms.console) ||
         (activeTab === "files" && !perms.files) ||
-        (activeTab === "settings" && !perms.settings)
+        ((activeTab === "properties" || activeTab === "plugins") && !perms.settings)
       ) {
         switchDetailTab("overview");
       }
 
-      const cpuVal = Number(meta.cpu || 0).toFixed(1) + "%";
-      const ramMb = Math.round(Number(meta.ramMb || 0));
+      const cpuNum = isLiveRunning ? Number(meta.cpu || 0) : 0;
+      const ramMb = isLiveRunning ? Number(meta.ramMb || 0) : 0;
       const ramMaxGb = Number(meta.ramMaxGb || 4);
-      const tpsNum = Number(meta.tps || 0);
-      const tpsStr = tpsNum > 0 ? tpsNum.toFixed(1) : "-";
+      const ramMaxMb = Math.max(1024, ramMaxGb * 1024);
+      const tpsNum = (hostOn && effSt === "running") ? Number(meta.tps || 0) : 0;
+      const msptNum = (hostOn && effSt === "running") ? Number(meta.mspt || 0) : 0;
+      const playersNow = (hostOn && effSt === "running") ? Number(meta.playersOnline || 0) : 0;
+      const maxPlayers = Number(meta.maxPlayers || 20);
 
-      document.getElementById("detailStatsGrid").innerHTML = `
-        <div class="stat-tile">
-          <div class="stat-label">${escapeHtml(T("statStatus"))}</div>
-          <div class="stat-val">${escapeHtml(srvBadge.text)}</div>
-          <div class="stat-sub">${escapeHtml(hostOn ? T("hostOnline") : T("hostOffline"))}</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-label">${escapeHtml(T("statCpu"))}</div>
-          <div class="stat-val">${escapeHtml(cpuVal)}</div>
-          <div class="stat-sub">Host CPU</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-label">${escapeHtml(T("statRam"))}</div>
-          <div class="stat-val">${ramMb} MB</div>
-          <div class="stat-sub">/ ${ramMaxGb} GB</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-label">${escapeHtml(T("statTps"))}</div>
-          <div class="stat-val">${escapeHtml(tpsStr)}</div>
-          <div class="stat-sub">/ 20.0 TPS</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-label">${escapeHtml(T("statPlayers"))}</div>
-          <div class="stat-val">${Number(meta.playersOnline || 0)} / ${Number(meta.maxPlayers || 20)}</div>
-          <div class="stat-sub">${escapeHtml(meta.software || "Minecraft")}</div>
-        </div>
-      `;
+      document.getElementById("metricCpuText").textContent = cpuNum.toFixed(1) + "%";
+      document.getElementById("metricCpuBar").style.width = Math.min(100, Math.max(0, cpuNum)) + "%";
+      document.getElementById("metricRamText").textContent = `${Math.round(ramMb)} MB / ${ramMaxGb} GB`;
+      document.getElementById("metricRamBar").style.width = Math.min(100, Math.max(0, (ramMb / ramMaxMb) * 100)) + "%";
+
+      document.getElementById("dashPlayersVal").textContent = `${playersNow} / ${maxPlayers}`;
+      document.getElementById("dashVersionVal").textContent = (meta.software || "Paper") + (meta.version ? " " + meta.version : "");
+      document.getElementById("dashRamVal").textContent = ramMaxGb + " GB";
+
+      const tunEl = document.getElementById("dashTunnelVal");
+      const rawTun = hostOn ? String(meta.tunnelStatus || "offline").toLowerCase() : "offline";
+      if (rawTun === "connected") {
+        tunEl.textContent = "🟢 " + T("tunnelActive");
+        tunEl.style.color = "#4ade80";
+      } else if (rawTun === "starting") {
+        tunEl.textContent = "🟡 " + T("tunnelStarting");
+        tunEl.style.color = "#facc15";
+      } else {
+        tunEl.textContent = "🔴 " + T("tunnelOffline");
+        tunEl.style.color = "var(--text-muted)";
+      }
+
+      const tpsEl = document.getElementById("dashTpsVal");
+      if (tpsNum > 0) {
+        tpsEl.textContent = tpsNum.toFixed(1) + " / 20";
+        tpsEl.style.color = tpsNum >= 18 ? "#56d364" : (tpsNum >= 15 ? "#facc15" : "#f87171");
+      } else {
+        tpsEl.textContent = "-- / 20";
+        tpsEl.style.color = "var(--text-muted)";
+      }
+
+      document.getElementById("dashChartCpuVal").textContent = cpuNum.toFixed(1) + "%";
+      document.getElementById("dashChartRamVal").textContent = Math.round(ramMb) + " MB";
+      document.getElementById("dashChartTpsVal").textContent = tpsNum > 0
+        ? `${tpsNum.toFixed(1)} (${Math.round(msptNum)}ms)`
+        : "--";
+
+      const hist = isLiveRunning && Array.isArray(meta.metricsHistory) ? meta.metricsHistory : [];
+      const cpuSeries = hist.map((p) => Number(p.cpu || 0));
+      const ramSeries = hist.map((p) => Number(p.ramMb || 0));
+      const tpsSeries = hist.map((p) => Number(p.tps || 0));
+      if (isLiveRunning && cpuSeries.length === 0) {
+        cpuSeries.push(cpuNum);
+        ramSeries.push(ramMb);
+        tpsSeries.push(tpsNum);
+      }
+      drawPerfChart("dashCpuChart", cpuSeries, 100, "#38bdf8", "rgba(56, 189, 248, 0.16)");
+      drawPerfChart("dashRamChart", ramSeries, ramMaxMb, "#a855f7", "rgba(168, 85, 247, 0.18)");
+      drawPerfChart("dashTpsChart", tpsSeries, 20, "#56d364", "rgba(86, 211, 100, 0.16)");
 
       const powerWrap = document.getElementById("powerButtonsWrap");
       const powerNoPerm = document.getElementById("powerNoPermNote");
       if (perms.power) {
         powerWrap.classList.remove("hidden");
         powerNoPerm.classList.add("hidden");
-        ["btnPowerStart", "btnPowerRestart", "btnPowerStop", "btnPowerKill"].forEach((id) => {
-          document.getElementById(id).disabled = !hostOn;
-        });
+        document.getElementById("btnPowerStart").disabled = !hostOn || isLiveRunning;
+        document.getElementById("btnPowerStop").disabled = !hostOn || !isLiveRunning;
+        document.getElementById("btnPowerRestart").disabled = !hostOn || !isLiveRunning;
+        document.getElementById("btnPowerKill").disabled = !hostOn || !isLiveRunning;
       } else {
         powerWrap.classList.add("hidden");
         powerNoPerm.classList.remove("hidden");
       }
 
-      document.getElementById("detailPlayersRatio").textContent = `${Number(meta.playersOnline || 0)} / ${Number(meta.maxPlayers || 20)}`;
-      const pNames = Array.isArray(meta.onlinePlayerNames) ? meta.onlinePlayerNames : [];
+      document.getElementById("detailPlayersRatio").textContent = `${playersNow} / ${maxPlayers}`;
+      const pNames = (hostOn && effSt === "running" && Array.isArray(meta.onlinePlayerNames)) ? meta.onlinePlayerNames : [];
       const pBox = document.getElementById("detailPlayersList");
       if (pNames.length === 0) {
         pBox.textContent = T("noPlayersOnline");
       } else {
-        pBox.innerHTML = pNames.map((n) => `<span class="pill pill-accent" style="margin:0 6px 6px 0;">${escapeHtml(n)}</span>`).join("");
+        pBox.innerHTML = pNames.map((n) => `<span class="status-badge badge-running" style="margin:0 6px 6px 0; text-transform:none;"><i class="fa-solid fa-user"></i> ${escapeHtml(n)}</span>`).join("");
       }
 
       if (perms.console) {
@@ -1856,10 +2823,17 @@
 
     function renderConsoleLines(lines) {
       const box = document.getElementById("consoleOutput");
-      const wasNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 48;
-      box.textContent = lines.length > 0 ? lines.join("\n") : T("consoleEmpty");
-      if (wasNearBottom) {
+      const text = lines.length > 0 ? lines.join("\n") : T("consoleEmpty");
+      if (text === lastConsoleText) return;
+      const isNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) <= 44;
+      const shouldStick = consoleStickBottom && isNearBottom;
+      const prevTop = box.scrollTop;
+      box.textContent = text;
+      lastConsoleText = text;
+      if (shouldStick) {
         box.scrollTop = box.scrollHeight;
+      } else {
+        box.scrollTop = prevTop;
       }
     }
 
@@ -1929,63 +2903,65 @@
     async function loadRemoteFiles(targetPath = "") {
       if (!activeCode) return;
       const tbody = document.getElementById("fmTableBody");
-      tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">${escapeHtml(T("loadingText"))}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted);">${escapeHtml(T("loadingText"))}</td></tr>`;
       try {
         const res = await sendRemoteCommand(activeCode, { action: "list_files", path: targetPath });
         if (!res || !res.success) {
-          tbody.innerHTML = `<tr><td colspan="4" style="color:#fca5a5;">${escapeHtml((res && res.error) || "Failed")}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="4" style="color:#f87171;">${escapeHtml((res && res.error) || "Failed")}</td></tr>`;
           return;
         }
         fmPath = res.current_path || "";
         renderFmBreadcrumbs(fmPath);
         const items = Array.isArray(res.items) ? res.items : [];
         if (items.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">${escapeHtml(T("emptyDir"))}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted);">${escapeHtml(T("emptyDir"))}</td></tr>`;
           return;
         }
         let html = "";
         items.forEach((item) => {
           const safeRel = escapeHtml(item.rel_path);
           const safeName = escapeHtml(item.name);
-          const icon = item.is_dir ? "📁" : (item.editable ? "📄" : "🔒");
+          const iconHtml = item.is_dir
+            ? '<i class="fa-solid fa-folder" style="color:#f59e0b;"></i>'
+            : (item.editable ? '<i class="fa-solid fa-file-lines" style="color:var(--accent);"></i>' : '<i class="fa-solid fa-lock" style="color:var(--text-muted);"></i>');
           let actionBtns = "";
           if (item.is_dir) {
-            actionBtns = `<button type="button" class="btn btn-secondary btn-sm" data-fm-dir="${safeRel}">${escapeHtml(T("btnOpen"))}</button>`;
+            actionBtns = `<button type="button" class="btn-action btn-neutral btn-sm" data-fm-dir="${safeRel}">${escapeHtml(T("btnOpen"))}</button>`;
           } else if (item.editable) {
             actionBtns = `
-              <button type="button" class="btn btn-primary btn-sm" data-fm-edit="${safeRel}">${escapeHtml(T("btnEdit"))}</button>
-              <button type="button" class="btn btn-danger btn-sm" data-fm-del="${safeRel}">${escapeHtml(T("btnDelete"))}</button>
+              <button type="button" class="btn-action btn-primary btn-sm" data-fm-edit="${safeRel}"><i class="fa-solid fa-pen"></i> ${escapeHtml(T("btnEdit"))}</button>
+              <button type="button" class="btn-action btn-kill btn-sm" data-fm-del="${safeRel}"><i class="fa-solid fa-trash"></i></button>
             `;
           } else {
-            actionBtns = `<span class="pill pill-offline">${escapeHtml(T("readOnlyFile"))}</span>`;
+            actionBtns = `<span class="status-badge badge-offline">${escapeHtml(T("readOnlyFile"))}</span>`;
           }
           html += `
             <tr>
               <td>
                 <button type="button" class="fm-row-btn mono" ${item.is_dir ? `data-fm-dir="${safeRel}"` : (item.editable ? `data-fm-edit="${safeRel}"` : "disabled")}>
-                  ${icon} ${safeName}
+                  ${iconHtml} ${safeName}
                 </button>
               </td>
-              <td class="mono" style="color:var(--muted);">${escapeHtml(item.size_str || "-")}</td>
-              <td class="mono" style="color:var(--muted);">${escapeHtml(item.mtime || "-")}</td>
+              <td class="mono" style="color:var(--text-muted);">${escapeHtml(item.size_str || "-")}</td>
+              <td class="mono" style="color:var(--text-muted);">${escapeHtml(item.mtime || "-")}</td>
               <td style="text-align:right; white-space:nowrap;">${actionBtns}</td>
             </tr>
           `;
         });
         tbody.innerHTML = html;
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:#fca5a5;">${escapeHtml(err.message || String(err))}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="color:#f87171;">${escapeHtml(err.message || String(err))}</td></tr>`;
       }
     }
 
     function renderFmBreadcrumbs(currentPath) {
       const box = document.getElementById("fmBreadcrumbs");
       const parts = currentPath ? currentPath.split("/").filter(Boolean) : [];
-      let html = `<button type="button" class="fm-crumb mono" data-fm-dir="">/</button>`;
+      let html = `<button type="button" class="fm-crumb mono" data-fm-dir=""><i class="fa-solid fa-hard-drive" style="margin-right:4px;"></i>/</button>`;
       let acc = "";
       parts.forEach((part) => {
         acc = acc ? acc + "/" + part : part;
-        html += `<span style="color:var(--muted);">/</span><button type="button" class="fm-crumb mono" data-fm-dir="${escapeHtml(acc)}">${escapeHtml(part)}</button>`;
+        html += `<span style="color:var(--text-muted);">/</span><button type="button" class="fm-crumb mono" data-fm-dir="${escapeHtml(acc)}">${escapeHtml(part)}</button>`;
       });
       box.innerHTML = html;
     }
@@ -2108,41 +3084,44 @@
     async function loadRemotePlugins() {
       if (!activeCode) return;
       const box = document.getElementById("pluginsListBox");
-      box.innerHTML = `<div style="color:var(--muted); font-size:13px;">${escapeHtml(T("loadingText"))}</div>`;
+      box.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">${escapeHtml(T("loadingText"))}</div>`;
       try {
         const res = await sendRemoteCommand(activeCode, { action: "get_plugins" });
         if (!res || !res.success) {
-          box.innerHTML = `<div style="color:#fca5a5; font-size:13px;">${escapeHtml((res && res.error) || "Failed")}</div>`;
+          box.innerHTML = `<div style="color:#f87171; font-size:13px;">${escapeHtml((res && res.error) || "Failed")}</div>`;
           return;
         }
         const list = Array.isArray(res.plugins) ? res.plugins : [];
         if (list.length === 0) {
-          box.innerHTML = `<div style="color:var(--muted); font-size:13px;">${escapeHtml(T("noPluginsMsg"))}</div>`;
+          box.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">${escapeHtml(T("noPluginsMsg"))}</div>`;
           return;
         }
         box.innerHTML = list.map((pl) => {
           const fname = escapeHtml(pl.filename);
           return `
             <div class="plugin-row">
-              <div>
-                <strong class="mono" style="font-size:13.5px;">${escapeHtml(pl.name || pl.filename)}</strong>
-                <span style="font-size:12px; color:var(--muted); margin-left:8px;">${escapeHtml(pl.size_mb)} MB</span>
-                <span class="pill ${pl.active ? "pill-online" : "pill-offline"}" style="margin-left:8px;">${escapeHtml(pl.active ? T("pluginEnabled") : T("pluginDisabled"))}</span>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <i class="fa-solid fa-puzzle-piece" style="color:#a855f7;"></i>
+                <strong class="mono" style="font-size:13px; color:var(--text-heading);">${escapeHtml(pl.name || pl.filename)}</strong>
+                <span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(pl.size_mb)} MB</span>
+                <span class="status-badge ${pl.active ? "badge-running" : "badge-offline"}">${escapeHtml(pl.active ? T("pluginEnabled") : T("pluginDisabled"))}</span>
               </div>
               <div style="display:flex; gap:8px;">
-                <button type="button" class="btn btn-secondary btn-sm" data-pl-toggle="${fname}">${escapeHtml(pl.active ? T("btnDisable") : T("btnEnable"))}</button>
-                <button type="button" class="btn btn-danger btn-sm" data-pl-del="${fname}">${escapeHtml(T("btnDelete"))}</button>
+                <button type="button" class="btn-action btn-neutral btn-sm" data-pl-toggle="${fname}">${escapeHtml(pl.active ? T("btnDisable") : T("btnEnable"))}</button>
+                <button type="button" class="btn-action btn-kill btn-sm" data-pl-del="${fname}"><i class="fa-solid fa-trash"></i></button>
               </div>
             </div>
           `;
         }).join("");
       } catch (err) {
-        box.innerHTML = `<div style="color:#fca5a5; font-size:13px;">${escapeHtml(err.message || String(err))}</div>`;
+        box.innerHTML = `<div style="color:#f87171; font-size:13px;">${escapeHtml(err.message || String(err))}</div>`;
       }
     }
 
-    document.getElementById("btn-en").addEventListener("click", () => applyLang("en"));
-    document.getElementById("btn-tr").addEventListener("click", () => applyLang("tr"));
+    document.getElementById("langSelectTop").addEventListener("change", (e) => applyLang(e.target.value));
+    document.getElementById("langSelectSide").addEventListener("change", (e) => applyLang(e.target.value));
+    document.getElementById("themeSelectTop").addEventListener("change", (e) => applyTheme(e.target.value));
+    document.getElementById("themeSelectSide").addEventListener("change", (e) => applyTheme(e.target.value));
 
     document.getElementById("authTabLogin").addEventListener("click", () => {
       authMode = "login";
@@ -2178,9 +3157,8 @@
       }
     });
 
-    document.getElementById("signOutBtn").addEventListener("click", async () => {
-      await signOut(auth);
-    });
+    document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
+    document.getElementById("sideSignOutBtn").addEventListener("click", () => signOut(auth));
 
     document.getElementById("inputShareCode").addEventListener("input", (e) => {
       e.target.value = e.target.value.replace(/\D/g, "").slice(0, 10);
@@ -2223,10 +3201,7 @@
     document.getElementById("serversGrid").addEventListener("click", async (e) => {
       const copyBtn = e.target.closest("[data-copy-ip]");
       if (copyBtn) {
-        const ip = copyBtn.getAttribute("data-copy-ip");
-        if (ip && ip !== "-") {
-          copyStr(ip);
-        }
+        copyStr(copyBtn.getAttribute("data-copy-ip"));
         return;
       }
       const openBtn = e.target.closest("[data-open-code]");
@@ -2245,12 +3220,15 @@
     });
 
     document.getElementById("btnBackToList").addEventListener("click", closeServerDetail);
+    document.getElementById("btnMobileBack").addEventListener("click", closeServerDetail);
+    document.getElementById("btnMobileMenu").addEventListener("click", () => {
+      document.getElementById("panelSidebar").classList.toggle("open");
+      document.getElementById("sidebarBackdrop").classList.toggle("open");
+    });
+    document.getElementById("sidebarBackdrop").addEventListener("click", closeMobileSidebar);
 
     document.getElementById("btnCopyDetailIp").addEventListener("click", () => {
-      const addr = document.getElementById("detailAddress").textContent.trim();
-      if (addr && addr !== "-") {
-        copyStr(addr);
-      }
+      copyStr(document.getElementById("detailAddress").textContent.trim());
     });
 
     document.getElementById("detailTabsBar").addEventListener("click", (e) => {
@@ -2264,6 +3242,17 @@
     document.getElementById("btnPowerRestart").addEventListener("click", () => handlePowerAction("restart"));
     document.getElementById("btnPowerStop").addEventListener("click", () => handlePowerAction("stop"));
     document.getElementById("btnPowerKill").addEventListener("click", () => handlePowerAction("kill"));
+
+    document.getElementById("consoleOutput").addEventListener("scroll", (e) => {
+      const box = e.target;
+      consoleStickBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) <= 44;
+    });
+
+    document.getElementById("btnScrollBottom").addEventListener("click", () => {
+      const box = document.getElementById("consoleOutput");
+      consoleStickBottom = true;
+      box.scrollTop = box.scrollHeight;
+    });
 
     document.getElementById("consoleForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -2293,6 +3282,7 @@
       try {
         const res = await sendRemoteCommand(activeCode, { action: "get_console" });
         if (res && res.success && Array.isArray(res.lines)) {
+          lastConsoleText = "";
           renderConsoleLines(res.lines);
         }
       } catch (err) {
@@ -2301,17 +3291,12 @@
     });
 
     document.getElementById("btnCopyConsole").addEventListener("click", () => {
-      const txt = document.getElementById("consoleOutput").textContent;
-      if (txt) {
-        copyStr(txt);
-      }
+      copyStr(document.getElementById("consoleOutput").textContent);
     });
 
     document.getElementById("fmBreadcrumbs").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-fm-dir]");
-      if (btn) {
-        loadRemoteFiles(btn.getAttribute("data-fm-dir"));
-      }
+      if (btn) loadRemoteFiles(btn.getAttribute("data-fm-dir"));
     });
 
     document.getElementById("fmTableBody").addEventListener("click", (e) => {
@@ -2339,8 +3324,7 @@
     });
 
     document.getElementById("btnFmNewFile").addEventListener("click", () => {
-      const row = document.getElementById("fmNewFileRow");
-      row.classList.remove("hidden");
+      document.getElementById("fmNewFileRow").classList.remove("hidden");
       document.getElementById("fmNewFileName").focus();
     });
 
@@ -2423,11 +3407,12 @@
       clearAllListeners();
       currentUser = user;
       activeCode = null;
+      document.getElementById("viewServerDetail").classList.add("hidden");
+      document.getElementById("topShell").classList.remove("hidden");
       if (user) {
         document.getElementById("userEmailLabel").textContent = user.email || user.uid;
         document.getElementById("userChip").classList.add("show");
         document.getElementById("viewAuth").classList.add("hidden");
-        document.getElementById("viewServerDetail").classList.add("hidden");
         document.getElementById("viewDashboard").classList.remove("hidden");
         userServersRef = ref(db, "users/" + user.uid + "/servers");
         onValue(userServersRef, (snap) => {
@@ -2442,7 +3427,6 @@
         document.getElementById("userEmailLabel").textContent = "";
         document.getElementById("userChip").classList.remove("show");
         document.getElementById("viewDashboard").classList.add("hidden");
-        document.getElementById("viewServerDetail").classList.add("hidden");
         document.getElementById("viewAuth").classList.remove("hidden");
       }
     });
@@ -2454,8 +3438,15 @@
       } else {
         renderServerCards();
       }
-    }, 5000);
+    }, 2000);
 
+    window.addEventListener("resize", () => {
+      if (activeCode && activeTab === "overview") {
+        renderActiveServerDetail();
+      }
+    });
+
+    applyTheme(currentTheme);
     applyLang(currentLang);
   </script>
 

@@ -413,18 +413,18 @@ class FirebaseRelay:
             self._last_error = err_msg or f"Firebase Auth HTTP {code}"
         return None, None
 
-    def _rtdb_request(self, path, method="GET", body=None, retry_auth=True):
+    def _rtdb_request(self, path, method="GET", body=None, retry_auth=True, timeout=8):
         uid, token = self._ensure_auth(force_refresh=False)
         if not uid or not token:
             return 0, {"error": self._last_error or "Firebase auth unavailable"}
         clean_path = str(path or "").strip("/")
         url = f"{self.db_url}/{clean_path}.json?auth={urllib.parse.quote(token)}"
-        code, res = self._http_json(url, method=method, body=body, timeout=12)
+        code, res = self._http_json(url, method=method, body=body, timeout=timeout)
         if code == 401 and retry_auth:
             uid, token = self._ensure_auth(force_refresh=True)
             if uid and token:
                 url = f"{self.db_url}/{clean_path}.json?auth={urllib.parse.quote(token)}"
-                code, res = self._http_json(url, method=method, body=body, timeout=12)
+                code, res = self._http_json(url, method=method, body=body, timeout=timeout)
         if code == 200:
             self._last_error = None
         elif isinstance(res, dict) and res.get("error"):
@@ -490,7 +490,7 @@ class FirebaseRelay:
         with self._lock:
             self._shares[code] = entry
         self._save_state()
-        sync_ok = self._publish_share_meta(entry)
+        sync_ok, _ = self._publish_share_meta(entry)
         self._wake_event.set()
         return {
             "success": True,
@@ -510,7 +510,7 @@ class FirebaseRelay:
                 entry["label"] = str(label).strip()[:48]
             updated = dict(entry)
         self._save_state()
-        sync_ok = self._publish_share_meta(updated)
+        sync_ok, _ = self._publish_share_meta(updated)
         self._wake_event.set()
         return {
             "success": True,
@@ -551,6 +551,7 @@ class FirebaseRelay:
             console_lines = [str(line)[:500] for line in raw_logs[-120:]]
         return {
             "hostUid": host_uid,
+            "hostOffline": False,
             "code": share_entry["code"],
             "label": share_entry.get("label", ""),
             "serverId": server_id,
@@ -560,27 +561,61 @@ class FirebaseRelay:
             "subdomain": snap.get("subdomain", ""),
             "address": snap.get("address", ""),
             "status": snap.get("status", "offline"),
-            "cpu": float(snap.get("cpu", 0.0) or 0.0),
-            "ramMb": float(snap.get("ram_mb", 0.0) or 0.0),
+            "tunnelStatus": snap.get("tunnel_status", "offline"),
+            "cpu": round(float(snap.get("cpu", 0.0) or 0.0), 1),
+            "ramMb": round(float(snap.get("ram_mb", 0.0) or 0.0), 1),
             "ramMaxGb": int(snap.get("ram_max", 4) or 4),
-            "tps": float(snap.get("tps", 0.0) or 0.0),
+            "tps": round(float(snap.get("tps", 0.0) or 0.0), 1),
+            "mspt": round(float(snap.get("mspt", 0.0) or 0.0), 1),
+            "metricsHistory": list(snap.get("metrics_history") or [])[-30:],
             "playersOnline": int(snap.get("players", 0) or 0),
             "maxPlayers": int(snap.get("max_players", 20) or 20),
             "onlinePlayerNames": list(snap.get("online_player_names") or [])[:50],
             "permissions": perms,
             "consoleLines": console_lines,
-            "lastHeartbeat": int(time.time() * 1000),
+            "lastHeartbeat": {".sv": "timestamp"},
         }
 
     def _publish_share_meta(self, share_entry):
         uid, token = self._ensure_auth(force_refresh=False)
         if not uid or not token:
-            return False
+            return False, "offline"
         payload = self._build_meta_payload(share_entry, uid)
         if payload is None:
-            return False
+            return False, "offline"
         status, _ = self._rtdb_request(f"shares/{share_entry['code']}/meta", method="PUT", body=payload)
-        return status == 200
+        return status == 200, str(payload.get("status") or "offline")
+
+    def _publish_offline_state(self):
+        with self._lock:
+            active_shares = [dict(s) for s in self._shares.values() if s.get("enabled", True)]
+            uid = self._auth.get("uid")
+        if not active_shares or not uid:
+            return
+        for share in active_shares:
+            try:
+                patch_body = {
+                    "hostUid": uid,
+                    "hostOffline": True,
+                    "status": "offline",
+                    "tunnelStatus": "offline",
+                    "cpu": 0.0,
+                    "ramMb": 0.0,
+                    "tps": 0.0,
+                    "mspt": 0.0,
+                    "playersOnline": 0,
+                    "onlinePlayerNames": [],
+                    "lastHeartbeat": {".sv": "timestamp"},
+                }
+                self._rtdb_request(
+                    f"shares/{share['code']}/meta",
+                    method="PATCH",
+                    body=patch_body,
+                    retry_auth=False,
+                    timeout=3,
+                )
+            except Exception:
+                pass
 
     def execute_remote_command(self, code, cmd_payload):
         clean_code = str(code or "").strip()
@@ -726,26 +761,32 @@ class FirebaseRelay:
 
     def _run_loop(self):
         prune_counter = 0
+        any_running = False
         while not self._stop_event.is_set():
             try:
                 with self._lock:
                     active_shares = [dict(s) for s in self._shares.values() if s.get("enabled", True)]
 
                 if not active_shares:
-                    self._wake_event.wait(timeout=5.0)
+                    self._wake_event.wait(timeout=3.0)
                     self._wake_event.clear()
                     continue
 
                 now = time.time()
-                need_heartbeat = (now - self._last_heartbeat_ts) >= 15.0
+                hb_interval = 2.5 if any_running else 5.0
+                need_heartbeat = (now - self._last_heartbeat_ts) >= hb_interval
                 if need_heartbeat:
                     self._last_heartbeat_ts = now
+                    running_seen = False
                     for share in active_shares:
                         if self._stop_event.is_set():
                             break
-                        self._publish_share_meta(share)
+                        _, srv_st = self._publish_share_meta(share)
+                        if srv_st in ("running", "starting"):
+                            running_seen = True
+                    any_running = running_seen
                     prune_counter += 1
-                    if prune_counter >= 8:
+                    if prune_counter >= 20:
                         prune_counter = 0
                         for share in active_shares:
                             if self._stop_event.is_set():
@@ -760,18 +801,22 @@ class FirebaseRelay:
                         any_cmd = True
 
                 if any_cmd:
-                    time.sleep(0.6)
+                    time.sleep(0.4)
+                    running_seen = False
                     for share in active_shares:
                         if self._stop_event.is_set():
                             break
-                        self._publish_share_meta(share)
+                        _, srv_st = self._publish_share_meta(share)
+                        if srv_st in ("running", "starting"):
+                            running_seen = True
+                    any_running = running_seen
                     self._last_heartbeat_ts = time.time()
 
-                self._wake_event.wait(timeout=2.0)
+                self._wake_event.wait(timeout=1.2)
                 self._wake_event.clear()
             except Exception as e:
                 self._last_error = str(e)
-                self._wake_event.wait(timeout=4.0)
+                self._wake_event.wait(timeout=3.0)
                 self._wake_event.clear()
 
     def start(self):
@@ -783,5 +828,8 @@ class FirebaseRelay:
             self._thread.start()
 
     def stop(self):
+        was_stopped = self._stop_event.is_set()
         self._stop_event.set()
         self._wake_event.set()
+        if not was_stopped:
+            self._publish_offline_state()
