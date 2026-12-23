@@ -2,27 +2,23 @@
 
 A lightweight, self-hosted **Minecraft Server Control Panel** for Windows — create, manage, and share your Minecraft servers with friends in minutes without router port-forwarding.
 
-## Download (Windows)
+## Download (Windows & Linux)
 
-- **[Download FurnaceHosting_Setup.exe (Latest Release)](https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe)**
-
-> Supports Windows 10 / 11 (64-bit).
+- **[Download FurnaceHosting_Setup.exe (Windows 10/11 64-bit)](https://github.com/Goktug115277/furnacehosting/releases/latest/download/FurnaceHosting_Setup.exe)**
+- **[Download Linux Snap Package (v1.5.0)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.0/furnace-hosting_1.5.0_amd64.snap)**
+- **Web Panel:** [furnacehosting.com/panel.html](https://furnacehosting.com/panel.html) • **Live Status:** [furnacehosting.com/status.html](https://furnacehosting.com/status.html)
 
 ---
 
 ## Features
 
-- **Zero Port-Forwarding (Built-in `furnacemc.xyz` Tunnel):** Pure-Python `asyncio` tunnel with custom `<subdomain>.furnacemc.xyz` addresses — no external binaries, no browser verification, no router port-forwarding.
-- **Multi-Software Support:** Create and manage Paper, Purpur, Vanilla, Fabric, or Forge servers (Minecraft `1.19` – `26.4`, auto-latest supported).
-- **Simple Voice Chat Support:** Detects Simple Voice Chat and lets you configure `port` and `voice_host` directly into `voicechat-server.properties`.
-- **Plugin Store (Modrinth & CurseForge):** Browse, search, and install compatible plugins with one click.
-- **Full Server Management:**
-  - Live Console, quick power controls, and resource usage monitor (CPU / RAM)
-  - Visual `server.properties` & raw file editor with live Minecraft MOTD color preview
-  - Player manager (Online players, OP, Whitelist, Kick, Ban, Gamemode, Teleport)
-  - Performance, JVM flags (`Aikar's Flags`, `ZGC`), RAM (`-Xms` / `-Xmx`), and Java auto-detection
-  - World size viewer, full `.zip` backups, and world reset
-- **Customizable UI:** 5 themes (`Black`, `Dark Gray`, `Midnight Blue`, `Light White`, `OLED Black`) and English / Turkish (`EN` / `TR`) language support with persistent settings.
+- **Zero Port-Forwarding (Built-in `furnacemc.xyz` Tunnel):** Pure-Python `asyncio` tunnel with custom `<subdomain>.furnacemc.xyz` addresses — no Playit.gg, no external binaries, no router port-forwarding.
+- **14 Official Server Softwares:** Paper, Purpur, Folia, Pufferfish, Spigot, Vanilla, Fabric, Forge, NeoForge, Quilt, Mohist (Hybrid), Arclight (Hybrid), Velocity (Proxy), and Waterfall (Proxy) across Minecraft `1.8.9` – `26.4` with automatic latest release detection.
+- **Smart Mod Store & Plugin Store + `.mrpack` Modpacks:** Automatically switches between Mod Store (`mods/`) for modded servers, Plugin Store (`plugins/`) for plugin servers, and dual mode for hybrid servers — plus 1-click starter templates and Modrinth `.mrpack` installer.
+- **1-Click Bedrock / Mobile Crossplay:** Official GeyserMC + Floodgate installer directly inside the desktop app and Web Panel.
+- **Remote Web Panel, Audit Log & Public Status Page:** Generate 10-digit share codes with granular permissions (`power`, `console`, `files`, `settings`) to manage servers, players, backups, files, and mods/plugins remotely, inspect all remote actions in the local Audit Log, and publish an opt-in live status page.
+- **Automation & Discord Webhooks:** Discord Embed alerts (start, stop, crash, players, Anti-Bot IP bans), Idle Auto-Shutdown, and interval/daily Scheduled Tasks (backup, restart, custom command).
+- **System Tray, Autostart & Performance Tools:** Background System Tray mode (Windows), OS autostart, automatic 64-bit Java 8–25 downloader, live CPU/RAM/TPS charts, plugin performance profiler, Crash Doctor, Sandboxed File Manager, Anti-Bot IP-flood protection, and auto-update checker.
 
 ---
 

@@ -1,6 +1,5 @@
-; Furnace Hosting - Inno Setup Script v1.4.0
 #define MyAppName "Furnace Hosting"
-#define MyAppVersion "1.4.0"
+#define MyAppVersion "1.5.0"
 #define MyAppPublisher "Furnace Studio"
 #define MyAppURL "https://furnacemc.xyz"
 #define MyAppExeName "FurnaceHosting.exe"

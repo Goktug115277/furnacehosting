@@ -81,6 +81,26 @@
       gap: 12px;
     }
 
+    .nav-status-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .nav-status-link:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
     .nav-panel-link {
       display: inline-flex;
       align-items: center;
@@ -318,32 +338,72 @@
       text-overflow: ellipsis;
     }
 
-    .features {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 20px;
+    .features-section {
       border-top: 1px solid var(--border);
       padding-top: 32px;
       margin-bottom: 44px;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 14px;
     }
 
     .feature {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 18px;
+      padding: 15px 16px;
+      transition: border-color 0.15s;
+    }
+
+    .feature:hover {
+      border-color: rgba(255, 107, 0, 0.45);
+    }
+
+    .feature-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+      color: #fdba74;
+      background: rgba(255, 107, 0, 0.13);
+      border: 1px solid rgba(255, 107, 0, 0.3);
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 8px;
     }
 
     .feature h3 {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       color: var(--text);
     }
 
     .feature p {
-      font-size: 14px;
+      font-size: 13.2px;
+      line-height: 1.5;
       color: var(--muted);
+    }
+
+    .sw-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 16px;
+    }
+
+    .sw-chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
     }
 
     .table-wrap {
@@ -493,6 +553,7 @@
       <span>Furnace Hosting</span>
     </a>
     <div class="nav-right">
+      <a href="status.html" class="nav-status-link" data-i18n="navStatus">Live Status</a>
       <a href="panel.html" class="nav-panel-link" data-i18n="navPanel">Web Panel</a>
       <div class="lang-switch">
         <button type="button" class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
@@ -508,7 +569,7 @@
       </a>
       <h1 data-i18n-html="title">Host a free Minecraft server with <span>your own custom IP</span>.</h1>
       <p data-i18n="desc">
-        No port forwarding, no Playit.gg, and no queues. Furnace Hosting runs Paper, Purpur, Spigot, Fabric, or Vanilla on your own PC and connects it instantly via our built-in native tunnel.
+        No port forwarding, no Playit.gg, and no queues. Run 14 official server cores (Paper, Purpur, Folia, Fabric, Forge, NeoForge, Mohist, Velocity & more) on your own PC with instant portless IP, Bedrock crossplay, Discord alerts, and remote Web Panel control.
       </p>
       <div class="ip-preview">
         <span class="ip-dot"></span>
@@ -516,10 +577,10 @@
         <span class="ip-badge" data-i18n="ipBadge">Portless & Instant</span>
       </div>
       <div class="buttons">
-        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.4.0/FurnaceHosting_Setup.exe" class="btn-primary" data-i18n="dlBtn">
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.0/FurnaceHosting_Setup.exe" class="btn-primary" data-i18n="dlBtn">
           Download for Windows
         </a>
-        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.4.0/furnace-hosting_1.4.0_amd64.snap" class="btn-primary" data-i18n="dlLinuxBtn">
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.0/furnace-hosting_1.5.0_amd64.snap" class="btn-primary" data-i18n="dlLinuxBtn">
           Download for Linux
         </a>
         <a href="panel.html" class="btn-panel" data-i18n="heroPanelBtn">
@@ -529,21 +590,73 @@
           GitHub Repository
         </a>
       </div>
-      <div class="note" data-i18n="note">Windows 10/11 (64-bit) & Linux (Snap) • Free, ad-free & open source</div>
+      <div class="note" data-i18n="note">v1.5.0 • Windows 10/11 (64-bit) & Linux (Snap) • Free, ad-free & open source</div>
     </section>
 
-    <section class="features">
-      <div class="feature">
-        <h3 data-i18n="f1Title">Pick Your Own .furnacemc.xyz IP</h3>
-        <p data-i18n="f1Desc">Forget ugly random Playit addresses and port numbers. Choose your own clean subdomain like smp.furnacemc.xyz and share it with friends.</p>
+    <section class="features-section">
+      <h2 class="section-title" data-i18n="featuresHeading">Everything Included in Furnace Hosting</h2>
+      <div class="features">
+        <div class="feature">
+          <span class="feature-badge" data-i18n="bNetwork">Network</span>
+          <h3 data-i18n="f1Title">Pick Your Own .furnacemc.xyz IP</h3>
+          <p data-i18n="f1Desc">Forget random Playit addresses and port numbers. Claim your own clean subdomain like smp.furnacemc.xyz with a built-in pure-Python native tunnel.</p>
+        </div>
+        <div class="feature">
+          <span class="feature-badge" data-i18n="bCores">14 Softwares</span>
+          <h3 data-i18n="f2Title">Plugins, Mods, Hybrids & Proxies</h3>
+          <p data-i18n="f2Desc">Run Paper, Purpur, Folia, Pufferfish, Spigot, Vanilla, Fabric, Forge, NeoForge, Quilt, Mohist, Arclight, Velocity, or Waterfall with 1-click version & core switching.</p>
+        </div>
+        <div class="feature">
+          <span class="feature-badge" data-i18n="bStore">Smart Store</span>
+          <h3 data-i18n="f3Title">Mod Store, Plugin Store & .mrpack</h3>
+          <p data-i18n="f3Desc">Modded cores automatically open the Mod Store (mods/); plugin cores open the Plugin Store (plugins/). Plus 1-click starter templates and Modrinth .mrpack modpacks.</p>
+        </div>
+        <div class="feature">
+          <span class="feature-badge" data-i18n="bBedrock">Crossplay</span>
+          <h3 data-i18n="f4Title">1-Click Bedrock & Mobile Support</h3>
+          <p data-i18n="f4Desc">Install official GeyserMC + Floodgate in a single click so phone, tablet, Xbox, and PlayStation Bedrock players can join your Java server.</p>
+        </div>
+        <div class="feature">
+          <span class="feature-badge" data-i18n="bRemote">Remote Control</span>
+          <h3 data-i18n="f5Title">Web Panel, Players, Backups & Audit</h3>
+          <p data-i18n="f5Desc">Share secure 10-digit codes with granular permissions to control power, console, players (OP/Kick/Ban), files, backups, plugins/mods, and view a local Audit Log.</p>
+        </div>
+        <div class="feature">
+          <span class="feature-badge" data-i18n="bStatus">Public Page</span>
+          <h3 data-i18n="f6Title">Live Server Status Page</h3>
+          <p data-i18n="f6Desc">Opt-in public page at furnacehosting.com/status.html showing live Online/Offline status, player count, MOTD, version, and 1-click IP copy with no login needed.</p>
+        </div>
+        <div class="feature">
+          <span class="feature-badge" data-i18n="bAuto">Automation</span>
+          <h3 data-i18n="f7Title">Discord Webhooks & Scheduler</h3>
+          <p data-i18n="f7Desc">Get Discord Embed alerts for start, stop, crash, player joins, and Anti-Bot IP bans. Set idle auto-shutdown and daily/interval backups, restarts, or commands.</p>
+        </div>
+        <div class="feature">
+          <span class="feature-badge" data-i18n="bPerf">Performance</span>
+          <h3 data-i18n="f8Title">Auto Java, Live Graphs & Crash Doctor</h3>
+          <p data-i18n="f8Desc">Automatically downloads Java 8–25 for any Minecraft version, monitors live CPU/RAM/TPS graphs, analyzes heavy plugins, and diagnoses crashes with 1-click fixes.</p>
+        </div>
+        <div class="feature">
+          <span class="feature-badge" data-i18n="bDesktop">Background</span>
+          <h3 data-i18n="f9Title">System Tray, Autostart & Anti-Bot</h3>
+          <p data-i18n="f9Desc">Minimize to System Tray so servers keep running quietly, enable OS autostart, block IP-flood bot attacks automatically, and stay up to date with built-in update checks.</p>
+        </div>
       </div>
-      <div class="feature">
-        <h3 data-i18n="f2Title">Built-In Fast Native Tunnel</h3>
-        <p data-i18n="f2Desc">Powered by our own lightweight tunnel built right into the app—no Playit.gg, no extra downloads, and instant low-latency joins.</p>
-      </div>
-      <div class="feature">
-        <h3 data-i18n="f3Title">1-Click Plugins, Mods & Full Control</h3>
-        <p data-i18n="f3Desc">Install from Modrinth & CurseForge in one click, customize RAM, edit MOTD colors, manage backups, and run lag-free on your own hardware.</p>
+      <div class="sw-strip">
+        <span class="sw-chip">Paper</span>
+        <span class="sw-chip">Purpur</span>
+        <span class="sw-chip">Folia</span>
+        <span class="sw-chip">Pufferfish</span>
+        <span class="sw-chip">Spigot</span>
+        <span class="sw-chip">Fabric</span>
+        <span class="sw-chip">Forge</span>
+        <span class="sw-chip">NeoForge</span>
+        <span class="sw-chip">Quilt</span>
+        <span class="sw-chip">Mohist</span>
+        <span class="sw-chip">Arclight</span>
+        <span class="sw-chip">Velocity</span>
+        <span class="sw-chip">Waterfall</span>
+        <span class="sw-chip">Vanilla</span>
       </div>
     </section>
 
@@ -596,6 +709,18 @@
               <td class="warn" data-i18n="r6Sq">⚠ Mainly Windows</td>
               <td class="yes" data-i18n="r6At">✓ Web Browser</td>
             </tr>
+            <tr>
+              <td class="col-label" data-i18n="r7Label">Server Cores, Bedrock & Modpacks</td>
+              <td class="col-fh yes" data-i18n="r7Fh">✓ 14 cores + GeyserMC + .mrpack</td>
+              <td class="warn" data-i18n="r7Sq">⚠ Limited cores</td>
+              <td class="yes" data-i18n="r7At">✓ Supported (with limits)</td>
+            </tr>
+            <tr>
+              <td class="col-label" data-i18n="r8Label">Remote Web Panel & Status Page</td>
+              <td class="col-fh yes" data-i18n="r8Fh">✓ Web Panel + Discord + Status Page</td>
+              <td class="no" data-i18n="r8Sq">✗ Desktop only</td>
+              <td class="yes" data-i18n="r8At">✓ Web Panel</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -647,22 +772,45 @@
 
     const i18n = {
       en: {
+        navStatus: "Live Status",
         navPanel: "Web Panel",
         heroPanelBtn: "Web Panel / Server Sharing",
-        tag: "No Playit.gg • Custom Portless IP • Open Source (MIT)",
+        tag: "v1.5.0 • 14 Server Cores • Custom Portless IP • Open Source (MIT)",
         title: "Host a free Minecraft server with <span>your own custom IP</span>.",
-        desc: "No port forwarding, no Playit.gg, and no queues. Furnace Hosting runs Paper, Purpur, Spigot, Fabric, or Vanilla on your own PC and connects it instantly via our built-in native tunnel.",
+        desc: "No port forwarding, no Playit.gg, and no queues. Run 14 official server cores (Paper, Purpur, Folia, Fabric, Forge, NeoForge, Mohist, Velocity & more) on your own PC with instant portless IP, Bedrock crossplay, Discord alerts, and remote Web Panel control.",
         ipBadge: "Portless & Instant",
         dlBtn: "Download for Windows",
         dlLinuxBtn: "Download for Linux",
         srcBtn: "GitHub Repository",
-        note: "Windows 10/11 (64-bit) & Linux (Snap) • Free, ad-free & open source",
+        note: "v1.5.0 • Windows 10/11 (64-bit) & Linux (Snap) • Free, ad-free & open source",
+        featuresHeading: "Everything Included in Furnace Hosting",
+        bNetwork: "Network",
+        bCores: "14 Softwares",
+        bStore: "Smart Store",
+        bBedrock: "Crossplay",
+        bRemote: "Remote Control",
+        bStatus: "Public Page",
+        bAuto: "Automation",
+        bPerf: "Performance",
+        bDesktop: "Background",
         f1Title: "Pick Your Own .furnacemc.xyz IP",
-        f1Desc: "Forget ugly random Playit addresses and port numbers. Choose your own clean subdomain like smp.furnacemc.xyz and share it with friends.",
-        f2Title: "Built-In Fast Native Tunnel",
-        f2Desc: "Powered by our own lightweight tunnel built right into the app—no Playit.gg, no extra downloads, and instant low-latency joins.",
-        f3Title: "1-Click Plugins, Mods & Full Control",
-        f3Desc: "Install from Modrinth & CurseForge in one click, customize RAM, edit MOTD colors, manage backups, and run lag-free on your own hardware.",
+        f1Desc: "Forget random Playit addresses and port numbers. Claim your own clean subdomain like smp.furnacemc.xyz with a built-in pure-Python native tunnel.",
+        f2Title: "Plugins, Mods, Hybrids & Proxies",
+        f2Desc: "Run Paper, Purpur, Folia, Pufferfish, Spigot, Vanilla, Fabric, Forge, NeoForge, Quilt, Mohist, Arclight, Velocity, or Waterfall with 1-click version & core switching.",
+        f3Title: "Mod Store, Plugin Store & .mrpack",
+        f3Desc: "Modded cores automatically open the Mod Store (mods/); plugin cores open the Plugin Store (plugins/). Plus 1-click starter templates and Modrinth .mrpack modpacks.",
+        f4Title: "1-Click Bedrock & Mobile Support",
+        f4Desc: "Install official GeyserMC + Floodgate in a single click so phone, tablet, Xbox, and PlayStation Bedrock players can join your Java server.",
+        f5Title: "Web Panel, Players, Backups & Audit",
+        f5Desc: "Share secure 10-digit codes with granular permissions to control power, console, players (OP/Kick/Ban), files, backups, plugins/mods, and view a local Audit Log.",
+        f6Title: "Live Server Status Page",
+        f6Desc: "Opt-in public page at furnacehosting.com/status.html showing live Online/Offline status, player count, MOTD, version, and 1-click IP copy with no login needed.",
+        f7Title: "Discord Webhooks & Scheduler",
+        f7Desc: "Get Discord Embed alerts for start, stop, crash, player joins, and Anti-Bot IP bans. Set idle auto-shutdown and daily/interval backups, restarts, or commands.",
+        f8Title: "Auto Java, Live Graphs & Crash Doctor",
+        f8Desc: "Automatically downloads Java 8–25 for any Minecraft version, monitors live CPU/RAM/TPS graphs, analyzes heavy plugins, and diagnoses crashes with 1-click fixes.",
+        f9Title: "System Tray, Autostart & Anti-Bot",
+        f9Desc: "Minimize to System Tray so servers keep running quietly, enable OS autostart, block IP-flood bot attacks automatically, and stay up to date with built-in update checks.",
         cmpTitle: "Furnace Hosting vs SquidServers vs Aternos",
         thFeature: "Feature",
         r1Label: "Custom Subdomain (Portless)",
@@ -689,6 +837,14 @@
         r6Fh: "✓ Windows & Linux (Snap)",
         r6Sq: "⚠ Mainly Windows",
         r6At: "✓ Web Browser",
+        r7Label: "Server Cores, Bedrock & Modpacks",
+        r7Fh: "✓ 14 cores + GeyserMC + .mrpack",
+        r7Sq: "⚠ Limited cores",
+        r7At: "✓ Supported (with limits)",
+        r8Label: "Remote Web Panel & Status Page",
+        r8Fh: "✓ Web Panel + Discord + Status Page",
+        r8Sq: "✗ Desktop only",
+        r8At: "✓ Web Panel",
         ssTitle: "Screenshots",
         s1: "Dashboard",
         s2: "Plugin Store",
@@ -698,22 +854,45 @@
         footer: 'Open-source under MIT License • <a href="https://github.com/Goktug115277/furnacehosting" target="_blank" rel="noopener noreferrer">Goktug115277/furnacehosting</a>'
       },
       tr: {
+        navStatus: "Canlı Durum",
         navPanel: "Web Panel",
         heroPanelBtn: "Web Panel / Sunucu Paylaşımı",
-        tag: "Playit.gg Yok • Portsuz Özel IP • Açık Kaynak (MIT)",
+        tag: "v1.5.0 • 14 Sunucu Yazılımı • Portsuz Özel IP • Açık Kaynak (MIT)",
         title: "Kendi seçtiğin IP ile <span>ücretsiz Minecraft sunucusu</span> kur.",
-        desc: "Modemden port açma yok, Playit.gg yok, sıra beklemek yok. Furnace Hosting; Paper, Purpur, Spigot, Fabric veya Vanilla sunucularını kendi bilgisayarında çalıştırır ve dahili tüneliyle anında internete bağlar.",
+        desc: "Port açma yok, Playit.gg yok, sıra beklemek yok. Paper, Purpur, Folia, Fabric, Forge, NeoForge, Mohist ve Velocity dahil 14 resmi sunucu yazılımını kendi bilgisayarında çalıştır; portsuz IP, Bedrock desteği, Discord bildirimleri ve Web Panel ile yönet.",
         ipBadge: "Portsuz & Anında Bağlantı",
         dlBtn: "Windows İçin İndir",
         dlLinuxBtn: "Linux İçin İndir",
         srcBtn: "GitHub Deposu",
-        note: "Windows 10/11 (64-bit) & Linux (Snap) • Ücretsiz, reklamsız & açık kaynak",
+        note: "v1.5.0 • Windows 10/11 (64-bit) & Linux (Snap) • Ücretsiz, reklamsız & açık kaynak",
+        featuresHeading: "Furnace Hosting'de Neler Var?",
+        bNetwork: "Ağ & Tünel",
+        bCores: "14 Yazılım",
+        bStore: "Akıllı Mağaza",
+        bBedrock: "Çapraz Platform",
+        bRemote: "Uzaktan Kontrol",
+        bStatus: "Durum Sayfası",
+        bAuto: "Otomasyon",
+        bPerf: "Performans",
+        bDesktop: "Arka Plan",
         f1Title: "Kendi .furnacemc.xyz Adresini Seç",
-        f1Desc: "Playit'in verdiği rastgele adresleri ve port numaralarını unut. smp.furnacemc.xyz gibi kendi temiz subdomain'ini seç ve arkadaşlarına at.",
-        f2Title: "Hızlı Dahili Tünel",
-        f2Desc: "Doğrudan uygulamanın içine gömülü hafif tünel altyapısıyla çalışır—Playit.gg yok, ekstra kurulum yok, saniyesinde dünyaya bağlanır.",
-        f3Title: "Tek Tıkla Eklenti, Mod & Tam Kontrol",
-        f3Desc: "Modrinth ve CurseForge'dan tek tıkla kurulum, özel RAM ayarı, renkli MOTD düzenleyici ve yedekleme araçlarıyla kendi donanımında lagsız oyna.",
+        f1Desc: "Rastgele Playit adreslerini ve port numaralarını unut. Dahili saf Python tüneliyle smp.furnacemc.xyz gibi kendi temiz subdomain'ini al.",
+        f2Title: "Eklenti, Mod, Hibrit & Proxy Desteği",
+        f2Desc: "Paper, Purpur, Folia, Pufferfish, Spigot, Vanilla, Fabric, Forge, NeoForge, Quilt, Mohist, Arclight, Velocity ve Waterfall arasında tek tıkla geçiş yap.",
+        f3Title: "Akıllı Mod / Eklenti Mağazası & .mrpack",
+        f3Desc: "Modlu sunucularda otomatik Mod Mağazası (mods/), eklenti sunucularında Eklenti Mağazası (plugins/) açılır. Hazır şablonlar ve Modrinth .mrpack kurucu dahildir.",
+        f4Title: "Tek Tıkla Bedrock & Mobil Oyuncu Desteği",
+        f4Desc: "Resmi GeyserMC + Floodgate kurulumunu tek tıkla yap; telefon, tablet, Xbox ve PlayStation oyuncuları Java sunucuna katılabilsin.",
+        f5Title: "Web Panel, Oyuncu, Yedek & Audit Log",
+        f5Desc: "10 haneli paylaşım kodlarıyla uzaktan güç, canlı konsol, oyuncu (OP/Kick/Ban), dosya, yedek, mod/eklenti yönet ve yerel işlem geçmişini (Audit Log) takip et.",
+        f6Title: "Herkese Açık Canlı Durum Sayfası",
+        f6Desc: "İsteğe bağlı furnacehosting.com/status.html sayfasıyla oyuncular giriş yapmadan çevrimiçi durumunu, oyuncu sayısını, MOTD'u görüp tek tıkla IP kopyalasın.",
+        f7Title: "Discord Webhook & Zamanlayıcı",
+        f7Desc: "Açılış, kapanış, çökme, oyuncu girişi ve Anti-Bot IP ban için Discord bildirimleri al. Boşta otomatik kapatma ve günlük/aralıklı yedek, restart veya komut ayarla.",
+        f8Title: "Otomatik Java, Canlı Grafik & Crash Doctor",
+        f8Desc: "Her Minecraft sürümü için Java 8–25'i otomatik indirir, canlı CPU/RAM/TPS grafikleri sunar, eklenti yükünü analiz eder ve çökmeleri tek tıkla teşhis eder.",
+        f9Title: "Sistem Tepsisi, Oto Başlatma & Anti-Bot",
+        f9Desc: "Kapatınca sistem tepsisine küçültüp sunucuları arka planda açık tut, bilgisayar açılışında başlat, IP-flood bot saldırılarını otomatik engelle ve güncellemeleri takip et.",
         cmpTitle: "Furnace Hosting vs SquidServers vs Aternos",
         thFeature: "Özellik",
         r1Label: "Kendi IP'ni Seçme (Portsuz)",
@@ -740,6 +919,14 @@
         r6Fh: "✓ Windows & Linux (Snap)",
         r6Sq: "⚠ Ağırlıklı Windows",
         r6At: "✓ Web Tarayıcı",
+        r7Label: "Sunucu Yazılımı, Bedrock & Modpack",
+        r7Fh: "✓ 14 yazılım + GeyserMC + .mrpack",
+        r7Sq: "⚠ Kısıtlı yazılımlar",
+        r7At: "✓ Var (kısıtlamalı)",
+        r8Label: "Uzaktan Web Panel & Durum Sayfası",
+        r8Fh: "✓ Web Panel + Discord + Durum Sayfası",
+        r8Sq: "✗ Sadece masaüstü",
+        r8At: "✓ Web Panel",
         ssTitle: "Ekran Görüntüleri",
         s1: "Kontrol Paneli",
         s2: "Eklenti Mağazası",

@@ -1,17 +1,16 @@
 name: furnace-hosting
 title: Furnace Hosting
 base: core24
-version: '1.4.0'
+version: '1.5.0'
 summary: Create, manage and share Minecraft servers without port forwarding
 description: |
   Furnace Hosting is a lightweight, self-hosted Minecraft server control panel.
 
   - Zero port-forwarding thanks to the built-in pure-Python furnacemc.xyz tunnel
-  - Paper / Purpur / Vanilla / Fabric / Forge servers (Minecraft 1.8.9 - 26.x)
-  - Live console, CPU / RAM / TPS graphs, start / stop / restart / kill controls
-  - Visual server.properties editor with live MOTD & server icon preview
-  - Player manager (OP, whitelist, kick, ban, gamemode, teleport)
-  - Plugin store (Modrinth & CurseForge), Crash Doctor, File Manager, auto-backups
+  - 14 official server cores: Paper, Purpur, Folia, Pufferfish, Spigot, Vanilla, Fabric, Forge, NeoForge, Quilt, Mohist, Arclight, Velocity, Waterfall
+  - Smart Mod Store / Plugin Store switching, 1-click Bedrock (GeyserMC + Floodgate), starter templates & Modrinth .mrpack installer
+  - Remote Web Control Panel (10-digit share codes, live metrics, players, backups, Audit Log) & public live status page
+  - Discord Webhook alerts, Idle Auto-Shutdown, Scheduled Tasks, Crash Doctor, File Manager, auto-backups
   - Automatic 64-bit Java 8 / 11 / 17 / 21 / 25 downloader (Adoptium Temurin)
   - Advanced Options with automatic IP-flood Anti-Bot protection
   - Draggable RAM sliders, 5 themes, English / Turkish UI
@@ -96,6 +95,7 @@ parts:
       - app/app.py
       - app/furnace_tunnel.py
       - app/firebase_relay.py
+      - app/extras_manager.py
       - app/server_tools.py
       - app/index.html
       - app/logo.png
