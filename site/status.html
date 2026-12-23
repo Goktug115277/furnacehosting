@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Furnace Hosting - Live Server Status</title>
+  <meta name="description" content="Check live Minecraft server status, player count, version, and copy server IP on Furnace Hosting.">
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
+  <link rel="apple-touch-icon" href="logo.jpg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body {
+      background: #11141a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    header {
+      background: #191e27;
+      border-bottom: 1px solid #262e3d;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid #303a4d;
+    }
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fdba74;
+      background: rgba(255, 107, 0, 0.16);
+      border: 1px solid rgba(255, 107, 0, 0.4);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: #232a36;
+      color: #e2e8f0;
+      border: 1px solid #303a4d;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: #2d3646; border-color: #ff6b00; color: #ffffff; }
+    .btn-orange { background: #ff6b00; border-color: #ff6b00; color: #ffffff; }
+    .btn-orange:hover { background: #e65c00; border-color: #e65c00; }
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+    .lookup-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .lookup-group {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      align-items: stretch;
+      background: #191e27;
+      border: 1px solid #2b3446;
+      border-radius: 9px;
+      overflow: hidden;
+    }
+    .lookup-group:focus-within { border-color: #ff6b00; }
+    .lookup-group input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      padding: 10px 13px;
+      font-size: 14px;
+    }
+    .lookup-suffix {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      background: #12161e;
+      border-left: 1px solid #262e3d;
+      color: #ff6b00;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .status-card {
+      background: #191e27;
+      border: 1px solid #262e3d;
+      border-radius: 14px;
+      padding: 26px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+    }
+    .status-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .server-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.3px;
+    }
+    .server-motd {
+      margin-top: 6px;
+      font-size: 13.5px;
+      color: #94a3b8;
+      background: #11141a;
+      border: 1px solid #242c3b;
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .pill-online { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .pill-starting { background: rgba(234, 179, 8, 0.16); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.4); }
+    .pill-offline { background: rgba(148, 163, 184, 0.14); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .ip-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #11141a;
+      border: 1px solid #2b3446;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 18px 0;
+    }
+    .ip-text {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ff6b00;
+      word-break: break-all;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .meta-box {
+      background: #11141a;
+      border: 1px solid #242c3b;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .meta-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #8b949e;
+      letter-spacing: 0.4px;
+    }
+    .meta-val {
+      margin-top: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #1e2533;
+      overflow: hidden;
+      margin-top: 9px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff6b00, #fb923c);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #94a3b8;
+    }
+    .footer-note {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: #8b949e;
+    }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #191e27;
+      border: 1px solid #ff6b00;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html" class="brand">
+      <img src="logo.jpg" alt="Furnace Hosting" onerror="this.style.display='none'">
+      <span>Furnace Hosting</span>
+      <span class="brand-tag" data-i18n="badge">Live Status</span>
+    </a>
+    <div class="nav-actions">
+      <a href="index.html" class="btn"><i class="fa-solid fa-download"></i> <span data-i18n="navDownload">Download App</span></a>
+      <a href="panel.html" class="btn"><i class="fa-solid fa-sliders"></i> <span data-i18n="navPanel">Web Panel</span></a>
+      <button type="button" class="btn" id="btnLangToggle">EN / TR</button>
+    </div>
+  </header>
+
+  <main>
+    <form class="lookup-bar" id="lookupForm">
+      <div class="lookup-group">
+        <input type="text" id="subInput" class="mono" maxlength="20" placeholder="my-server" autocomplete="off">
+        <span class="lookup-suffix mono">.furnacemc.xyz</span>
+      </div>
+      <button type="submit" class="btn btn-orange"><i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="btnCheck">Check Status</span></button>
+    </form>
+
+    <div class="status-card" id="statusCard">
+      <div class="empty-state" id="emptyState">
+        <i class="fa-solid fa-server" style="font-size:32px; color:#ff6b00; margin-bottom:12px;"></i>
+        <h2 style="color:#fff; font-size:18px; margin-bottom:6px;" data-i18n="emptyTitle">Check a Live Minecraft Server</h2>
+        <p style="font-size:13.5px;" data-i18n="emptyDesc">Enter a server subdomain above or open a shared status link from Furnace Hosting.</p>
+      </div>
+
+      <div id="liveContent" style="display:none;">
+        <div class="status-top">
+          <div>
+            <div class="server-title" id="srvName">Minecraft Server</div>
+            <div class="server-motd" id="srvMotd">-</div>
+          </div>
+          <div class="pill pill-offline" id="srvStatusPill">
+            <span class="dot"></span>
+            <span id="srvStatusText">OFFLINE</span>
+          </div>
+        </div>
+
+        <div class="ip-hero">
+          <div>
+            <div style="font-size:11px; color:#8b949e; text-transform:uppercase; font-weight:700;" data-i18n="ipLabel">Server Address (Java Edition)</div>
+            <div class="ip-text mono" id="srvAddress">-</div>
+          </div>
+          <button type="button" class="btn btn-orange" id="btnCopyIp"><i class="fa-regular fa-copy"></i> <span data-i18n="btnCopyIp">Copy IP</span></button>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-box">
+            <div class="meta-label" data-i18n="lblPlayers">Players Online</div>
+            <div class="meta-val mono" id="srvPlayers">0 / 20</div>
+            <div class="bar-track"><div class="bar-fill" id="srvPlayersBar"></div></div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label" data-i18n="lblSoftware">Server Software</div>
+            <div class="meta-val" id="srvSoftware">-</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label" data-i18n="lblVersion">Minecraft Version</div>
+            <div class="meta-val mono" id="srvVersion">-</div>
+          </div>
+        </div>
+
+        <div class="footer-note">
+          <span id="syncStatusText">-</span>
+          <span>Powered by <strong style="color:#ff6b00;">Furnace Hosting</strong></span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, onValue, off } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAH1LXR1hf5J1PJFxYS-4twqoeaxw6iaSI",
+      authDomain: "furnace-hosting-panel.firebaseapp.com",
+      databaseURL: "https://furnace-hosting-panel-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "furnace-hosting-panel",
+      storageBucket: "furnace-hosting-panel.firebasestorage.app",
+      messagingSenderId: "721201654521",
+      appId: "1:721201654521:web:d380fd1141797b070d9028"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const i18n = {
+      en: {
+        badge: "Live Status",
+        navDownload: "Download App",
+        navPanel: "Web Panel",
+        btnCheck: "Check Status",
+        emptyTitle: "Check a Live Minecraft Server",
+        emptyDesc: "Enter a server subdomain above or open a shared status link from Furnace Hosting.",
+        notFoundTitle: "Status Page Not Published",
+        notFoundDesc: "No public status page is enabled for this subdomain yet.",
+        ipLabel: "Server Address (Java Edition)",
+        btnCopyIp: "Copy IP",
+        lblPlayers: "Players Online",
+        lblSoftware: "Server Software",
+        lblVersion: "Minecraft Version",
+        stOnline: "ONLINE",
+        stStarting: "STARTING",
+        stOffline: "OFFLINE",
+        stHostOffline: "HOST OFFLINE",
+        copied: "Server IP copied to clipboard!",
+        liveAgo: "Live • updated {s}s ago",
+        liveNow: "Live • just now",
+        hostOff: "Host PC is currently offline"
+      },
+      tr: {
+        badge: "Canlı Durum",
+        navDownload: "Uygulamayı İndir",
+        navPanel: "Web Panel",
+        btnCheck: "Durumu Kontrol Et",
+        emptyTitle: "Canlı Minecraft Sunucusu Sorgula",
+        emptyDesc: "Yukarıya sunucu subdomain adını yazın veya Furnace Hosting durum bağlantısını açın.",
+        notFoundTitle: "Durum Sayfası Yayında Değil",
+        notFoundDesc: "Bu subdomain için herkese açık durum sayfası henüz aktifleştirilmemiş.",
+        ipLabel: "Sunucu Adresi (Java Sürümü)",
+        btnCopyIp: "IP Kopyala",
+        lblPlayers: "Çevrimiçi Oyuncular",
+        lblSoftware: "Sunucu Yazılımı",
+        lblVersion: "Minecraft Sürümü",
+        stOnline: "ÇEVRİMİÇİ",
+        stStarting: "BAŞLATILIYOR",
+        stOffline: "KAPALI",
+        stHostOffline: "HOST KAPALI",
+        copied: "Sunucu IP adresi panoya kopyalandı!",
+        liveAgo: "Canlı • {s}sn önce güncellendi",
+        liveNow: "Canlı • az önce",
+        hostOff: "Host PC şu an çevrimdışı"
+      }
+    };
+
+    let currentLang = localStorage.getItem("fh_lang") === "tr" ? "tr" : "en";
+    let serverTimeOffset = 0;
+    let currentRef = null;
+    let currentData = null;
+    let currentSub = "";
+
+    onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
+      serverTimeOffset = Number(snap.val() || 0);
+    });
+
+    function T(k) {
+      return (i18n[currentLang] && i18n[currentLang][k]) || i18n.en[k] || k;
+    }
+
+    function applyLang() {
+      document.documentElement.lang = currentLang;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (i18n[currentLang][key] !== undefined) {
+          el.textContent = i18n[currentLang][key];
+        }
+      });
+      renderCurrentData();
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      box.textContent = msg;
+      box.classList.add("show");
+      setTimeout(() => box.classList.remove("show"), 2600);
+    }
+
+    function renderCurrentData() {
+      const empty = document.getElementById("emptyState");
+      const live = document.getElementById("liveContent");
+      if (!currentSub) {
+        empty.style.display = "block";
+        live.style.display = "none";
+        return;
+      }
+      if (!currentData) {
+        empty.style.display = "block";
+        live.style.display = "none";
+        empty.querySelector("h2").textContent = T("notFoundTitle");
+        empty.querySelector("p").textContent = T("notFoundDesc");
+        return;
+      }
+      empty.style.display = "none";
+      live.style.display = "block";
+
+      const nowMs = Date.now() + serverTimeOffset;
+      const hb = Number(currentData.lastHeartbeat || 0);
+      const ageMs = hb > 0 ? Math.max(0, nowMs - hb) : Infinity;
+      const hostOn = !currentData.hostOffline && ageMs <= 25000;
+      const rawSt = String(currentData.status || "offline").toLowerCase();
+      const effSt = hostOn ? rawSt : "host_offline";
+
+      document.getElementById("srvName").textContent = currentData.serverName || currentSub;
+      const cleanMotd = String(currentData.motd || "A Minecraft Server").replace(/§[0-9a-fk-or]/gi, "");
+      document.getElementById("srvMotd").textContent = cleanMotd || "A Minecraft Server";
+      document.getElementById("srvAddress").textContent = currentData.address || (currentSub + ".furnacemc.xyz");
+      document.getElementById("srvSoftware").textContent = currentData.software || "Paper";
+      document.getElementById("srvVersion").textContent = currentData.version || "-";
+
+      const pill = document.getElementById("srvStatusPill");
+      const stTxt = document.getElementById("srvStatusText");
+      if (effSt === "running") {
+        pill.className = "pill pill-online";
+        stTxt.textContent = T("stOnline");
+      } else if (effSt === "starting") {
+        pill.className = "pill pill-starting";
+        stTxt.textContent = T("stStarting");
+      } else if (effSt === "host_offline") {
+        pill.className = "pill pill-offline";
+        stTxt.textContent = T("stHostOffline");
+      } else {
+        pill.className = "pill pill-offline";
+        stTxt.textContent = T("stOffline");
+      }
+
+      const pOnline = (hostOn && effSt === "running") ? Number(currentData.playersOnline || 0) : 0;
+      const pMax = Math.max(1, Number(currentData.maxPlayers || 20));
+      document.getElementById("srvPlayers").textContent = `${pOnline} / ${pMax}`;
+      document.getElementById("srvPlayersBar").style.width = Math.min(100, Math.round((pOnline / pMax) * 100)) + "%";
+
+      const ageSec = Math.floor(ageMs / 1000);
+      const syncEl = document.getElementById("syncStatusText");
+      if (!hostOn) {
+        syncEl.textContent = T("hostOff");
+      } else if (ageSec <= 3) {
+        syncEl.textContent = T("liveNow");
+      } else {
+        syncEl.textContent = T("liveAgo").replace("{s}", String(ageSec));
+      }
+    }
+
+    function watchSubdomain(rawSub) {
+      const clean = String(rawSub || "").trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+      if (currentRef) {
+        off(currentRef);
+        currentRef = null;
+      }
+      currentSub = clean;
+      currentData = null;
+      document.getElementById("subInput").value = clean;
+      if (!clean || clean.length < 2) {
+        renderCurrentData();
+        return;
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.set("s", clean);
+      window.history.replaceState({}, "", url.toString());
+
+      currentRef = ref(db, "publicStatus/" + clean);
+      onValue(currentRef, (snap) => {
+        currentData = snap.exists() ? snap.val() : null;
+        renderCurrentData();
+      });
+    }
+
+    document.getElementById("btnLangToggle").addEventListener("click", () => {
+      currentLang = currentLang === "en" ? "tr" : "en";
+      localStorage.setItem("fh_lang", currentLang);
+      applyLang();
+    });
+
+    document.getElementById("lookupForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      watchSubdomain(document.getElementById("subInput").value);
+    });
+
+    document.getElementById("btnCopyIp").addEventListener("click", () => {
+      const ip = document.getElementById("srvAddress").textContent.trim();
+      if (!ip || ip === "-") return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ip).then(() => showToast(T("copied")));
+      }
+    });
+
+    setInterval(renderCurrentData, 3000);
+
+    applyLang();
+    const initialSub = new URLSearchParams(window.location.search).get("s") || "";
+    if (initialSub) {
+      watchSubdomain(initialSub);
+    }
+  </script>
+</body>
+</html>

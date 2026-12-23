@@ -87,6 +87,7 @@ parts:
       app.py: app/app.py
       furnace_tunnel.py: app/furnace_tunnel.py
       firebase_relay.py: app/firebase_relay.py
+      extras_manager.py: app/extras_manager.py
       server_tools.py: app/server_tools.py
       index.html: app/index.html
       logo.png: app/logo.png

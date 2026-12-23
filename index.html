@@ -2169,6 +2169,123 @@
       color: var(--text-muted);
       font-size: 13px;
     }
+    .update-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(255, 107, 0, 0.16), rgba(56, 189, 248, 0.1));
+      border: 1px solid rgba(255, 107, 0, 0.45);
+      color: var(--text-heading);
+      font-size: 13px;
+    }
+    .store-mode-switcher {
+      display: inline-flex;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 8px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-card);
+    }
+    .store-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 13px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .store-mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .bedrock-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 15px 18px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.09), rgba(46, 160, 67, 0.07));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 16px;
+    }
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .template-card {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-card);
+      border-radius: 9px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .discord-events-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+      margin: 12px 0 14px 0;
+    }
+    .task-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-card);
+      margin-bottom: 8px;
+    }
+    .public-status-url-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      color: #58a6ff;
+    }
+    .folder-pill-mod {
+      background: rgba(168, 85, 247, 0.18);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
+    .folder-pill-plugin {
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
   </style>
 </head>
 <body>
@@ -2221,6 +2338,9 @@
           <option value="white" data-i18n="theme_white_full">Light</option>
           <option value="oled" data-i18n="theme_oled_full">OLED Black</option>
         </select>
+        <button class="btn-action" style="background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--border-card); padding:8px 12px; font-size:12.5px;" onclick="openSystemPrefsModal()" data-i18n="btn_app_prefs">
+          <i class="fa-solid fa-gear"></i> App Settings
+        </button>
         <button class="btn-create-server" onclick="openCreateModal()" data-i18n="create_server_btn">
           <i class="fa-solid fa-plus"></i> Yeni Sunucu Oluştur
         </button>
@@ -2228,6 +2348,16 @@
     </header>
 
     <main class="home-body">
+      <div id="updateBanner" class="update-banner" style="display:none;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <i class="fa-solid fa-sparkles" style="color:var(--accent); font-size:16px;"></i>
+          <span id="updateBannerText"></span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button class="btn-action" style="background:var(--accent); color:#fff; padding:6px 13px; font-size:12px;" onclick="openUpdateDownloadUrl()" data-i18n="btn_download_update"><i class="fa-solid fa-download"></i> Download Update</button>
+          <button class="btn-action" style="background:var(--btn-bg); color:var(--text-muted); padding:6px 10px; font-size:12px;" onclick="document.getElementById('updateBanner').style.display='none'"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
       <div class="home-title-row">
         <div class="home-title">
           <i class="fa-solid fa-server"></i>
@@ -2252,10 +2382,39 @@
       <div class="form-group">
         <label data-i18n="modal_software">Yazılım (Software)</label>
         <select id="selectSoftware" class="form-control">
-          <option value="Paper / Bukkit" data-i18n="sw_paper">Paper / Purpur (Recommended)</option>
-          <option value="Vanilla" data-i18n="sw_vanilla">Vanilla (Pure Mojang)</option>
-          <option value="Fabric" data-i18n="sw_fabric">Fabric (Modded)</option>
-          <option value="Forge" data-i18n="sw_forge">Forge (Modded)</option>
+          <optgroup label="Plugin Servers (Bukkit / Paper)" data-i18n-label="og_sw_plugins">
+            <option value="Paper" data-i18n="sw_paper">Paper (High Performance — Recommended)</option>
+            <option value="Purpur" data-i18n="sw_purpur">Purpur (Paper + Extra Features)</option>
+            <option value="Folia" data-i18n="sw_folia">Folia (Multi-Threaded Regionized Paper)</option>
+            <option value="Pufferfish" data-i18n="sw_pufferfish">Pufferfish (Async Optimized Paper)</option>
+            <option value="Spigot" data-i18n="sw_spigot">Spigot (Classic Plugin Server)</option>
+          </optgroup>
+          <optgroup label="Modded Servers (Mods)" data-i18n-label="og_sw_mods">
+            <option value="Fabric" data-i18n="sw_fabric">Fabric (Lightweight Modern Mods)</option>
+            <option value="Forge" data-i18n="sw_forge">Forge (Classic & Big Modpacks)</option>
+            <option value="NeoForge" data-i18n="sw_neoforge">NeoForge (Modern Forge 1.20.1+)</option>
+            <option value="Quilt" data-i18n="sw_quilt">Quilt (Fabric-Compatible Mods)</option>
+          </optgroup>
+          <optgroup label="Hybrid (Mods + Plugins)" data-i18n-label="og_sw_hybrid">
+            <option value="Mohist" data-i18n="sw_mohist">Mohist (Forge Mods + Bukkit Plugins)</option>
+            <option value="Arclight" data-i18n="sw_arclight">Arclight (Forge/Fabric + Bukkit Plugins)</option>
+          </optgroup>
+          <optgroup label="Proxy Networks" data-i18n-label="og_sw_proxy">
+            <option value="Velocity" data-i18n="sw_velocity">Velocity (Modern Fast Proxy)</option>
+            <option value="Waterfall" data-i18n="sw_waterfall">Waterfall (BungeeCord Proxy)</option>
+          </optgroup>
+          <optgroup label="Vanilla" data-i18n-label="og_sw_vanilla">
+            <option value="Vanilla" data-i18n="sw_vanilla">Vanilla (Pure Official Mojang)</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="form-group">
+        <label data-i18n="modal_template_label">Başlangıç Şablonu (İsteğe Bağlı)</label>
+        <select id="selectCreateTemplate" class="form-control" onchange="onCreateTemplateChanged(this.value)">
+          <option value="" data-i18n="tpl_none">Yok (Boş Sunucu)</option>
+          <option value="survival_smp" data-i18n="tpl_survival">Survival SMP Başlangıç (Paper + EssentialsX, LuckPerms, Vault, Chunky, Voice Chat)</option>
+          <option value="performance_pack" data-i18n="tpl_perf">Lag-Önleyici Performans Paketi (Purpur + Spark, Chunky, ViaVersion)</option>
+          <option value="modded_fabric" data-i18n="tpl_fabric">Modlu Fabric Başlangıç (Fabric + Fabric API, Lithium, FerriteCore, Voice Chat)</option>
         </select>
       </div>
       <div class="form-group">
@@ -2343,6 +2502,46 @@
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
         <button class="btn-action" style="background:#212c39; color:#c9d1d9;" onclick="closeCreateModal()" data-i18n="btn_cancel">İptal</button>
         <button class="btn-create-server" id="btnSubmitCreateServer" onclick="submitCreateServer()" data-i18n="btn_create">Sunucuyu Oluştur</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="systemPrefsModal" onclick="if (event.target === this) closeSystemPrefsModal()">
+    <div class="modal-card" style="width: 500px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="color:var(--text-heading); font-size:16.5px; display:flex; align-items:center; gap:8px;">
+          <i class="fa-solid fa-gear" style="color:var(--accent);"></i>
+          <span data-i18n="sys_prefs_title">Uygulama & Sistem Tepsisi Ayarları</span>
+        </h3>
+        <i class="fa-solid fa-xmark" style="cursor:pointer; color:var(--text-muted);" onclick="closeSystemPrefsModal()"></i>
+      </div>
+      <div class="switch-row">
+        <div>
+          <h4 style="color:var(--text-heading);" data-i18n="sys_tray_title">Kapatınca Sistem Tepsisine Küçült</h4>
+          <p style="color:var(--text-muted); font-size:12px;" data-i18n="sys_tray_desc">Pencereyi kapatsanız bile sunucularınız ve Web Panel relay arka planda çalışmaya devam eder (Windows).</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="sysPrefMinimizeTray" onchange="saveSystemPrefsFromUI()">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="switch-row">
+        <div>
+          <h4 style="color:var(--text-heading);" data-i18n="sys_autostart_title">Bilgisayar Açılışında Otomatik Başlat</h4>
+          <p style="color:var(--text-muted); font-size:12px;" data-i18n="sys_autostart_desc">Oturum açıldığında Furnace Hosting otomatik olarak başlar.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="sysPrefAutostart" onchange="saveSystemPrefsFromUI()">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border-card);">
+        <span style="font-size:12px; color:var(--text-muted);" id="sysPrefVersionLabel">Furnace Hosting v1.5.0</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-action" id="btnHideToTrayNow" style="background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--border-card); font-size:12px; padding:7px 12px;" onclick="minimizeToTrayNow()" data-i18n="btn_hide_tray"><i class="fa-solid fa-window-minimize"></i> Tepsiye Küçült</button>
+          <button class="btn-action" style="background:rgba(248,81,73,0.16); color:#f87171; border:1px solid rgba(248,81,73,0.35); font-size:12px; padding:7px 12px;" onclick="quitAppCompletely()" data-i18n="btn_quit_completely"><i class="fa-solid fa-power-off"></i> Tamamen Çık</button>
+          <button class="btn-action" style="background:var(--accent); color:#fff; font-size:12px; padding:7px 14px;" onclick="closeSystemPrefsModal()" data-i18n="btn_close">Kapat</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2525,6 +2724,10 @@
         <div class="nav-item" onclick="switchTab('tab-worlds', this)">
           <i class="fa-solid fa-earth-americas"></i>
           <span data-i18n="nav_worlds">Dünya & Yedekler</span>
+        </div>
+        <div class="nav-item" id="navItemAutomation" onclick="switchTab('tab-automation', this)">
+          <i class="fa-brands fa-discord"></i>
+          <span data-i18n="nav_automation">Otomasyon & Discord</span>
         </div>
 
         <div class="nav-section-label" data-i18n="nav_sec_net">Network & Security</div>
@@ -3328,7 +3531,36 @@
         </div>
 
         <div class="card">
-          <div class="card-title"><i class="fa-solid fa-code-branch" style="color:var(--accent);"></i> Minecraft Sürümü Değiştir</div>
+          <div class="card-title"><i class="fa-solid fa-code-branch" style="color:var(--accent);"></i> <span data-i18n="perf_core_version_title">Sunucu Yazılımı ve Minecraft Sürümü</span></div>
+          <div class="form-group">
+            <label data-i18n="perf_software_label">Sunucu Yazılımı (Core)</label>
+            <select id="perfSoftware" class="form-control">
+              <optgroup label="Plugin Servers (Bukkit / Paper)" data-i18n-label="og_sw_plugins">
+                <option value="Paper" data-i18n="sw_paper">Paper (High Performance — Recommended)</option>
+                <option value="Purpur" data-i18n="sw_purpur">Purpur (Paper + Extra Features)</option>
+                <option value="Folia" data-i18n="sw_folia">Folia (Multi-Threaded Regionized Paper)</option>
+                <option value="Pufferfish" data-i18n="sw_pufferfish">Pufferfish (Async Optimized Paper)</option>
+                <option value="Spigot" data-i18n="sw_spigot">Spigot (Classic Plugin Server)</option>
+              </optgroup>
+              <optgroup label="Modded Servers (Mods)" data-i18n-label="og_sw_mods">
+                <option value="Fabric" data-i18n="sw_fabric">Fabric (Lightweight Modern Mods)</option>
+                <option value="Forge" data-i18n="sw_forge">Forge (Classic & Big Modpacks)</option>
+                <option value="NeoForge" data-i18n="sw_neoforge">NeoForge (Modern Forge 1.20.1+)</option>
+                <option value="Quilt" data-i18n="sw_quilt">Quilt (Fabric-Compatible Mods)</option>
+              </optgroup>
+              <optgroup label="Hybrid (Mods + Plugins)" data-i18n-label="og_sw_hybrid">
+                <option value="Mohist" data-i18n="sw_mohist">Mohist (Forge Mods + Bukkit Plugins)</option>
+                <option value="Arclight" data-i18n="sw_arclight">Arclight (Forge/Fabric + Bukkit Plugins)</option>
+              </optgroup>
+              <optgroup label="Proxy Networks" data-i18n-label="og_sw_proxy">
+                <option value="Velocity" data-i18n="sw_velocity">Velocity (Modern Fast Proxy)</option>
+                <option value="Waterfall" data-i18n="sw_waterfall">Waterfall (BungeeCord Proxy)</option>
+              </optgroup>
+              <optgroup label="Vanilla" data-i18n-label="og_sw_vanilla">
+                <option value="Vanilla" data-i18n="sw_vanilla">Vanilla (Pure Official Mojang)</option>
+              </optgroup>
+            </select>
+          </div>
           <div class="form-group" style="margin-bottom:0;">
             <label data-i18n="perf_version_label">Aktif Sunucu Sürümü (1.8.9 - 26.4 & Otomatik En Son)</label>
             <select id="perfVersion" class="form-control" onchange="onPerfVersionChanged()">
@@ -3476,32 +3708,50 @@
       <div id="tab-plugins" class="tab-pane">
         <div class="tab-header">
           <div>
-            <div class="tab-title"><i class="fa-solid fa-puzzle-piece" style="color:#38bdf8;"></i> Eklenti (Plugin) ve Mod Mağazası</div>
-            <div class="tab-subtitle">Sunucunuza yüklü .jar dosyalarını yönetin ya da Modrinth ve CurseForge üzerinden tek tıkla eklenti yükleyin</div>
+            <div class="tab-title" id="pluginsTabTitle"><i class="fa-solid fa-puzzle-piece" style="color:#38bdf8;"></i> Eklenti (Plugin) ve Mod Mağazası</div>
+            <div class="tab-subtitle" id="pluginsTabSubtitle">Sunucunuza yüklü .jar dosyalarını yönetin ya da Modrinth ve CurseForge üzerinden tek tıkla yükleyin</div>
           </div>
-          <button class="btn-action" style="background:#212c39; color:#fff;" onclick="openPluginsFolder()"><i class="fa-solid fa-folder-open"></i> plugins/ Klasörünü Aç</button>
+          <button class="btn-action" id="openPluginsFolderBtn" style="background:#212c39; color:#fff;" onclick="openPluginsFolder()"><i class="fa-solid fa-folder-open"></i> plugins/ Klasörünü Aç</button>
+        </div>
+
+        <div class="bedrock-card" id="bedrockSupportCard">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <i class="fa-solid fa-mobile-screen-button" style="color:#38bdf8; font-size:16px;"></i>
+              <strong style="color:var(--text-heading); font-size:14px;" data-i18n="bedrock_title">Bedrock & Mobil Oyuncu Desteği (GeyserMC + Floodgate)</strong>
+              <span class="status-badge badge-offline" id="bedrockStatusBadge">OFF</span>
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:4px;" id="bedrockDescText" data-i18n="bedrock_desc">Telefon, tablet, Xbox ve PlayStation oyuncularının Java sunucunuza tek tıkla katılmasını sağlar.</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="btn-save" id="btnInstallBedrock" style="background:#0ea5e9; padding:8px 15px; font-size:12.5px;" onclick="installBedrockFromUI()" data-i18n="btn_install_bedrock"><i class="fa-solid fa-download"></i> Bedrock Desteği Kur</button>
+            <button class="btn-action" id="btnRemoveBedrock" style="display:none; background:rgba(248,81,73,0.16); color:#f87171; border:1px solid rgba(248,81,73,0.35); padding:8px 13px; font-size:12.5px;" onclick="removeBedrockFromUI()" data-i18n="btn_remove_bedrock"><i class="fa-solid fa-trash"></i> Kaldır</button>
+          </div>
         </div>
 
         <div class="card">
-          <div class="card-title"><i class="fa-solid fa-list-check"></i> Yüklü Eklentiler</div>
+          <div class="card-title" id="installedPluginsTitle"><i class="fa-solid fa-list-check"></i> Yüklü Eklentiler</div>
           <div id="pluginsListContainer"></div>
         </div>
 
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
             <div>
-              <div class="card-title" style="margin-bottom:2px;"><i class="fa-solid fa-store" style="color:#38bdf8;"></i> Eklenti (Plugin) Mağazası</div>
+              <div class="card-title" id="storeCardTitle" style="margin-bottom:2px;"><i class="fa-solid fa-store" style="color:#38bdf8;"></i> Eklenti (Plugin) Mağazası</div>
               <div style="font-size:12.5px; color:#8b949e;">
                 <span data-i18n="store_active_srv_lbl">Aktif Sunucu:</span> <strong id="storeServerVersionBadge" style="color:#38bdf8;">1.20.4 (Paper)</strong> &bull;
-                <span data-i18n="store_compat_hint">Sadece Paper / Spigot uyumlu eklentiler listelenir ve sunucunun sürümüne en uygun .jar dosyası otomatik indirilir. Modlar elenir.</span>
+                <span id="storeCompatHintText" data-i18n="store_compat_hint">Sunucu yazılımınıza uyumlu paketler listelenir ve sürümünüze en uygun .jar otomatik indirilir.</span>
               </div>
+            </div>
+            <div class="store-mode-switcher" id="hybridStoreModeSwitcher" style="display:none;">
+              <button type="button" class="store-mode-btn active" id="btnHybridModeMod" onclick="setHybridStoreMode('mod')" data-i18n="store_mode_mods"><i class="fa-solid fa-cubes"></i> Modlar (mods/)</button>
+              <button type="button" class="store-mode-btn" id="btnHybridModePlugin" onclick="setHybridStoreMode('plugin')" data-i18n="store_mode_plugins"><i class="fa-solid fa-puzzle-piece"></i> Eklentiler (plugins/)</button>
             </div>
           </div>
 
-          <!-- Arama ve Platform Filtresi -->
           <div class="store-search-bar">
             <div style="position:relative; flex:1; min-width:240px;">
-              <input type="text" id="storeSearchInput" class="form-control" placeholder="Eklenti ara... (Örn: Simple Voice Chat, LuckPerms, EssentialsX, WorldEdit)" data-i18n-ph="store_search_ph" onkeydown="if(event.key==='Enter') searchPluginStore()" style="padding-left:36px;">
+              <input type="text" id="storeSearchInput" class="form-control" placeholder="Eklenti veya mod ara..." data-i18n-ph="store_search_ph" onkeydown="if(event.key==='Enter') searchPluginStore()" style="padding-left:36px;">
               <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#8b949e; font-size:13px;"></i>
             </div>
             <select id="storePlatformSelect" class="form-control" style="width:200px;" onchange="searchPluginStore()">
@@ -3514,28 +3764,51 @@
             </button>
           </div>
 
-          <!-- Hızlı Öneri Etiketleri (Pills) -->
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
-            <span style="font-size:11.5px; color:#6e7681; font-weight:600;"><i class="fa-solid fa-fire"></i> Popüler:</span>
-            <span class="store-pill" style="border-color:#38bdf8; color:#38bdf8;" onclick="quickSearchStore('Simple Voice Chat')"><i class="fa-solid fa-microphone"></i> Simple Voice Chat</span>
-            <span class="store-pill" onclick="quickSearchStore('VeinMiner')">VeinMiner</span>
-            <span class="store-pill" onclick="quickSearchStore('EssentialsX')">EssentialsX</span>
-            <span class="store-pill" onclick="quickSearchStore('LuckPerms')">LuckPerms</span>
-            <span class="store-pill" onclick="quickSearchStore('WorldEdit')">WorldEdit</span>
-            <span class="store-pill" onclick="quickSearchStore('Vault')">Vault</span>
-            <span class="store-pill" onclick="quickSearchStore('Chunky')">Chunky</span>
-            <span class="store-pill" onclick="quickSearchStore('ClearLag')">ClearLag</span>
-            <span class="store-pill" onclick="quickSearchStore('SkinsRestorer')">SkinsRestorer</span>
-            <span class="store-pill" onclick="quickSearchStore('Dynmap')">Dynmap</span>
-            <span class="store-pill" onclick="quickSearchStore('ViaVersion')">ViaVersion</span>
-          </div>
+          <div id="storeQuickPillsContainer" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px;"></div>
 
-          <!-- Mağaza Sonuçları Grid -->
           <div id="storeResultsContainer" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:14px; min-height:120px;">
             <div style="grid-column: 1 / -1; padding:30px; text-align:center; color:#8b949e; font-size:13px;">
               <i class="fa-solid fa-spinner fa-spin" style="font-size:24px; margin-bottom:10px; display:block; color:#38bdf8;"></i>
-              Popüler eklentiler yükleniyor...
+              Yükleniyor...
             </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent);"></i> <span data-i18n="tpl_section_title">Tek Tıkla Hazır Şablonlar & Modrinth Modpack (.mrpack) Kurucu</span></div>
+          <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;" data-i18n="tpl_section_desc">Hazır eklenti/mod paketlerini tek tıkla kurun veya Modrinth üzerinden tam .mrpack mod paketleri arayıp yükleyin.</div>
+
+          <div class="template-grid">
+            <div class="template-card">
+              <div>
+                <div style="font-weight:700; color:var(--text-heading); font-size:13.5px;" data-i18n="tpl_card_smp_title">Survival SMP Starter</div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;" data-i18n="tpl_card_smp_desc">EssentialsX, LuckPerms, Vault, Chunky ve Simple Voice Chat (Paper/Purpur)</div>
+              </div>
+              <button class="btn-action" style="background:var(--accent); color:#fff; padding:7px 12px; font-size:12px; align-self:flex-start;" onclick="applyTemplateToActiveServer('survival_smp', this)" data-i18n="btn_apply_tpl"><i class="fa-solid fa-bolt"></i> Şablonu Kur</button>
+            </div>
+            <div class="template-card">
+              <div>
+                <div style="font-weight:700; color:var(--text-heading); font-size:13.5px;" data-i18n="tpl_card_perf_title">Lag-Free Performance Pack</div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;" data-i18n="tpl_card_perf_desc">Spark, Chunky ve ViaVersion ile düşük gecikmeli performans kurulumu</div>
+              </div>
+              <button class="btn-action" style="background:var(--accent); color:#fff; padding:7px 12px; font-size:12px; align-self:flex-start;" onclick="applyTemplateToActiveServer('performance_pack', this)" data-i18n="btn_apply_tpl"><i class="fa-solid fa-bolt"></i> Şablonu Kur</button>
+            </div>
+            <div class="template-card">
+              <div>
+                <div style="font-weight:700; color:var(--text-heading); font-size:13.5px;" data-i18n="tpl_card_mod_title">Modded Fabric Starter</div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;" data-i18n="tpl_card_mod_desc">Fabric API, Lithium, FerriteCore ve Simple Voice Chat (Fabric/Quilt)</div>
+              </div>
+              <button class="btn-action" style="background:var(--accent); color:#fff; padding:7px 12px; font-size:12px; align-self:flex-start;" onclick="applyTemplateToActiveServer('modded_fabric', this)" data-i18n="btn_apply_tpl"><i class="fa-solid fa-bolt"></i> Şablonu Kur</button>
+            </div>
+          </div>
+
+          <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-card);">
+            <div style="font-size:13px; font-weight:700; color:var(--text-heading); margin-bottom:10px;"><i class="fa-solid fa-boxes-stacked" style="color:#1bd96a; margin-right:6px;"></i><span data-i18n="modpack_search_title">Modrinth Modpack (.mrpack) Ara ve Kur</span></div>
+            <div class="store-search-bar" style="margin-bottom:12px;">
+              <input type="text" id="modpackSearchInput" class="form-control" style="flex:1;" placeholder="Modpack ara... (Örn: Fabulously Optimized, Better MC, Cobblemon, Prominence)" data-i18n-ph="modpack_search_ph" onkeydown="if(event.key==='Enter') searchModpacksFromUI()">
+              <button class="btn-save" style="background:#1bd96a; color:#0b1116; padding:8px 16px; font-size:12.5px;" onclick="searchModpacksFromUI()" data-i18n="btn_search_modpacks"><i class="fa-solid fa-magnifying-glass"></i> Modpack Ara</button>
+            </div>
+            <div id="modpacksResultsContainer" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:12px;"></div>
           </div>
         </div>
       </div>
@@ -3905,6 +4178,131 @@
           </div>
           <div id="sharesListContainer"></div>
         </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+            <div class="card-title" style="margin-bottom:0;"><i class="fa-solid fa-globe" style="color:#38bdf8;"></i> <span data-i18n="pub_status_title">Herkese Açık Canlı Sunucu Durum Sayfası</span></div>
+            <label class="switch">
+              <input type="checkbox" id="publicStatusToggle" onchange="togglePublicStatusFromUI(this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div style="font-size:12.5px; color:var(--text-muted);" data-i18n="pub_status_desc">Aktifleştirildiğinde oyuncular giriş yapmadan sunucunun çevrimiçi durumunu, oyuncu sayısını ve IP adresini görebilir.</div>
+          <div class="public-status-url-box" id="publicStatusUrlBox" style="display:none;">
+            <span id="publicStatusUrlText" style="flex:1; word-break:break-all;">https://furnacehosting.com/status.html</span>
+            <button class="btn-action" style="background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--border-card); padding:5px 10px; font-size:11.5px;" onclick="copyPublicStatusUrl()" data-i18n="copy_btn"><i class="fa-regular fa-copy"></i> Kopyala</button>
+            <button class="btn-action" style="background:var(--accent); color:#fff; padding:5px 10px; font-size:11.5px;" onclick="openPublicStatusUrl()" data-i18n="btn_open_status_page"><i class="fa-solid fa-up-right-from-square"></i> Aç</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <div class="card-title" style="margin-bottom:2px;"><i class="fa-solid fa-clock-rotate-left" style="color:#f59e0b;"></i> <span data-i18n="audit_title">Uzaktan İşlem Geçmişi (Audit Log)</span></div>
+              <div style="font-size:12px; color:var(--text-muted);" data-i18n="audit_desc">Web Panel üzerinden bu sunucuda yapılan tüm güç, konsol, oyuncu, dosya ve eklenti işlemleri burada kaydedilir.</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-action" style="background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--border-card); padding:6px 11px; font-size:12px;" onclick="loadShareAuditLog()" data-i18n="btn_refresh_audit"><i class="fa-solid fa-rotate"></i> Yenile</button>
+              <button class="btn-action" style="background:rgba(248,81,73,0.16); color:#f87171; border:1px solid rgba(248,81,73,0.35); padding:6px 11px; font-size:12px;" onclick="clearShareAuditLogFromUI()" data-i18n="btn_clear_audit"><i class="fa-solid fa-trash"></i> Temizle</button>
+            </div>
+          </div>
+          <div id="shareAuditLogContainer"></div>
+        </div>
+      </div>
+
+      <div id="tab-automation" class="tab-pane">
+        <div class="tab-header">
+          <div>
+            <div class="tab-title"><i class="fa-brands fa-discord" style="color:#5865f2;"></i> <span data-i18n="auto_tab_title">Otomasyon, Zamanlayıcı & Discord Bildirimleri</span></div>
+            <div class="tab-subtitle" data-i18n="auto_tab_sub">Discord Webhook uyarıları, boşta otomatik kapatma ve zamanlanmış sunucu görevleri</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <div class="card-title" style="margin-bottom:0;"><i class="fa-brands fa-discord" style="color:#5865f2;"></i> <span data-i18n="discord_card_title">Discord Webhook Bildirimleri</span></div>
+            <label class="switch">
+              <input type="checkbox" id="discordEnabledToggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label data-i18n="discord_url_label">Discord Webhook URL</label>
+            <input type="text" id="discordWebhookUrl" class="form-control" placeholder="https://discord.com/api/webhooks/..." data-i18n-ph="discord_url_ph">
+          </div>
+          <div style="font-size:12px; font-weight:700; color:var(--text-heading); text-transform:uppercase; letter-spacing:0.35px;" data-i18n="discord_events_heading">Gönderilecek Bildirim Olayları</div>
+          <div class="discord-events-grid">
+            <label class="share-code-perm-chip"><input type="checkbox" id="discEvStart" checked><span data-i18n="disc_ev_start">Sunucu Açıldığında</span></label>
+            <label class="share-code-perm-chip"><input type="checkbox" id="discEvStop" checked><span data-i18n="disc_ev_stop">Sunucu Kapandığında</span></label>
+            <label class="share-code-perm-chip"><input type="checkbox" id="discEvCrash" checked><span data-i18n="disc_ev_crash">Çökme (Crash) Olduğunda</span></label>
+            <label class="share-code-perm-chip"><input type="checkbox" id="discEvPlayer" checked><span data-i18n="disc_ev_player">Oyuncu Giriş / Çıkış</span></label>
+            <label class="share-code-perm-chip"><input type="checkbox" id="discEvAntibot" checked><span data-i18n="disc_ev_antibot">Anti-Bot IP Ban</span></label>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn-save" onclick="saveDiscordSettingsFromUI()" data-i18n="btn_save_discord"><i class="fa-solid fa-floppy-disk"></i> Discord Ayarlarını Kaydet</button>
+            <button class="btn-action" style="background:#5865f2; color:#fff; padding:8px 14px; font-size:12.5px;" onclick="testDiscordWebhookFromUI()" data-i18n="btn_test_discord"><i class="fa-solid fa-paper-plane"></i> Test Mesajı Gönder</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <div>
+              <div class="card-title" style="margin-bottom:2px;"><i class="fa-solid fa-moon" style="color:#f59e0b;"></i> <span data-i18n="idle_card_title">Boşta Otomatik Kapatma (Idle Auto-Shutdown)</span></div>
+              <div style="font-size:12px; color:var(--text-muted);" data-i18n="idle_card_desc">Sunucuda hiç oyuncu kalmadığında belirlenen dakika sonunda sunucuyu güvenli şekilde kapatarak RAM ve elektrik tasarrufu sağlar.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="idleShutdownToggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-top:12px;">
+            <div class="form-group" style="margin-bottom:0; width:220px;">
+              <label data-i18n="idle_minutes_label">Boşta Bekleme Süresi (Dakika)</label>
+              <input type="number" id="idleShutdownMinutes" class="form-control" min="5" max="1440" value="30">
+            </div>
+            <button class="btn-save" onclick="saveIdleShutdownFromUI()" data-i18n="btn_save_idle"><i class="fa-solid fa-floppy-disk"></i> Kaydet</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fa-solid fa-clock" style="color:#38bdf8;"></i> <span data-i18n="sched_card_title">Zamanlanmış Görevler (Scheduled Tasks)</span></div>
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;" data-i18n="sched_card_desc">Sunucu çalışırken belirli aralıklarla veya her gün sabit saatte otomatik yedek alma, yeniden başlatma veya özel konsol komutu çalıştırın.</div>
+          <div class="form-grid" style="margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label data-i18n="sched_name_label">Görev Adı</label>
+              <input type="text" id="schedTaskName" class="form-control" placeholder="Örn: Gece Restart" data-i18n-ph="sched_name_ph">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label data-i18n="sched_action_label">İşlem Türü</label>
+              <select id="schedTaskAction" class="form-control" onchange="onSchedActionChange()">
+                <option value="backup" data-i18n="sched_act_backup">Tam Yedek Al (Backup)</option>
+                <option value="restart" data-i18n="sched_act_restart">Sunucuyu Yeniden Başlat (Restart)</option>
+                <option value="command" data-i18n="sched_act_command">Konsol Komutu Çalıştır</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label data-i18n="sched_type_label">Zamanlama Tipi</label>
+              <select id="schedTaskType" class="form-control" onchange="onSchedTypeChange()">
+                <option value="interval" data-i18n="sched_type_interval">Her X Dakikada Bir</option>
+                <option value="daily" data-i18n="sched_type_daily">Her Gün Belirli Saatte (HH:MM)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;" id="schedIntervalWrap">
+              <label data-i18n="sched_interval_label">Aralık (Dakika)</label>
+              <input type="number" id="schedTaskInterval" class="form-control" min="5" max="10080" value="120">
+            </div>
+            <div class="form-group" style="margin-bottom:0; display:none;" id="schedDailyWrap">
+              <label data-i18n="sched_daily_label">Günlük Saat (24s)</label>
+              <input type="time" id="schedTaskDailyTime" class="form-control" value="04:00">
+            </div>
+            <div class="form-group" style="margin-bottom:0; display:none;" id="schedCmdWrap">
+              <label data-i18n="sched_cmd_label">Konsol Komutu</label>
+              <input type="text" id="schedTaskCommand" class="form-control" placeholder="say Sunucu 5 dk içinde yeniden başlayacak!" data-i18n-ph="sched_cmd_ph">
+            </div>
+          </div>
+          <button class="btn-save" style="background:#1f6feb; margin-bottom:16px;" onclick="addScheduledTaskFromUI()" data-i18n="btn_add_task"><i class="fa-solid fa-plus"></i> Görev Ekle</button>
+          <div id="scheduledTasksContainer"></div>
+        </div>
       </div>
 
     </main>
@@ -3958,6 +4356,10 @@
     let lastStatsSnapshot = null;
     let lastRenderedConsoleText = '';
     let consoleAutoScroll = true;
+    let activeStoreContentMode = 'plugin';
+    let activeServerContentInfo = null;
+    let latestUpdateUrl = '';
+    let lastPublicStatusUrl = '';
 
     // ==================== UYGULAMA İÇİ UYARI / ONAY KUTUSU ====================
     function showAppDialog(message, isConfirm = false) {
@@ -4099,10 +4501,100 @@
         theme_blue_short: "Mavi",
         theme_white_short: "Beyaz",
         theme_oled_short: "OLED",
-        sw_paper: "Paper / Purpur (Önerilen)",
-        sw_vanilla: "Vanilla (Saf Mojang)",
-        sw_fabric: "Fabric (Modlu)",
-        sw_forge: "Forge (Modlu)",
+        sw_paper: "Paper (Yüksek Performans — Önerilen)",
+        sw_purpur: "Purpur (Paper + Ekstra Özellikler)",
+        sw_folia: "Folia (Çok Çekirdekli Bölgesel Paper)",
+        sw_pufferfish: "Pufferfish (Asenkron Optimize Paper)",
+        sw_spigot: "Spigot (Klasik Eklenti Sunucusu)",
+        sw_vanilla: "Vanilla (Saf Resmi Mojang)",
+        sw_fabric: "Fabric (Hafif Modern Modlar)",
+        sw_forge: "Forge (Klasik & Büyük Mod Paketleri)",
+        sw_neoforge: "NeoForge (Modern Forge 1.20.1+)",
+        sw_quilt: "Quilt (Fabric Uyumlu Modlar)",
+        sw_mohist: "Mohist (Forge Mod + Bukkit Eklenti)",
+        sw_arclight: "Arclight (Forge/Fabric + Bukkit Eklenti)",
+        sw_velocity: "Velocity (Modern Hızlı Proxy)",
+        sw_waterfall: "Waterfall (BungeeCord Uyumlu Proxy)",
+        og_sw_plugins: "Eklenti Sunucuları (Bukkit / Paper)",
+        og_sw_mods: "Modlu Sunucular (Mods)",
+        og_sw_hybrid: "Hibrit (Mod + Eklenti)",
+        og_sw_proxy: "Proxy Ağları",
+        og_sw_vanilla: "Vanilla",
+        modal_template_label: "Başlangıç Şablonu (İsteğe Bağlı)",
+        tpl_none: "Yok (Boş Sunucu)",
+        tpl_survival: "Survival SMP Başlangıç (Paper + EssentialsX, LuckPerms, Vault, Chunky, Voice Chat)",
+        tpl_perf: "Lag-Önleyici Performans Paketi (Purpur + Spark, Chunky, ViaVersion)",
+        tpl_fabric: "Modlu Fabric Başlangıç (Fabric + Fabric API, Lithium, FerriteCore, Voice Chat)",
+        btn_app_prefs: '<i class="fa-solid fa-gear"></i> Uygulama Ayarları',
+        btn_download_update: '<i class="fa-solid fa-download"></i> Güncellemeyi İndir',
+        sys_prefs_title: "Uygulama & Sistem Tepsisi Ayarları",
+        sys_tray_title: "Kapatınca Sistem Tepsisine Küçült",
+        sys_tray_desc: "Pencereyi kapatsanız bile sunucularınız ve Web Panel relay arka planda çalışmaya devam eder (Windows).",
+        sys_autostart_title: "Bilgisayar Açılışında Otomatik Başlat",
+        sys_autostart_desc: "Oturum açıldığında Furnace Hosting otomatik olarak başlar.",
+        btn_hide_tray: '<i class="fa-solid fa-window-minimize"></i> Tepsiye Küçült',
+        btn_quit_completely: '<i class="fa-solid fa-power-off"></i> Tamamen Çık',
+        nav_automation: "Otomasyon & Discord",
+        perf_core_version_title: "Sunucu Yazılımı ve Minecraft Sürümü",
+        perf_software_label: "Sunucu Yazılımı (Core)",
+        bedrock_title: "Bedrock & Mobil Oyuncu Desteği (GeyserMC + Floodgate)",
+        bedrock_desc: "Telefon, tablet, Xbox ve PlayStation oyuncularının Java sunucunuza tek tıkla katılmasını sağlar.",
+        btn_install_bedrock: '<i class="fa-solid fa-download"></i> Bedrock Desteği Kur',
+        btn_remove_bedrock: '<i class="fa-solid fa-trash"></i> Kaldır',
+        store_mode_mods: '<i class="fa-solid fa-cubes"></i> Modlar (mods/)',
+        store_mode_plugins: '<i class="fa-solid fa-puzzle-piece"></i> Eklentiler (plugins/)',
+        tpl_section_title: "Tek Tıkla Hazır Şablonlar & Modrinth Modpack (.mrpack) Kurucu",
+        tpl_section_desc: "Hazır eklenti/mod paketlerini tek tıkla kurun veya Modrinth üzerinden tam .mrpack mod paketleri arayıp yükleyin.",
+        tpl_card_smp_title: "Survival SMP Başlangıç",
+        tpl_card_smp_desc: "EssentialsX, LuckPerms, Vault, Chunky ve Simple Voice Chat (Paper/Purpur)",
+        tpl_card_perf_title: "Lag-Önleyici Performans Paketi",
+        tpl_card_perf_desc: "Spark, Chunky ve ViaVersion ile düşük gecikmeli performans kurulumu",
+        tpl_card_mod_title: "Modlu Fabric Başlangıç",
+        tpl_card_mod_desc: "Fabric API, Lithium, FerriteCore ve Simple Voice Chat (Fabric/Quilt)",
+        btn_apply_tpl: '<i class="fa-solid fa-bolt"></i> Şablonu Kur',
+        modpack_search_title: "Modrinth Modpack (.mrpack) Ara ve Kur",
+        modpack_search_ph: "Modpack ara... (Örn: Fabulously Optimized, Better MC, Cobblemon, Prominence)",
+        btn_search_modpacks: '<i class="fa-solid fa-magnifying-glass"></i> Modpack Ara',
+        pub_status_title: "Herkese Açık Canlı Sunucu Durum Sayfası",
+        pub_status_desc: "Aktifleştirildiğinde oyuncular giriş yapmadan sunucunun çevrimiçi durumunu, oyuncu sayısını ve IP adresini görebilir.",
+        btn_open_status_page: '<i class="fa-solid fa-up-right-from-square"></i> Aç',
+        audit_title: "Uzaktan İşlem Geçmişi (Audit Log)",
+        audit_desc: "Web Panel üzerinden bu sunucuda yapılan tüm güç, konsol, oyuncu, dosya ve eklenti işlemleri burada kaydedilir.",
+        btn_refresh_audit: '<i class="fa-solid fa-rotate"></i> Yenile',
+        btn_clear_audit: '<i class="fa-solid fa-trash"></i> Temizle',
+        auto_tab_title: "Otomasyon, Zamanlayıcı & Discord Bildirimleri",
+        auto_tab_sub: "Discord Webhook uyarıları, boşta otomatik kapatma ve zamanlanmış sunucu görevleri",
+        discord_card_title: "Discord Webhook Bildirimleri",
+        discord_url_label: "Discord Webhook URL",
+        discord_url_ph: "https://discord.com/api/webhooks/...",
+        discord_events_heading: "Gönderilecek Bildirim Olayları",
+        disc_ev_start: "Sunucu Açıldığında",
+        disc_ev_stop: "Sunucu Kapandığında",
+        disc_ev_crash: "Çökme (Crash) Olduğunda",
+        disc_ev_player: "Oyuncu Giriş / Çıkış",
+        disc_ev_antibot: "Anti-Bot IP Ban",
+        btn_save_discord: '<i class="fa-solid fa-floppy-disk"></i> Discord Ayarlarını Kaydet',
+        btn_test_discord: '<i class="fa-solid fa-paper-plane"></i> Test Mesajı Gönder',
+        idle_card_title: "Boşta Otomatik Kapatma (Idle Auto-Shutdown)",
+        idle_card_desc: "Sunucuda hiç oyuncu kalmadığında belirlenen dakika sonunda sunucuyu güvenli şekilde kapatarak RAM ve elektrik tasarrufu sağlar.",
+        idle_minutes_label: "Boşta Bekleme Süresi (Dakika)",
+        btn_save_idle: '<i class="fa-solid fa-floppy-disk"></i> Kaydet',
+        sched_card_title: "Zamanlanmış Görevler (Scheduled Tasks)",
+        sched_card_desc: "Sunucu çalışırken belirli aralıklarla veya her gün sabit saatte otomatik yedek alma, yeniden başlatma veya özel konsol komutu çalıştırın.",
+        sched_name_label: "Görev Adı",
+        sched_name_ph: "Örn: Gece Restart",
+        sched_action_label: "İşlem Türü",
+        sched_act_backup: "Tam Yedek Al (Backup)",
+        sched_act_restart: "Sunucuyu Yeniden Başlat (Restart)",
+        sched_act_command: "Konsol Komutu Çalıştır",
+        sched_type_label: "Zamanlama Tipi",
+        sched_type_interval: "Her X Dakikada Bir",
+        sched_type_daily: "Her Gün Belirli Saatte (HH:MM)",
+        sched_interval_label: "Aralık (Dakika)",
+        sched_daily_label: "Günlük Saat (24s)",
+        sched_cmd_label: "Konsol Komutu",
+        sched_cmd_ph: "say Sunucu 5 dk içinde yeniden başlayacak!",
+        btn_add_task: '<i class="fa-solid fa-plus"></i> Görev Ekle',
         ver_1214_pop: "1.21.4 (Popüler)",
         create_server_btn: '<i class="fa-solid fa-plus"></i> Yeni Sunucu Oluştur',
         my_servers: "Sunucularım",
@@ -4363,10 +4855,100 @@
         theme_blue_short: "Blue",
         theme_white_short: "White",
         theme_oled_short: "OLED",
-        sw_paper: "Paper / Purpur (Recommended)",
-        sw_vanilla: "Vanilla (Pure Mojang)",
-        sw_fabric: "Fabric (Modded)",
-        sw_forge: "Forge (Modded)",
+        sw_paper: "Paper (High Performance — Recommended)",
+        sw_purpur: "Purpur (Paper + Extra Features)",
+        sw_folia: "Folia (Multi-Threaded Regionized Paper)",
+        sw_pufferfish: "Pufferfish (Async Optimized Paper)",
+        sw_spigot: "Spigot (Classic Plugin Server)",
+        sw_vanilla: "Vanilla (Pure Official Mojang)",
+        sw_fabric: "Fabric (Lightweight Modern Mods)",
+        sw_forge: "Forge (Classic & Big Modpacks)",
+        sw_neoforge: "NeoForge (Modern Forge 1.20.1+)",
+        sw_quilt: "Quilt (Fabric-Compatible Mods)",
+        sw_mohist: "Mohist (Forge Mods + Bukkit Plugins)",
+        sw_arclight: "Arclight (Forge/Fabric + Bukkit Plugins)",
+        sw_velocity: "Velocity (Modern Fast Proxy)",
+        sw_waterfall: "Waterfall (BungeeCord Proxy)",
+        og_sw_plugins: "Plugin Servers (Bukkit / Paper)",
+        og_sw_mods: "Modded Servers (Mods)",
+        og_sw_hybrid: "Hybrid (Mods + Plugins)",
+        og_sw_proxy: "Proxy Networks",
+        og_sw_vanilla: "Vanilla",
+        modal_template_label: "Starter Template (Optional)",
+        tpl_none: "None (Empty Server)",
+        tpl_survival: "Survival SMP Starter (Paper + EssentialsX, LuckPerms, Vault, Chunky, Voice Chat)",
+        tpl_perf: "Lag-Free Performance Pack (Purpur + Spark, Chunky, ViaVersion)",
+        tpl_fabric: "Modded Fabric Starter (Fabric + Fabric API, Lithium, FerriteCore, Voice Chat)",
+        btn_app_prefs: '<i class="fa-solid fa-gear"></i> App Settings',
+        btn_download_update: '<i class="fa-solid fa-download"></i> Download Update',
+        sys_prefs_title: "App & System Tray Settings",
+        sys_tray_title: "Minimize to System Tray on Close",
+        sys_tray_desc: "Keep your servers and Web Panel relay running in the background when you close the window (Windows).",
+        sys_autostart_title: "Start Automatically with OS",
+        sys_autostart_desc: "Launch Furnace Hosting automatically when you log into your computer.",
+        btn_hide_tray: '<i class="fa-solid fa-window-minimize"></i> Minimize to Tray',
+        btn_quit_completely: '<i class="fa-solid fa-power-off"></i> Quit Completely',
+        nav_automation: "Automation & Discord",
+        perf_core_version_title: "Server Software & Minecraft Version",
+        perf_software_label: "Server Software (Core)",
+        bedrock_title: "Bedrock & Mobile Crossplay (GeyserMC + Floodgate)",
+        bedrock_desc: "Let phone, tablet, Xbox, and PlayStation Bedrock players join your Java server with one click.",
+        btn_install_bedrock: '<i class="fa-solid fa-download"></i> Install Bedrock Support',
+        btn_remove_bedrock: '<i class="fa-solid fa-trash"></i> Remove',
+        store_mode_mods: '<i class="fa-solid fa-cubes"></i> Mods (mods/)',
+        store_mode_plugins: '<i class="fa-solid fa-puzzle-piece"></i> Plugins (plugins/)',
+        tpl_section_title: "1-Click Starter Templates & Modrinth Modpack (.mrpack) Installer",
+        tpl_section_desc: "Install ready-to-play plugin/mod bundles in one click or search and install full Modrinth .mrpack modpacks.",
+        tpl_card_smp_title: "Survival SMP Starter",
+        tpl_card_smp_desc: "EssentialsX, LuckPerms, Vault, Chunky, and Simple Voice Chat (Paper/Purpur)",
+        tpl_card_perf_title: "Lag-Free Performance Pack",
+        tpl_card_perf_desc: "Spark, Chunky, and ViaVersion for low-latency performance tuning",
+        tpl_card_mod_title: "Modded Fabric Starter",
+        tpl_card_mod_desc: "Fabric API, Lithium, FerriteCore, and Simple Voice Chat (Fabric/Quilt)",
+        btn_apply_tpl: '<i class="fa-solid fa-bolt"></i> Apply Template',
+        modpack_search_title: "Search & Install Modrinth Modpacks (.mrpack)",
+        modpack_search_ph: "Search modpacks... (e.g. Fabulously Optimized, Better MC, Cobblemon, Prominence)",
+        btn_search_modpacks: '<i class="fa-solid fa-magnifying-glass"></i> Search Modpacks',
+        pub_status_title: "Public Live Server Status Page",
+        pub_status_desc: "When enabled, players can check live online status, player count, MOTD, and copy the IP without logging in.",
+        btn_open_status_page: '<i class="fa-solid fa-up-right-from-square"></i> Open',
+        audit_title: "Remote Activity Audit Log",
+        audit_desc: "Every power, console, player, file, and plugin/mod action triggered from the Web Panel is logged here.",
+        btn_refresh_audit: '<i class="fa-solid fa-rotate"></i> Refresh',
+        btn_clear_audit: '<i class="fa-solid fa-trash"></i> Clear',
+        auto_tab_title: "Automation, Scheduler & Discord Notifications",
+        auto_tab_sub: "Discord Webhook alerts, idle auto-shutdown, and scheduled server tasks",
+        discord_card_title: "Discord Webhook Notifications",
+        discord_url_label: "Discord Webhook URL",
+        discord_url_ph: "https://discord.com/api/webhooks/...",
+        discord_events_heading: "Notification Events",
+        disc_ev_start: "When Server Goes Online",
+        disc_ev_stop: "When Server Stops",
+        disc_ev_crash: "On Server Crash",
+        disc_ev_player: "Player Join / Leave",
+        disc_ev_antibot: "Anti-Bot IP Ban",
+        btn_save_discord: '<i class="fa-solid fa-floppy-disk"></i> Save Discord Settings',
+        btn_test_discord: '<i class="fa-solid fa-paper-plane"></i> Send Test Message',
+        idle_card_title: "Idle Auto-Shutdown",
+        idle_card_desc: "Automatically stops the server cleanly when 0 players remain online for the configured duration to save RAM and power.",
+        idle_minutes_label: "Idle Wait Time (Minutes)",
+        btn_save_idle: '<i class="fa-solid fa-floppy-disk"></i> Save',
+        sched_card_title: "Scheduled Tasks",
+        sched_card_desc: "Run automated backups, restarts, or custom console commands on a recurring interval or daily schedule while online.",
+        sched_name_label: "Task Name",
+        sched_name_ph: "e.g. Nightly Restart",
+        sched_action_label: "Action Type",
+        sched_act_backup: "Create Full Backup",
+        sched_act_restart: "Restart Server",
+        sched_act_command: "Run Console Command",
+        sched_type_label: "Schedule Mode",
+        sched_type_interval: "Every X Minutes",
+        sched_type_daily: "Daily at Fixed Time (HH:MM)",
+        sched_interval_label: "Interval (Minutes)",
+        sched_daily_label: "Daily Time (24h)",
+        sched_cmd_label: "Console Command",
+        sched_cmd_ph: "say Server restarting in 5 minutes!",
+        btn_add_task: '<i class="fa-solid fa-plus"></i> Add Task',
         ver_1214_pop: "1.21.4 (Popular)",
         create_server_btn: '<i class="fa-solid fa-plus"></i> Create New Server',
         my_servers: "My Servers",
@@ -5330,12 +5912,21 @@
     }
     function closeCreateModal() { document.getElementById('createModal').classList.remove('active'); }
 
+    function onCreateTemplateChanged(tplId) {
+      const selSw = document.getElementById('selectSoftware');
+      if (!selSw) return;
+      if (tplId === 'survival_smp') selSw.value = 'Paper';
+      else if (tplId === 'performance_pack') selSw.value = 'Purpur';
+      else if (tplId === 'modded_fabric') selSw.value = 'Fabric';
+    }
+
     async function submitCreateServer() {
       const name = document.getElementById('inputServerName').value.trim();
       const software = document.getElementById('selectSoftware').value;
       const version = document.getElementById('selectVersion').value;
       const ram = document.getElementById('selectRam').value;
       const subRaw = document.getElementById('inputServerSubdomain')?.value || '';
+      const tplId = document.getElementById('selectCreateTemplate')?.value || '';
       if (!name) return alert(L('Please enter a server name!', 'Lütfen sunucu adı girin!'));
 
       const vSub = validateSubdomainClient(subRaw);
@@ -5352,8 +5943,18 @@
         const res = await window.pywebview.api.create_server(name, software, version, ram, vSub.sub);
         if (res.success) {
           closeCreateModal();
+          const tplSel = document.getElementById('selectCreateTemplate');
+          if (tplSel) tplSel.value = '';
           await loadServers();
-          enterServer(res.server.id);
+          await enterServer(res.server.id);
+          if (tplId && typeof window.pywebview.api.apply_server_template === 'function') {
+            alert(L('Server created! Installing selected starter template packages in the background...', 'Sunucu oluşturuldu! Seçilen başlangıç şablonu paketleri kuruluyor...'));
+            const tRes = await window.pywebview.api.apply_server_template(res.server.id, tplId);
+            if (tRes && tRes.success) {
+              alert(tRes.message || L('Template installed!', 'Şablon kuruldu!'));
+              await loadPlugins();
+            }
+          }
         } else alert(L('Error: ', 'Hata: ') + res.error);
       }
     }
@@ -5401,6 +6002,8 @@
       document.getElementById('view-server-panel').classList.add('active');
 
       hasLoadedPluginStore = false;
+      activeStoreContentMode = 'plugin';
+      activeServerContentInfo = null;
       fmCurrentPath = '';
       fmEditingPath = null;
       fmEditorDirty = false;
@@ -5430,6 +6033,8 @@
       await loadPortsInfo();
       await loadAdvancedSettings();
       await loadServerShares();
+      await loadAutomationSettings();
+      await loadShareAuditLog();
       startStatsPolling();
     }
 
@@ -5483,6 +6088,10 @@
           loadAdvancedSettings();
         } else if (tabId === 'tab-sharing') {
           loadServerShares();
+          loadShareAuditLog();
+          loadPublicStatusToggle();
+        } else if (tabId === 'tab-automation') {
+          loadAutomationSettings();
         }
       }
       if (tabId !== 'tab-ports') {
@@ -6495,6 +7104,13 @@
         latestMcVersion = perf.latest_mc_version;
         refreshLatestVersionOptionLabels();
       }
+      const perfSwSel = document.getElementById('perfSoftware');
+      if (perfSwSel) {
+        let swVal = String(perf.software || activeServer.software || 'Paper').trim();
+        if (swVal.toLowerCase().includes('paper') || swVal.toLowerCase().includes('bukkit')) swVal = 'Paper';
+        const matchOpt = Array.from(perfSwSel.options).find(o => o.value.toLowerCase() === swVal.toLowerCase());
+        perfSwSel.value = matchOpt ? matchOpt.value : 'Paper';
+      }
       const perfVerSel = document.getElementById('perfVersion');
       if (perfVerSel) {
         if (perf.auto_latest) {
@@ -6526,17 +7142,24 @@
       const jp = document.getElementById('perfJavaPath').value;
       const flags = document.getElementById('perfFlags').value;
       const ver = document.getElementById('perfVersion').value;
+      const sw = document.getElementById('perfSoftware')?.value || activeServer.software || 'Paper';
 
-      const res = await window.pywebview.api.save_performance_settings(activeServer.id, minR, maxR, jp, flags, ver);
+      const res = await window.pywebview.api.save_performance_settings(activeServer.id, minR, maxR, jp, flags, ver, sw);
       if (res.success) {
+        const swChanged = (res.software || sw) !== activeServer.software;
         activeServer.ram_min = minR;
         activeServer.ram_max = maxR;
         activeServer.version = res.version || (ver === 'latest' ? latestMcVersion : ver);
+        activeServer.software = res.software || sw;
         activeServer.auto_latest = (ver === 'latest');
         document.getElementById('dashRamVal').innerText = `${maxR} GB`;
         document.getElementById('dashVersionVal').innerText = `${activeServer.software} ${activeServer.version}`;
+        if (swChanged) {
+          hasLoadedPluginStore = false;
+          activeServerContentInfo = null;
+        }
         onPerfVersionChanged();
-        alert(L('Performance, RAM, and Version settings saved successfully!', 'Performans, RAM ve Sürüm ayarları başarıyla kaydedildi!'));
+        alert(L('Performance, Software, RAM, and Version settings saved successfully!', 'Performans, Yazılım, RAM ve Sürüm ayarları başarıyla kaydedildi!'));
       } else {
         alert(L('Error: ', 'Hata: ') + (res.error || L('Could not save', 'Kaydedilemedi')));
       }
@@ -6544,27 +7167,208 @@
 
     // ----------------- MODÜL 5: EKLENTİ (PLUGIN) YÖNETİMİ & MAĞAZA -----------------
 
+    function renderStoreQuickPills(mode) {
+      const wrap = document.getElementById('storeQuickPillsContainer');
+      if (!wrap) return;
+      const pills = mode === 'mod'
+        ? [
+            { q: 'Fabric API', accent: true },
+            { q: 'Lithium', accent: true },
+            { q: 'FerriteCore' },
+            { q: 'Simple Voice Chat' },
+            { q: 'Spark' },
+            { q: 'Chunky' },
+            { q: 'Create' },
+            { q: 'JEI' },
+            { q: 'Waystones' },
+            { q: 'Xaero\'s World Map' }
+          ]
+        : [
+            { q: 'Simple Voice Chat', accent: true },
+            { q: 'EssentialsX' },
+            { q: 'LuckPerms' },
+            { q: 'WorldEdit' },
+            { q: 'Vault' },
+            { q: 'Chunky' },
+            { q: 'Spark' },
+            { q: 'SkinsRestorer' },
+            { q: 'ViaVersion' },
+            { q: 'Dynmap' }
+          ];
+      let html = `<span style="font-size:11.5px; color:#6e7681; font-weight:600;"><i class="fa-solid fa-fire"></i> ${L('Popular:', 'Popüler:')}</span>`;
+      pills.forEach(it => {
+        const safeQ = String(it.q).replace(/'/g, "\\'");
+        const style = it.accent ? ' style="border-color:#38bdf8; color:#38bdf8;"' : '';
+        html += `<span class="store-pill"${style} onclick="quickSearchStore('${safeQ}')">${escapeHtmlSafe(it.q)}</span>`;
+      });
+      wrap.innerHTML = html;
+    }
+
+    function updatePluginsTabForSoftware(info) {
+      activeServerContentInfo = info || null;
+      const prof = (info && info.profile) || { mode: 'plugin', primary_dir: 'plugins', id: (activeServer && activeServer.software) || 'Paper' };
+      const swName = (info && info.software) || (activeServer && activeServer.software) || 'Paper';
+      const isMod = prof.mode === 'mod';
+      const isHybrid = prof.mode === 'hybrid';
+      const isVanilla = prof.mode === 'none';
+
+      if (isMod) {
+        activeStoreContentMode = 'mod';
+      } else if (!isHybrid) {
+        activeStoreContentMode = 'plugin';
+      } else if (activeStoreContentMode !== 'mod' && activeStoreContentMode !== 'plugin') {
+        activeStoreContentMode = 'mod';
+      }
+
+      const tabTitle = document.getElementById('pluginsTabTitle');
+      const tabSub = document.getElementById('pluginsTabSubtitle');
+      const openBtn = document.getElementById('openPluginsFolderBtn');
+      const listTitle = document.getElementById('installedPluginsTitle');
+      const storeTitle = document.getElementById('storeCardTitle');
+      const compatHint = document.getElementById('storeCompatHintText');
+      const searchInp = document.getElementById('storeSearchInput');
+      const hybridSwitcher = document.getElementById('hybridStoreModeSwitcher');
+
+      if (hybridSwitcher) {
+        hybridSwitcher.style.display = isHybrid ? 'inline-flex' : 'none';
+        const btnMod = document.getElementById('btnHybridModeMod');
+        const btnPlug = document.getElementById('btnHybridModePlugin');
+        if (btnMod) btnMod.classList.toggle('active', activeStoreContentMode === 'mod');
+        if (btnPlug) btnPlug.classList.toggle('active', activeStoreContentMode === 'plugin');
+      }
+
+      if (isMod) {
+        if (tabTitle) tabTitle.innerHTML = `<i class="fa-solid fa-cubes" style="color:#a855f7;"></i> ${L('Mod Store & Mods Manager', 'Mod Mağazası & Mod Yönetimi')}`;
+        if (tabSub) tabSub.innerText = L(`Manage mods/ (.jar) for ${swName} or install compatible mods from Modrinth & CurseForge in one click`, `${swName} sunucunuzun mods/ klasörünü yönetin ya da Modrinth ve CurseForge üzerinden tek tıkla mod kurun`);
+        if (openBtn) openBtn.innerHTML = `<i class="fa-solid fa-folder-open"></i> ${L('Open mods/ Folder', 'mods/ Klasörünü Aç')}`;
+        if (listTitle) listTitle.innerHTML = `<i class="fa-solid fa-cubes" style="color:#a855f7;"></i> ${L('Installed Mods (mods/)', 'Yüklü Modlar (mods/)')}`;
+        if (storeTitle) storeTitle.innerHTML = `<i class="fa-solid fa-store" style="color:#a855f7;"></i> ${L('Mod Store (Modrinth & CurseForge)', 'Mod Mağazası (Modrinth & CurseForge)')}`;
+        if (compatHint) compatHint.innerText = L(`Only ${swName}-compatible mods are listed and installed automatically into mods/.`, `Yalnızca ${swName} uyumlu modlar listelenir ve otomatik olarak mods/ klasörüne kurulur.`);
+        if (searchInp) searchInp.placeholder = L('Search mods... (e.g. Fabric API, Lithium, Create, JEI, Simple Voice Chat)', 'Mod ara... (Örn: Fabric API, Lithium, Create, JEI, Simple Voice Chat)');
+      } else if (isHybrid) {
+        const curIsMod = activeStoreContentMode === 'mod';
+        if (tabTitle) tabTitle.innerHTML = `<i class="fa-solid fa-layer-group" style="color:var(--accent);"></i> ${L('Hybrid Mods & Plugins Manager', 'Hibrit Mod & Eklenti Yönetimi')}`;
+        if (tabSub) tabSub.innerText = L(`Manage both mods/ and plugins/ for ${swName} from one place`, `${swName} sunucunuz için hem mods/ hem plugins/ klasörlerini tek yerden yönetin`);
+        if (openBtn) openBtn.innerHTML = `<i class="fa-solid fa-folder-open"></i> ${L('Open Folder', 'Klasörü Aç')}`;
+        if (listTitle) listTitle.innerHTML = `<i class="fa-solid fa-list-check"></i> ${L('Installed Mods & Plugins', 'Yüklü Modlar & Eklentiler')}`;
+        if (storeTitle) storeTitle.innerHTML = curIsMod
+          ? `<i class="fa-solid fa-store" style="color:#a855f7;"></i> ${L('Mod Store (mods/)', 'Mod Mağazası (mods/)')}`
+          : `<i class="fa-solid fa-store" style="color:#38bdf8;"></i> ${L('Plugin Store (plugins/)', 'Eklenti Mağazası (plugins/)')}`;
+        if (compatHint) compatHint.innerText = curIsMod
+          ? L(`Showing mods compatible with ${swName} (installs into mods/).`, `${swName} uyumlu modlar listeleniyor (mods/ klasörüne kurulur).`)
+          : L(`Showing Bukkit/Spigot plugins compatible with ${swName} (installs into plugins/).`, `${swName} uyumlu Bukkit/Spigot eklentileri listeleniyor (plugins/ klasörüne kurulur).`);
+      } else if (isVanilla) {
+        if (tabTitle) tabTitle.innerHTML = `<i class="fa-solid fa-cube" style="color:#8b949e;"></i> ${L('Vanilla Core (No Mods / Plugins)', 'Vanilla Çekirdek (Mod / Eklenti Yok)')}`;
+        if (tabSub) tabSub.innerText = L('Switch to Paper/Purpur for plugins or Fabric/Forge/NeoForge for mods in RAM & Performance.', 'Eklenti için Paper/Purpur, mod için Fabric/Forge/NeoForge yazılımına RAM & Performans sekmesinden geçebilirsiniz.');
+        if (openBtn) openBtn.innerHTML = `<i class="fa-solid fa-folder-open"></i> ${L('Open plugins/ Folder', 'plugins/ Klasörünü Aç')}`;
+        if (listTitle) listTitle.innerHTML = `<i class="fa-solid fa-list-check"></i> ${L('Installed Packages', 'Yüklü Paketler')}`;
+        if (storeTitle) storeTitle.innerHTML = `<i class="fa-solid fa-store" style="color:#38bdf8;"></i> ${L('Plugin Store', 'Eklenti Mağazası')}`;
+        if (compatHint) compatHint.innerText = L('Vanilla does not load plugins or mods. Switch software in RAM & Performance to use installed packages.', 'Vanilla eklenti veya mod yüklemez. Kullanmak için RAM & Performans sekmesinden sunucu yazılımını değiştirin.');
+      } else {
+        if (tabTitle) tabTitle.innerHTML = `<i class="fa-solid fa-puzzle-piece" style="color:#38bdf8;"></i> ${L('Plugin Store & Plugins Manager', 'Eklenti (Plugin) Mağazası ve Yönetimi')}`;
+        if (tabSub) tabSub.innerText = L(`Manage plugins/ (.jar) for ${swName} or install compatible plugins from Modrinth & CurseForge in one click`, `${swName} sunucunuzun plugins/ klasörünü yönetin ya da Modrinth ve CurseForge üzerinden tek tıkla eklenti kurun`);
+        if (openBtn) openBtn.innerHTML = `<i class="fa-solid fa-folder-open"></i> ${L('Open plugins/ Folder', 'plugins/ Klasörünü Aç')}`;
+        if (listTitle) listTitle.innerHTML = `<i class="fa-solid fa-list-check"></i> ${L('Installed Plugins (plugins/)', 'Yüklü Eklentiler (plugins/)')}`;
+        if (storeTitle) storeTitle.innerHTML = `<i class="fa-solid fa-store" style="color:#38bdf8;"></i> ${L('Plugin Store (Modrinth & CurseForge)', 'Eklenti Mağazası (Modrinth & CurseForge)')}`;
+        if (compatHint) compatHint.innerText = L(`Only ${swName}-compatible plugins are listed and installed automatically into plugins/.`, `Yalnızca ${swName} uyumlu eklentiler listelenir ve otomatik olarak plugins/ klasörüne kurulur.`);
+        if (searchInp) searchInp.placeholder = L('Search plugins... (e.g. Simple Voice Chat, LuckPerms, EssentialsX, WorldEdit)', 'Eklenti ara... (Örn: Simple Voice Chat, LuckPerms, EssentialsX, WorldEdit)');
+      }
+
+      renderStoreQuickPills(activeStoreContentMode);
+      renderBedrockCard((info && info.bedrock) || null);
+    }
+
+    function setHybridStoreMode(mode) {
+      activeStoreContentMode = (mode === 'mod') ? 'mod' : 'plugin';
+      updatePluginsTabForSoftware(activeServerContentInfo);
+      searchPluginStore();
+    }
+
+    function renderBedrockCard(bedrock) {
+      const card = document.getElementById('bedrockSupportCard');
+      const badge = document.getElementById('bedrockStatusBadge');
+      const desc = document.getElementById('bedrockDescText');
+      const btnInst = document.getElementById('btnInstallBedrock');
+      const btnRem = document.getElementById('btnRemoveBedrock');
+      if (!card || !badge) return;
+      if (!bedrock || !bedrock.supported) {
+        badge.className = 'status-badge badge-offline';
+        badge.innerText = L('UNSUPPORTED CORE', 'DESTEKLENMİYOR');
+        if (desc) desc.innerText = L('Switch to Paper, Purpur, Spigot, Fabric, Mohist, Velocity, or Waterfall to enable 1-click Bedrock Crossplay (GeyserMC + Floodgate).', 'Tek tıkla Bedrock Desteği (GeyserMC + Floodgate) için Paper, Purpur, Spigot, Fabric, Mohist, Velocity veya Waterfall kullanın.');
+        if (btnInst) { btnInst.style.display = 'none'; }
+        if (btnRem) { btnRem.style.display = 'none'; }
+        return;
+      }
+      if (bedrock.installed) {
+        badge.className = 'status-badge badge-running';
+        badge.innerText = L('ENABLED', 'AKTİF');
+        if (desc) desc.innerText = L(`GeyserMC + Floodgate installed in ${bedrock.target_dir}/. Mobile, Windows Bedrock, and console players can join!`, `GeyserMC + Floodgate ${bedrock.target_dir}/ klasöründe kurulu. Mobil ve konsol oyuncuları sunucunuza bağlanabilir!`);
+        if (btnInst) { btnInst.style.display = 'none'; }
+        if (btnRem) { btnRem.style.display = 'inline-flex'; }
+      } else {
+        badge.className = 'status-badge badge-offline';
+        badge.innerText = L('NOT INSTALLED', 'KURULU DEĞİL');
+        if (desc) desc.innerText = L('Let phone, tablet, Xbox, and PlayStation Bedrock players join your Java server with one click.', 'Telefon, tablet, Xbox ve PlayStation oyuncularının Java sunucunuza tek tıkla katılmasını sağlar.');
+        if (btnInst) { btnInst.style.display = 'inline-flex'; btnInst.disabled = false; btnInst.innerHTML = L('<i class="fa-solid fa-download"></i> Install Bedrock Support', '<i class="fa-solid fa-download"></i> Bedrock Desteği Kur'); }
+        if (btnRem) { btnRem.style.display = 'none'; }
+      }
+    }
+
+    async function installBedrockFromUI() {
+      if (!activeServer || !window.pywebview || !window.pywebview.api.install_bedrock) return;
+      const btn = document.getElementById('btnInstallBedrock');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${L('Downloading GeyserMC...', 'GeyserMC indiriliyor...')}`;
+      }
+      const res = await window.pywebview.api.install_bedrock(activeServer.id);
+      if (res && res.success) {
+        alert(res.message || L('Bedrock Crossplay installed!', 'Bedrock desteği kuruldu!'));
+        await loadPlugins();
+      } else {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = L('<i class="fa-solid fa-download"></i> Install Bedrock Support', '<i class="fa-solid fa-download"></i> Bedrock Desteği Kur');
+        }
+        alert(L('Error: ', 'Hata: ') + ((res && res.error) || ''));
+      }
+    }
+
+    async function removeBedrockFromUI() {
+      if (!activeServer || !window.pywebview || !window.pywebview.api.remove_bedrock) return;
+      if (!(await appConfirm(L('Remove GeyserMC and Floodgate files from this server?', 'Bu sunucudan GeyserMC ve Floodgate dosyaları kaldırılsın mı?')))) return;
+      const res = await window.pywebview.api.remove_bedrock(activeServer.id);
+      if (res && res.success) {
+        await loadPlugins();
+      } else {
+        alert(L('Error: ', 'Hata: ') + ((res && res.error) || ''));
+      }
+    }
+
     function renderPluginsList(list) {
       lastPluginsList = list;
       const container = document.getElementById('pluginsListContainer');
       if (!container) return;
 
+      const isModMode = activeStoreContentMode === 'mod';
       if (!list || list.length === 0) {
-        container.innerHTML = `<p style="color:#8b949e; font-size:13px; padding:10px 0;">${L('No installed plugins (.jar) found yet. Search the store below and install compatible plugins for your server version with one click.', 'Henüz yüklü eklenti (.jar) bulunamadı. Aşağıdaki mağazadan arama yapıp sunucunuzun sürümüne uygun eklentileri tek tıkla yükleyebilirsiniz.')}</p>`;
+        container.innerHTML = `<p style="color:#8b949e; font-size:13px; padding:10px 0;">${isModMode ? L('No installed mods (.jar) found in mods/ yet. Search the Mod Store below to install mods in one click.', 'mods/ klasöründe henüz yüklü mod (.jar) bulunamadı. Aşağıdaki Mod Mağazasından tek tıkla mod kurabilirsiniz.') : L('No installed plugins (.jar) found yet. Search the store below and install compatible plugins for your server version with one click.', 'Henüz yüklü eklenti (.jar) bulunamadı. Aşağıdaki mağazadan arama yapıp sunucunuzun sürümüne uygun eklentileri tek tıkla yükleyebilirsiniz.')}</p>`;
       } else {
-        let html = `<table class="items-table"><thead><tr><th>${L('Plugin Name', 'Eklenti Adı')}</th><th>${L('Size', 'Boyut')}</th><th>${L('Status', 'Durum')}</th><th style="text-align:right;">${L('Actions', 'İşlemler')}</th></tr></thead><tbody>`;
+        let html = `<table class="items-table"><thead><tr><th>${isModMode ? L('Mod / File Name', 'Mod / Dosya Adı') : L('Plugin / Mod Name', 'Eklenti / Mod Adı')}</th><th>${L('Size', 'Boyut')}</th><th>${L('Status', 'Durum')}</th><th style="text-align:right;">${L('Actions', 'İşlemler')}</th></tr></thead><tbody>`;
         list.forEach(p => {
-          const modWarning = p.is_mod_file 
-            ? `<span style="background:rgba(248,81,73,0.18); color:#f85149; border:1px solid rgba(248,81,73,0.4); font-size:10.5px; padding:2px 6px; border-radius:4px; margin-left:6px;" title="${L('This file appears to be a Fabric/Forge/NeoForge mod. It may not work on Bukkit/Paper servers.', 'Bu dosya bir Fabric/Forge/NeoForge modu gibi görünüyor. Bukkit/Paper sunucularda çalışmayabilir.')}"><i class="fa-solid fa-triangle-exclamation"></i> ${L('Mod File', 'Mod Dosyası')}</span>`
-            : '';
+          const fld = p.folder === 'mods' ? 'mods' : 'plugins';
+          const safeFn = String(p.filename || '').replace(/'/g, "\\'");
+          const folderPill = fld === 'mods'
+            ? `<span class="folder-pill-mod">mods/</span>`
+            : `<span class="folder-pill-plugin">plugins/</span>`;
           html += `
             <tr>
-              <td><strong>${p.name}</strong> ${modWarning}</td>
+              <td><strong>${escapeHtmlSafe(p.name)}</strong> ${folderPill}</td>
               <td>${p.size_mb} MB</td>
               <td><span class="status-badge ${p.active ? 'badge-running' : 'badge-offline'}">${p.active ? L('ACTIVE', 'AKTİF') : L('DISABLED', 'DEVRE DIŞI')}</span></td>
               <td style="text-align:right;">
-                <button class="btn-action" style="padding:4px 8px; font-size:11px; background:#212c39;" onclick="togglePlugin('${p.filename}')">${p.active ? L('Disable', 'Devre Dışı Bırak') : L('Enable', 'Aktifleştir')}</button>
-                <button class="btn-action" style="padding:4px 8px; font-size:11px; background:#da3633; color:#fff;" onclick="deletePlugin('${p.filename}')"><i class="fa-solid fa-trash"></i></button>
+                <button class="btn-action" style="padding:4px 8px; font-size:11px; background:#212c39;" onclick="togglePlugin('${safeFn}', '${fld}')">${p.active ? L('Disable', 'Devre Dışı Bırak') : L('Enable', 'Aktifleştir')}</button>
+                <button class="btn-action" style="padding:4px 8px; font-size:11px; background:#da3633; color:#fff;" onclick="deletePlugin('${safeFn}', '${fld}')"><i class="fa-solid fa-trash"></i></button>
               </td>
             </tr>
           `;
@@ -6576,9 +7380,12 @@
 
     async function loadPlugins() {
       if (!activeServer || !window.pywebview) return;
+      if (typeof window.pywebview.api.get_server_content_info === 'function') {
+        const info = await window.pywebview.api.get_server_content_info(activeServer.id);
+        updatePluginsTabForSoftware(info);
+      }
       const list = await window.pywebview.api.get_plugins(activeServer.id);
 
-      // Aktif sunucu sürüm rozetini güncelle
       const verBadge = document.getElementById('storeServerVersionBadge');
       if (verBadge) {
         verBadge.innerText = (activeServer.version || '1.20.4') + ' (' + (activeServer.software || 'Paper') + ')';
@@ -6586,7 +7393,6 @@
 
       renderPluginsList(list);
 
-      // İlk defa veya sunucu değişince mağazayı otomatik ara/yükle
       if (!hasLoadedPluginStore) {
         hasLoadedPluginStore = true;
         searchPluginStore('');
@@ -6604,20 +7410,22 @@
       const inp = document.getElementById('storeSearchInput');
       const query = (queryOverride !== undefined) ? queryOverride : (inp ? inp.value.trim() : '');
       const platform = document.getElementById('storePlatformSelect')?.value || 'all';
+      const sid = activeServer ? activeServer.id : null;
+      const mode = activeStoreContentMode || 'plugin';
 
       const container = document.getElementById('storeResultsContainer');
       if (container) {
         container.innerHTML = `
           <div style="grid-column: 1 / -1; padding:35px; text-align:center; color:#8b949e;">
             <i class="fa-solid fa-spinner fa-spin" style="font-size:26px; color:#38bdf8; margin-bottom:10px; display:block;"></i>
-            ${L('Searching compatible Paper/Spigot plugins on Modrinth and CurseForge...', "Modrinth ve CurseForge'da uyumlu Paper/Spigot eklentileri aranıyor...")}
+            ${mode === 'mod' ? L('Searching compatible mods on Modrinth and CurseForge...', "Modrinth ve CurseForge'da uyumlu modlar aranıyor...") : L('Searching compatible plugins on Modrinth and CurseForge...', "Modrinth ve CurseForge'da uyumlu eklentiler aranıyor...")}
           </div>
         `;
       }
 
       try {
-        const res = await window.pywebview.api.search_plugins_store(query, platform);
-        renderPluginStoreResults(res.results || []);
+        const res = await window.pywebview.api.search_plugins_store(query, platform, sid, mode);
+        renderPluginStoreResults(res.results || [], res.content_mode || mode);
       } catch (err) {
         if (container) {
           container.innerHTML = `
@@ -6630,8 +7438,9 @@
       }
     }
 
-    function renderPluginStoreResults(results) {
+    function renderPluginStoreResults(results, modeOverride) {
       lastStoreResults = results;
+      const mode = modeOverride || activeStoreContentMode || 'plugin';
       const container = document.getElementById('storeResultsContainer');
       if (!container) return;
 
@@ -6639,7 +7448,7 @@
         container.innerHTML = `
           <div style="grid-column: 1 / -1; padding:40px; text-align:center; color:#8b949e;">
             <i class="fa-solid fa-box-open" style="font-size:32px; margin-bottom:12px; display:block; opacity:0.6;"></i>
-            ${L('No Bukkit/Paper plugins found matching your search. Please try different keywords.', 'Aramanıza uygun Bukkit/Paper eklentisi bulunamadı. Lütfen farklı anahtar kelimeler deneyin.')}
+            ${mode === 'mod' ? L('No compatible mods found matching your search. Try different keywords.', 'Aramanıza uygun uyumlu mod bulunamadı. Farklı anahtar kelimeler deneyin.') : L('No compatible plugins found matching your search. Try different keywords.', 'Aramanıza uygun eklenti bulunamadı. Farklı anahtar kelimeler deneyin.')}
           </div>
         `;
         return;
@@ -6648,15 +7457,19 @@
       let html = '';
       results.forEach(p => {
         const isModrinth = (p.platform === 'modrinth');
+        const itemMode = p.content_mode || mode;
         const badge = isModrinth 
           ? '<span class="badge-modrinth"><i class="fa-solid fa-cube"></i> Modrinth</span>'
           : '<span class="badge-curseforge"><i class="fa-solid fa-fire-flame-curved"></i> CurseForge</span>';
 
-        // Download sayısı formatı
+        const typePill = itemMode === 'mod'
+          ? '<span style="background:rgba(168,85,247,0.16); color:#c084fc; font-size:10px; padding:1px 5px; border-radius:3px;">Mod</span>'
+          : '<span style="background:rgba(56,189,248,0.12); color:#38bdf8; font-size:10px; padding:1px 5px; border-radius:3px;">Plugin</span>';
+
         let dls = p.downloads || 0;
         let dlsText = dls >= 1000000 ? (dls / 1000000).toFixed(1) + 'M' : (dls >= 1000 ? (dls / 1000).toFixed(0) + 'K' : dls);
 
-        const pluginTitle = p.title || p.name || L('Plugin', 'Eklenti');
+        const pluginTitle = p.title || p.name || (itemMode === 'mod' ? 'Mod' : L('Plugin', 'Eklenti'));
         const safeTitle = String(pluginTitle).replace(/'/g, "\\'").replace(/"/g, '&quot;');
         const safeId = String(p.id).replace(/'/g, "\\'");
 
@@ -6664,7 +7477,6 @@
           ? `<img src="${p.icon_url}" class="plugin-icon-img" alt="${safeTitle}" onerror="this.onerror=null; this.outerHTML='<div class=\\'plugin-icon-img\\' style=\\'display:flex;align-items:center;justify-content:center;color:#58a6ff;font-size:18px;\\'><i class=\\'fa-solid fa-puzzle-piece\\'></i></div>';">`
           : `<div class="plugin-icon-img" style="display:flex; align-items:center; justify-content:center; color:#58a6ff; font-size:18px;"><i class="fa-solid fa-puzzle-piece"></i></div>`;
 
-        // Açıklama kısaltması
         let desc = p.description || L('No description available.', 'Açıklama bulunmuyor.');
         if (desc.length > 95) desc = desc.substring(0, 92) + '...';
 
@@ -6675,24 +7487,24 @@
                 <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                   ${iconHtml}
                   <div style="min-width:0;">
-                    <div style="font-weight:700; color:#fff; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${safeTitle}">${pluginTitle}</div>
+                    <div style="font-weight:700; color:#fff; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${safeTitle}">${escapeHtmlSafe(pluginTitle)}</div>
                     <div style="font-size:11px; color:#8b949e; margin-top:2px; display:flex; align-items:center; gap:6px;">
-                      <span>${L('Author:', 'Yazar:')} <span style="color:#c9d1d9;">${p.author || L('Unknown', 'Bilinmiyor')}</span></span>
-                      <span style="background:rgba(56,189,248,0.12); color:#38bdf8; font-size:10px; padding:1px 5px; border-radius:3px;">Plugin</span>
+                      <span>${L('Author:', 'Yazar:')} <span style="color:#c9d1d9;">${escapeHtmlSafe(p.author || L('Unknown', 'Bilinmiyor'))}</span></span>
+                      ${typePill}
                     </div>
                   </div>
                 </div>
                 ${badge}
               </div>
               <div style="font-size:12px; color:#8b949e; line-height:1.4; margin-bottom:12px; min-height:34px;">
-                ${desc}
+                ${escapeHtmlSafe(desc)}
               </div>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px solid #1c2738;">
               <span style="font-size:11px; color:#8b949e;" title="${dls} ${L('Total Downloads', 'Toplam İndirme')}">
                 <i class="fa-solid fa-download" style="margin-right:4px;"></i>${dlsText} ${L('downloads', 'indirme')}
               </span>
-              <button class="btn-install-sm" id="btn-inst-${p.platform}-${p.id}" onclick="installPluginFromStore('${p.platform}', '${safeId}', '${safeTitle}', this)">
+              <button class="btn-install-sm" id="btn-inst-${p.platform}-${p.id}" onclick="installPluginFromStore('${p.platform}', '${safeId}', '${safeTitle}', this, '${itemMode}')">
                 <i class="fa-solid fa-download"></i> ${L('Install', 'Kur')}
               </button>
             </div>
@@ -6703,44 +7515,429 @@
       container.innerHTML = html;
     }
 
-    async function installPluginFromStore(platform, pluginId, pluginName, btn) {
+    async function installPluginFromStore(platform, pluginId, pluginName, btn, itemMode) {
       if (!activeServer || !window.pywebview) return;
+      const mode = itemMode || activeStoreContentMode || 'plugin';
       if (btn) {
         btn.disabled = true;
         btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${L('Installing...', 'İndiriliyor...')}`;
       }
 
-      const res = await window.pywebview.api.install_plugin_from_store(activeServer.id, platform, pluginId, pluginName);
+      const res = await window.pywebview.api.install_plugin_from_store(activeServer.id, platform, pluginId, pluginName, mode);
       if (res.success) {
         if (btn) {
           btn.innerHTML = `<i class="fa-solid fa-check"></i> ${L('Installed', 'Yüklendi')}`;
           btn.style.background = '#238636';
         }
-        alert(res.message || L(`"${res.filename || pluginName}" plugin was installed to your server!`, `"${res.filename || pluginName}" eklentisi başarıyla sunucunuza kuruldu!`));
+        alert(res.message || L(`"${res.filename || pluginName}" was installed to your server!`, `"${res.filename || pluginName}" başarıyla sunucunuza kuruldu!`));
         loadPlugins();
       } else {
         if (btn) {
           btn.disabled = false;
           btn.innerHTML = `<i class="fa-solid fa-download"></i> ${L('Retry', 'Tekrar Dene')}`;
         }
-        alert(L('Error installing plugin: ', 'Eklenti yüklenirken hata oluştu: ') + (res.error || L('Unknown error', 'Bilinmeyen hata')));
+        alert(L('Install error: ', 'Kurulum hatası: ') + (res.error || L('Unknown error', 'Bilinmeyen hata')));
       }
     }
 
-    async function togglePlugin(filename) {
-      await window.pywebview.api.toggle_plugin(activeServer.id, filename);
+    async function togglePlugin(filename, folder) {
+      await window.pywebview.api.toggle_plugin(activeServer.id, filename, folder || null);
       loadPlugins();
     }
-    async function deletePlugin(filename) {
-      if (await appConfirm(L(`Delete plugin "${filename}"?`, `"${filename}" eklentisi silinsin mi?`))) {
-        await window.pywebview.api.delete_plugin(activeServer.id, filename);
+    async function deletePlugin(filename, folder) {
+      if (await appConfirm(L(`Delete "${filename}"?`, `"${filename}" silinsin mi?`))) {
+        await window.pywebview.api.delete_plugin(activeServer.id, filename, folder || null);
         loadPlugins();
       }
     }
     async function installPlugin(name) {
-      await window.pywebview.api.install_curated_plugin(activeServer.id, name);
-      alert(L(`${name} installed to the plugins/ folder!`, `${name} başarıyla plugins/ klasörüne yüklendi!`));
+      await window.pywebview.api.install_curated_plugin(activeServer.id, name, activeStoreContentMode || null);
+      alert(L(`${name} installed successfully!`, `${name} başarıyla kuruldu!`));
       loadPlugins();
+    }
+
+    async function applyTemplateToActiveServer(templateId, btn) {
+      if (!activeServer || !window.pywebview || !window.pywebview.api.apply_server_template) return;
+      if (!(await appConfirm(L('Install all plugins/mods in this starter template onto the active server?', 'Bu başlangıç şablonundaki tüm eklenti/modlar aktif sunucuya kurulsun mu?')))) return;
+      const oldHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${L('Installing...', 'Kuruluyor...')}`;
+      }
+      const res = await window.pywebview.api.apply_server_template(activeServer.id, templateId);
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+      }
+      if (res && res.success) {
+        alert(res.message || L('Template installed!', 'Şablon kuruldu!'));
+        await loadPlugins();
+      } else {
+        alert(L('Error: ', 'Hata: ') + ((res && res.error) || ''));
+      }
+    }
+
+    async function searchModpacksFromUI() {
+      if (!window.pywebview || !window.pywebview.api.search_modpacks) return;
+      const q = document.getElementById('modpackSearchInput')?.value?.trim() || '';
+      const box = document.getElementById('modpacksResultsContainer');
+      if (box) {
+        box.innerHTML = `<div style="grid-column:1/-1; padding:18px; text-align:center; color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> ${L('Searching Modrinth modpacks...', 'Modrinth mod paketleri aranıyor...')}</div>`;
+      }
+      const res = await window.pywebview.api.search_modpacks(q);
+      const list = (res && res.results) || [];
+      if (!box) return;
+      if (list.length === 0) {
+        box.innerHTML = `<div style="grid-column:1/-1; padding:16px; text-align:center; color:var(--text-muted);">${L('No modpacks found.', 'Modpack bulunamadı.')}</div>`;
+        return;
+      }
+      let html = '';
+      list.forEach(mp => {
+        const safeId = String(mp.id || '').replace(/'/g, "\\'");
+        const safeTitle = String(mp.title || 'Modpack').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        let dls = mp.downloads || 0;
+        let dlsText = dls >= 1000000 ? (dls / 1000000).toFixed(1) + 'M' : (dls >= 1000 ? (dls / 1000).toFixed(0) + 'K' : dls);
+        let desc = String(mp.description || '').slice(0, 90);
+        html += `
+          <div class="plugin-store-card">
+            <div>
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                ${mp.icon_url ? `<img src="${mp.icon_url}" class="plugin-icon-img" alt="">` : '<div class="plugin-icon-img" style="display:flex;align-items:center;justify-content:center;color:#1bd96a;"><i class="fa-solid fa-boxes-stacked"></i></div>'}
+                <div style="min-width:0;">
+                  <div style="font-weight:700; color:var(--text-heading); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtmlSafe(mp.title)}</div>
+                  <div style="font-size:11px; color:var(--text-muted);">${escapeHtmlSafe(mp.author || '')} &bull; ${dlsText}</div>
+                </div>
+              </div>
+              <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">${escapeHtmlSafe(desc)}</div>
+            </div>
+            <button class="btn-install-sm" style="background:#1bd96a; color:#0b1116;" onclick="installModpackFromUI('${safeId}', '${safeTitle}', this)">
+              <i class="fa-solid fa-download"></i> ${L('Install .mrpack', '.mrpack Kur')}
+            </button>
+          </div>
+        `;
+      });
+      box.innerHTML = html;
+    }
+
+    async function installModpackFromUI(projectId, title, btn) {
+      if (!activeServer || !window.pywebview || !window.pywebview.api.install_modpack) return;
+      if (!(await appConfirm(L(`Install Modrinth modpack "${title}"? This will download all pack mods and overrides into this server and match its Minecraft version/loader.`, `"${title}" Modrinth mod paketi kurulsun mu? Tüm modlar ve ayarlar bu sunucuya indirilecek ve sürüm/loader otomatik eşleştirilecektir.`)))) return;
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${L('Installing modpack...', 'Modpack kuruluyor...')}`;
+      }
+      const res = await window.pywebview.api.install_modpack(activeServer.id, projectId);
+      if (res && res.success) {
+        if (btn) btn.innerHTML = `<i class="fa-solid fa-check"></i> ${L('Installed', 'Kuruldu')}`;
+        if (res.detected_software) activeServer.software = res.detected_software;
+        if (res.detected_mc) activeServer.version = res.detected_mc;
+        document.getElementById('dashVersionVal').innerText = `${activeServer.software} ${activeServer.version}`;
+        hasLoadedPluginStore = false;
+        alert(res.message || L('Modpack installed successfully!', 'Modpack başarıyla kuruldu!'));
+        await loadPlugins();
+      } else {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-download"></i> ${L('Retry', 'Tekrar Dene')}`;
+        }
+        alert(L('Modpack error: ', 'Modpack hatası: ') + ((res && res.error) || ''));
+      }
+    }
+
+    async function loadAutomationSettings() {
+      if (!activeServer || !window.pywebview || !window.pywebview.api.get_server_automation) return;
+      const data = await window.pywebview.api.get_server_automation(activeServer.id);
+      if (!data || !data.success) return;
+      const disc = data.discord || {};
+      const ev = disc.events || {};
+      const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+      setChk('discordEnabledToggle', disc.enabled);
+      const urlEl = document.getElementById('discordWebhookUrl');
+      if (urlEl) urlEl.value = disc.webhook_url || '';
+      setChk('discEvStart', ev.start !== false);
+      setChk('discEvStop', ev.stop !== false);
+      setChk('discEvCrash', ev.crash !== false);
+      setChk('discEvPlayer', ev.players !== false);
+      setChk('discEvAntibot', ev.antibot !== false);
+
+      const idle = data.idle_shutdown || {};
+      setChk('idleShutdownToggle', idle.enabled);
+      const minEl = document.getElementById('idleShutdownMinutes');
+      if (minEl) minEl.value = idle.minutes || 30;
+
+      renderScheduledTasks(data.tasks || data.scheduled_tasks || []);
+      renderPublicStatusCard(!!data.public_status_enabled, data.public_status_url || '');
+    }
+
+    async function saveDiscordSettingsFromUI() {
+      if (!activeServer || !window.pywebview) return;
+      const enabled = !!document.getElementById('discordEnabledToggle')?.checked;
+      const url = document.getElementById('discordWebhookUrl')?.value?.trim() || '';
+      const events = {
+        start: !!document.getElementById('discEvStart')?.checked,
+        stop: !!document.getElementById('discEvStop')?.checked,
+        crash: !!document.getElementById('discEvCrash')?.checked,
+        players: !!document.getElementById('discEvPlayer')?.checked,
+        antibot: !!document.getElementById('discEvAntibot')?.checked
+      };
+      const res = await window.pywebview.api.save_discord_settings(activeServer.id, enabled, url, events);
+      if (res && res.success) {
+        alert(L('Discord Webhook settings saved!', 'Discord Webhook ayarları kaydedildi!'));
+      } else {
+        alert(L('Error: ', 'Hata: ') + ((res && res.error) || ''));
+      }
+    }
+
+    async function testDiscordWebhookFromUI() {
+      if (!activeServer || !window.pywebview) return;
+      const url = document.getElementById('discordWebhookUrl')?.value?.trim() || '';
+      if (!url) return alert(L('Please enter a Discord Webhook URL first.', 'Lütfen önce bir Discord Webhook URL girin.'));
+      const res = await window.pywebview.api.test_discord_webhook(url, activeServer.name || 'Furnace Hosting');
+      if (res && res.success) {
+        alert(L('Test message sent to your Discord channel!', 'Test mesajı Discord kanalınıza gönderildi!'));
+      } else {
+        alert(L('Webhook failed: ', 'Webhook başarısız: ') + ((res && res.error) || ''));
+      }
+    }
+
+    async function saveIdleShutdownFromUI() {
+      if (!activeServer || !window.pywebview) return;
+      const enabled = !!document.getElementById('idleShutdownToggle')?.checked;
+      const mins = parseInt(document.getElementById('idleShutdownMinutes')?.value || '30', 10) || 30;
+      const res = await window.pywebview.api.save_idle_shutdown(activeServer.id, enabled, mins);
+      if (res && res.success) {
+        alert(L('Idle Auto-Shutdown settings saved!', 'Boşta Otomatik Kapatma ayarları kaydedildi!'));
+      } else {
+        alert(L('Error: ', 'Hata: ') + ((res && res.error) || ''));
+      }
+    }
+
+    function onSchedActionChange() {
+      const act = document.getElementById('schedTaskAction')?.value || 'backup';
+      const wrap = document.getElementById('schedCmdWrap');
+      if (wrap) wrap.style.display = (act === 'command') ? 'block' : 'none';
+    }
+
+    function onSchedTypeChange() {
+      const tp = document.getElementById('schedTaskType')?.value || 'interval';
+      const iv = document.getElementById('schedIntervalWrap');
+      const dl = document.getElementById('schedDailyWrap');
+      if (iv) iv.style.display = (tp === 'interval') ? 'block' : 'none';
+      if (dl) dl.style.display = (tp === 'daily') ? 'block' : 'none';
+    }
+
+    async function addScheduledTaskFromUI() {
+      if (!activeServer || !window.pywebview) return;
+      const name = document.getElementById('schedTaskName')?.value?.trim() || '';
+      const action = document.getElementById('schedTaskAction')?.value || 'backup';
+      const stype = document.getElementById('schedTaskType')?.value || 'interval';
+      const intervalMin = parseInt(document.getElementById('schedTaskInterval')?.value || '120', 10) || 120;
+      const dailyTime = document.getElementById('schedTaskDailyTime')?.value || '04:00';
+      const cmd = document.getElementById('schedTaskCommand')?.value?.trim() || '';
+      const res = await window.pywebview.api.add_scheduled_task(activeServer.id, name, action, stype, intervalMin, dailyTime, cmd);
+      if (res && res.success) {
+        const nEl = document.getElementById('schedTaskName');
+        const cEl = document.getElementById('schedTaskCommand');
+        if (nEl) nEl.value = '';
+        if (cEl) cEl.value = '';
+        await loadAutomationSettings();
+      } else {
+        alert(L('Error: ', 'Hata: ') + ((res && res.error) || ''));
+      }
+    }
+
+    async function toggleScheduledTaskFromUI(taskId) {
+      if (!activeServer || !window.pywebview) return;
+      await window.pywebview.api.toggle_scheduled_task(activeServer.id, taskId);
+      await loadAutomationSettings();
+    }
+
+    async function deleteScheduledTaskFromUI(taskId) {
+      if (!activeServer || !window.pywebview) return;
+      await window.pywebview.api.delete_scheduled_task(activeServer.id, taskId);
+      await loadAutomationSettings();
+    }
+
+    function renderScheduledTasks(tasks) {
+      const box = document.getElementById('scheduledTasksContainer');
+      if (!box) return;
+      if (!Array.isArray(tasks) || tasks.length === 0) {
+        box.innerHTML = `<div style="font-size:12.5px; color:var(--text-muted); padding:8px 0;">${L('No scheduled tasks yet. Add a recurring backup, restart, or command above.', 'Henüz zamanlanmış görev yok. Yukarıdan otomatik yedek, restart veya komut ekleyebilirsiniz.')}</div>`;
+        return;
+      }
+      let html = '';
+      tasks.forEach(t => {
+        const safeId = String(t.id || '').replace(/'/g, "\\'");
+        const schedTxt = t.schedule_type === 'daily'
+          ? `${L('Daily at', 'Her gün')} ${escapeHtmlSafe(t.daily_time || '04:00')}`
+          : `${L('Every', 'Her')} ${t.interval_minutes || 60} ${L('min', 'dk')}`;
+        const actTxt = t.action === 'command'
+          ? `/${escapeHtmlSafe(t.command || '')}`
+          : (t.action === 'restart' ? L('Restart Server', 'Yeniden Başlat') : L('Full Backup', 'Tam Yedek'));
+        html += `
+          <div class="task-row">
+            <div>
+              <div style="font-weight:700; color:var(--text-heading); font-size:13px;">${escapeHtmlSafe(t.name)} <span class="status-badge ${t.enabled ? 'badge-running' : 'badge-offline'}" style="margin-left:6px;">${t.enabled ? L('ACTIVE', 'AKTİF') : L('PAUSED', 'DURAKLATILDI')}</span></div>
+              <div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${actTxt} &bull; ${schedTxt}</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-action" style="background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--border-card); padding:5px 10px; font-size:11.5px;" onclick="toggleScheduledTaskFromUI('${safeId}')">${t.enabled ? L('Pause', 'Duraklat') : L('Enable', 'Aç')}</button>
+              <button class="btn-action" style="background:#da3633; color:#fff; padding:5px 9px; font-size:11.5px;" onclick="deleteScheduledTaskFromUI('${safeId}')"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        `;
+      });
+      box.innerHTML = html;
+    }
+
+    function renderPublicStatusCard(enabled, url) {
+      const tog = document.getElementById('publicStatusToggle');
+      const box = document.getElementById('publicStatusUrlBox');
+      const txt = document.getElementById('publicStatusUrlText');
+      if (tog) tog.checked = !!enabled;
+      lastPublicStatusUrl = url || '';
+      if (txt) txt.innerText = lastPublicStatusUrl || 'https://furnacehosting.com/status.html';
+      if (box) box.style.display = enabled ? 'flex' : 'none';
+    }
+
+    async function loadPublicStatusToggle() {
+      if (!activeServer || !window.pywebview || !window.pywebview.api.get_server_automation) return;
+      const data = await window.pywebview.api.get_server_automation(activeServer.id);
+      if (data && data.success) {
+        renderPublicStatusCard(!!data.public_status_enabled, data.public_status_url || '');
+      }
+    }
+
+    async function togglePublicStatusFromUI(enabled) {
+      if (!activeServer || !window.pywebview || !window.pywebview.api.set_public_status_enabled) return;
+      const res = await window.pywebview.api.set_public_status_enabled(activeServer.id, !!enabled);
+      if (res && res.success) {
+        renderPublicStatusCard(!!res.public_status_enabled, res.public_status_url || '');
+      }
+    }
+
+    function copyPublicStatusUrl() {
+      if (!lastPublicStatusUrl) return;
+      copyText(lastPublicStatusUrl, L('Public Status URL', 'Canlı Durum Sayfası Linki'));
+    }
+
+    function openPublicStatusUrl() {
+      if (!lastPublicStatusUrl) return;
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.open_external_url) {
+        window.pywebview.api.open_external_url(lastPublicStatusUrl);
+      }
+    }
+
+    async function loadShareAuditLog() {
+      if (!activeServer || !window.pywebview || !window.pywebview.api.get_share_audit_log) return;
+      const res = await window.pywebview.api.get_share_audit_log(activeServer.id);
+      renderShareAuditLog((res && res.entries) || []);
+    }
+
+    async function clearShareAuditLogFromUI() {
+      if (!activeServer || !window.pywebview || !window.pywebview.api.clear_share_audit_log) return;
+      if (!(await appConfirm(L('Clear all remote audit log entries for this server?', 'Bu sunucuya ait tüm uzaktan işlem geçmişi temizlensin mi?')))) return;
+      await window.pywebview.api.clear_share_audit_log(activeServer.id);
+      await loadShareAuditLog();
+    }
+
+    function renderShareAuditLog(entries) {
+      const box = document.getElementById('shareAuditLogContainer');
+      if (!box) return;
+      if (!Array.isArray(entries) || entries.length === 0) {
+        box.innerHTML = `<div class="share-empty-state" style="padding:18px;">${L('No remote Web Panel actions recorded for this server yet.', 'Bu sunucu için henüz Web Panel işlem kaydı bulunmuyor.')}</div>`;
+        return;
+      }
+      let html = `<table class="items-table"><thead><tr><th>${L('Time', 'Zaman')}</th><th>${L('Actor', 'Kullanıcı')}</th><th>${L('Code', 'Kod')}</th><th>${L('Action', 'İşlem')}</th><th>${L('Detail', 'Detay')}</th><th>${L('Result', 'Sonuç')}</th></tr></thead><tbody>`;
+      entries.slice(0, 60).forEach(e => {
+        const who = e.actor_email || 'Web Panel';
+        const codeTxt = e.label ? `${e.code} (${e.label})` : (e.code || '-');
+        const stBadge = e.success
+          ? `<span class="status-badge badge-running">OK</span>`
+          : `<span class="status-badge badge-error" title="${escapeHtmlSafe(e.error || '')}">${L('DENIED / ERR', 'HATA')}</span>`;
+        html += `
+          <tr>
+            <td style="font-size:11.5px; color:var(--text-muted); white-space:nowrap;">${escapeHtmlSafe(e.time_str || '')}</td>
+            <td style="font-size:12px;">${escapeHtmlSafe(who)}</td>
+            <td style="font-family:'JetBrains Mono', monospace; font-size:11.5px;">${escapeHtmlSafe(codeTxt)}</td>
+            <td><strong>${escapeHtmlSafe(e.action || '')}</strong></td>
+            <td style="font-size:12px; color:var(--text-muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtmlSafe(e.detail || '')}">${escapeHtmlSafe(e.detail || '-')}</td>
+            <td>${stBadge}</td>
+          </tr>
+        `;
+      });
+      html += '</tbody></table>';
+      box.innerHTML = html;
+    }
+
+    async function openSystemPrefsModal() {
+      const modal = document.getElementById('systemPrefsModal');
+      if (!modal) return;
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.get_system_preferences) {
+        const prefs = await window.pywebview.api.get_system_preferences();
+        if (prefs && prefs.success) {
+          const trayChk = document.getElementById('sysPrefMinimizeTray');
+          const autoChk = document.getElementById('sysPrefAutostart');
+          const verLbl = document.getElementById('sysPrefVersionLabel');
+          const hideBtn = document.getElementById('btnHideToTrayNow');
+          if (trayChk) { trayChk.checked = !!prefs.minimize_to_tray; trayChk.disabled = !prefs.supports_tray; }
+          if (autoChk) autoChk.checked = !!prefs.autostart;
+          if (verLbl) verLbl.innerText = `Furnace Hosting v${prefs.version || '1.5.0'}`;
+          if (hideBtn) hideBtn.style.display = prefs.supports_tray ? 'inline-flex' : 'none';
+        }
+      }
+      modal.classList.add('active');
+    }
+
+    function closeSystemPrefsModal() {
+      document.getElementById('systemPrefsModal')?.classList.remove('active');
+    }
+
+    async function saveSystemPrefsFromUI() {
+      if (!window.pywebview || !window.pywebview.api || !window.pywebview.api.save_system_preferences) return;
+      const tray = !!document.getElementById('sysPrefMinimizeTray')?.checked;
+      const auto = !!document.getElementById('sysPrefAutostart')?.checked;
+      await window.pywebview.api.save_system_preferences(tray, auto);
+    }
+
+    async function minimizeToTrayNow() {
+      closeSystemPrefsModal();
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.minimize_to_tray_now) {
+        await window.pywebview.api.minimize_to_tray_now();
+      }
+    }
+
+    async function quitAppCompletely() {
+      if (!(await appConfirm(L('Stop all running servers and quit Furnace Hosting completely?', 'Çalışan tüm sunucuları durdurup Furnace Hosting uygulamasından tamamen çıkılsın mı?')))) return;
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.quit_app_completely) {
+        await window.pywebview.api.quit_app_completely();
+      }
+    }
+
+    async function checkForAppUpdatesBg() {
+      if (!window.pywebview || !window.pywebview.api || !window.pywebview.api.check_for_updates) return;
+      try {
+        const res = await window.pywebview.api.check_for_updates();
+        if (res && res.success && res.update_available && res.latest) {
+          latestUpdateUrl = res.url || 'https://github.com/Goktug115277/furnacehosting/releases/latest';
+          const banner = document.getElementById('updateBanner');
+          const txt = document.getElementById('updateBannerText');
+          if (txt) {
+            txt.innerHTML = L(
+              `A new version <strong>v${escapeHtmlSafe(res.latest)}</strong> is available (Current: v${escapeHtmlSafe(res.current)}).`,
+              `Yeni sürüm <strong>v${escapeHtmlSafe(res.latest)}</strong> yayınlandı (Mevcut: v${escapeHtmlSafe(res.current)}).`
+            );
+          }
+          if (banner) banner.style.display = 'flex';
+        }
+      } catch (e) {}
+    }
+
+    function openUpdateDownloadUrl() {
+      const target = latestUpdateUrl || 'https://github.com/Goktug115277/furnacehosting/releases/latest';
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.open_external_url) {
+        window.pywebview.api.open_external_url(target);
+      }
     }
     async function openPluginsFolder() {
       if (window.pywebview && window.pywebview.api) {
@@ -7673,6 +8870,13 @@
       const runtimes = data.runtimes || {};
       const dl = data.download || {};
       const grid = document.getElementById('javaRuntimesGrid');
+      const perfSwSel = document.getElementById('perfSoftware');
+      if (perfSwSel) {
+        let swVal = String(perf.software || activeServer.software || 'Paper').trim();
+        if (swVal.toLowerCase().includes('paper') || swVal.toLowerCase().includes('bukkit')) swVal = 'Paper';
+        const matchOpt = Array.from(perfSwSel.options).find(o => o.value.toLowerCase() === swVal.toLowerCase());
+        perfSwSel.value = matchOpt ? matchOpt.value : 'Paper';
+      }
       const perfVerSel = document.getElementById('perfVersion');
       const reqMajor = requiredJavaForMcClient(perfVerSel ? perfVerSel.value : (activeServer ? activeServer.version : latestMcVersion));
 
@@ -8606,6 +9810,7 @@
         await initSystemRamSliders();
       } catch (e) {}
       syncLatestMcVersionUI().catch(() => {});
+      checkForAppUpdatesBg().catch(() => {});
       setTimeout(() => {
         const homeEl = document.getElementById('view-home');
         if (homeEl && !homeEl.classList.contains('hidden') && (!currentServers || currentServers.length === 0)) {

@@ -1540,6 +1540,94 @@
       display: block;
     }
 
+    .store-mode-switcher {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 7px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-card);
+    }
+
+    .store-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .store-mode-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .bedrock-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 15px 18px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(46, 160, 67, 0.08));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 16px;
+    }
+
+    .folder-tag-mod {
+      background: rgba(168, 85, 247, 0.16);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .folder-tag-plugin {
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .player-badge-op {
+      background: rgba(234, 179, 8, 0.18);
+      color: #facc15;
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .player-badge-wl {
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .player-badge-ban {
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
     @media (max-width: 860px) {
       .panel-shell {
         flex-direction: column;
@@ -1710,9 +1798,17 @@
           <i class="fa-solid fa-terminal"></i>
           <span data-i18n="tabConsole">Console & Logs</span>
         </button>
+        <button type="button" class="nav-item hidden" data-tab="players" id="tabBtnPlayers">
+          <i class="fa-solid fa-users"></i>
+          <span data-i18n="tabPlayers">Players</span>
+        </button>
         <button type="button" class="nav-item hidden" data-tab="files" id="tabBtnFiles">
           <i class="fa-solid fa-folder-tree"></i>
           <span data-i18n="tabFiles">File Manager</span>
+        </button>
+        <button type="button" class="nav-item hidden" data-tab="backups" id="tabBtnBackups">
+          <i class="fa-solid fa-box-archive"></i>
+          <span data-i18n="tabBackups">Backups</span>
         </button>
 
         <div class="nav-section-label hidden" id="navSecConfig" data-i18n="navSecConfig">Configuration</div>
@@ -2018,25 +2114,95 @@
         </div>
       </section>
 
-      <section id="panePlugins" class="hidden">
+      <section id="panePlayers" class="hidden">
         <div class="tab-header">
           <div>
-            <div class="tab-title"><i class="fa-solid fa-puzzle-piece" style="color:#a855f7;"></i> <span data-i18n="settingsPluginsTitle">Plugins & Mods</span></div>
-            <div class="tab-subtitle" data-i18n="pluginsSubtitle">Install plugins from Modrinth & CurseForge, upload custom .jar files, or manage installed plugins</div>
+            <div class="tab-title"><i class="fa-solid fa-users" style="color:var(--accent);"></i> <span data-i18n="playersPaneTitle">Player Management</span></div>
+            <div class="tab-subtitle" data-i18n="playersPaneSub">Manage online players, operators (OP), whitelist, kicks, and bans remotely</div>
           </div>
-          <button type="button" class="btn-action btn-neutral btn-sm" id="btnReloadPlugins"><i class="fa-solid fa-rotate"></i> <span data-i18n="btnRefresh">Refresh</span></button>
+          <button type="button" class="btn-action btn-neutral btn-sm" id="btnReloadPlayers"><i class="fa-solid fa-rotate"></i> <span data-i18n="btnRefresh">Refresh</span></button>
         </div>
 
         <div class="card">
           <div class="card-title">
-            <span class="card-title-left"><i class="fa-solid fa-cloud-arrow-up" style="color:#4ade80;"></i> <span data-i18n="jarUploadTitle">Upload Plugin (.jar)</span></span>
+            <span class="card-title-left"><i class="fa-solid fa-bolt" style="color:var(--accent);"></i> <span data-i18n="playersQuickTitle">Quick Player Action</span></span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="quickPlayerInput" class="form-control mono" style="flex:1; min-width:180px;" maxlength="32" data-i18n-ph="phQuickPlayer" placeholder="Player username (e.g. Steve)">
+            <button type="button" class="btn-action btn-primary btn-sm" data-quick-pact="op_player"><i class="fa-solid fa-crown"></i> <span data-i18n="btnOp">OP</span></button>
+            <button type="button" class="btn-action btn-neutral btn-sm" data-quick-pact="deop_player" data-i18n="btnDeop">De-OP</button>
+            <button type="button" class="btn-action btn-start btn-sm" data-quick-pact="whitelist_add"><i class="fa-solid fa-check"></i> <span data-i18n="btnWlAdd">Whitelist +</span></button>
+            <button type="button" class="btn-action btn-neutral btn-sm" data-quick-pact="whitelist_remove" data-i18n="btnWlRem">Whitelist -</button>
+            <button type="button" class="btn-action btn-restart btn-sm" data-quick-pact="kick_player" data-i18n="btnKick">Kick</button>
+            <button type="button" class="btn-action btn-stop btn-sm" data-quick-pact="ban_player" data-i18n="btnBan">Ban</button>
+            <button type="button" class="btn-action btn-neutral btn-sm" data-quick-pact="pardon_player" data-i18n="btnPardon">Pardon</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left"><i class="fa-solid fa-list" style="color:#4ade80;"></i> <span data-i18n="playersListTitle">Server Players</span></span>
+          </div>
+          <div id="remotePlayersBox"></div>
+        </div>
+      </section>
+
+      <section id="paneBackups" class="hidden">
+        <div class="tab-header">
+          <div>
+            <div class="tab-title"><i class="fa-solid fa-box-archive" style="color:#2ea043;"></i> <span data-i18n="backupsPaneTitle">Server Backups</span></div>
+            <div class="tab-subtitle" data-i18n="backupsPaneSub">Create full .zip backups, restore previous snapshots, or remove old archives</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-action btn-neutral btn-sm" id="btnReloadBackups"><i class="fa-solid fa-rotate"></i> <span data-i18n="btnRefresh">Refresh</span></button>
+            <button type="button" class="btn-action btn-start btn-sm" id="btnRemoteCreateBackup"><i class="fa-solid fa-plus"></i> <span data-i18n="btnCreateBackup">Create Backup Now</span></button>
+          </div>
+        </div>
+        <div class="card">
+          <div id="remoteBackupsBox"></div>
+        </div>
+      </section>
+
+      <section id="panePlugins" class="hidden">
+        <div class="tab-header">
+          <div>
+            <div class="tab-title" id="remotePluginsTitle"><i class="fa-solid fa-puzzle-piece" style="color:#a855f7;"></i> <span data-i18n="settingsPluginsTitle">Plugins & Mods</span></div>
+            <div class="tab-subtitle" id="remotePluginsSubtitle" data-i18n="pluginsSubtitle">Install from Modrinth & CurseForge, upload custom .jar files, or manage installed packages</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div class="store-mode-switcher hidden" id="remoteHybridSwitcher">
+              <button type="button" class="store-mode-btn active" id="btnRemoteModeMod" data-i18n="modeModsLabel">Mods (mods/)</button>
+              <button type="button" class="store-mode-btn" id="btnRemoteModePlugin" data-i18n="modePluginsLabel">Plugins (plugins/)</button>
+            </div>
+            <button type="button" class="btn-action btn-neutral btn-sm" id="btnReloadPlugins"><i class="fa-solid fa-rotate"></i> <span data-i18n="btnRefresh">Refresh</span></button>
+          </div>
+        </div>
+
+        <div class="bedrock-banner" id="remoteBedrockCard">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <i class="fa-solid fa-mobile-screen-button" style="color:#38bdf8;"></i>
+              <strong style="color:var(--text-heading); font-size:13.5px;" data-i18n="bedrockTitle">Bedrock & Mobile Crossplay (GeyserMC + Floodgate)</strong>
+              <span class="status-badge badge-offline" id="remoteBedrockBadge">OFF</span>
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:4px;" id="remoteBedrockDesc" data-i18n="bedrockDesc">Let mobile and console Bedrock players join your Java server with one click.</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-action btn-primary btn-sm" id="btnRemoteInstallBedrock"><i class="fa-solid fa-download"></i> <span data-i18n="btnInstallBedrock">Install Bedrock</span></button>
+            <button type="button" class="btn-action btn-kill btn-sm hidden" id="btnRemoteRemoveBedrock"><i class="fa-solid fa-trash"></i> <span data-i18n="btnRemoveBedrock">Remove</span></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left"><i class="fa-solid fa-cloud-arrow-up" style="color:#4ade80;"></i> <span id="jarUploadCardTitle" data-i18n="jarUploadTitle">Upload Plugin / Mod (.jar)</span></span>
             <span style="font-size:11.5px; color:var(--text-muted);" data-i18n="jarUploadLimit">Max 35 MB • .jar only</span>
           </div>
           <input type="file" id="jarFileInput" accept=".jar" class="hidden">
           <div id="jarDropzone" class="jar-dropzone">
             <i class="fa-solid fa-file-arrow-up" style="font-size:24px; color:var(--accent); margin-bottom:8px;"></i>
-            <div style="font-size:13.5px; font-weight:600; color:var(--text-heading);" data-i18n="jarDropTitle">Drop a .jar plugin file here or click to browse</div>
-            <div style="font-size:12px; color:var(--text-muted); margin-top:3px;" data-i18n="jarDropHint">Uploaded directly into your server's plugins/ folder</div>
+            <div style="font-size:13.5px; font-weight:600; color:var(--text-heading);" id="jarDropTitleText" data-i18n="jarDropTitle">Drop a .jar file here or click to browse</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:3px;" id="jarDropHintText" data-i18n="jarDropHint">Uploaded directly into your server's plugins/ folder</div>
           </div>
           <div id="jarUploadProgress" class="jar-upload-progress">
             <div class="metric-header" style="margin-bottom:6px;">
@@ -2051,11 +2217,11 @@
 
         <div class="card">
           <div class="card-title">
-            <span class="card-title-left"><i class="fa-solid fa-store" style="color:var(--accent);"></i> <span data-i18n="pluginStoreTitle">Plugin Store (Modrinth & CurseForge)</span></span>
-            <span style="font-size:11.5px; color:var(--text-muted);" data-i18n="pluginStoreHint">Auto-matches your server's Minecraft version</span>
+            <span class="card-title-left"><i class="fa-solid fa-store" style="color:var(--accent);"></i> <span id="remoteStoreCardTitle" data-i18n="pluginStoreTitle">Plugin Store (Modrinth & CurseForge)</span></span>
+            <span style="font-size:11.5px; color:var(--text-muted);" id="remoteStoreCompatBadge" data-i18n="pluginStoreHint">Auto-matches your server's Minecraft version</span>
           </div>
           <form id="pluginStoreForm" class="store-search-bar">
-            <input type="text" id="storeSearchInput" class="form-control" style="flex:1; min-width:190px;" data-i18n-ph="phStoreSearch" placeholder="Search plugins (e.g. EssentialsX, WorldEdit, LuckPerms)...">
+            <input type="text" id="storeSearchInput" class="form-control" style="flex:1; min-width:190px;" data-i18n-ph="phStoreSearch" placeholder="Search plugins or mods...">
             <select id="storePlatformSelect" class="tool-select" style="min-width:130px;">
               <option value="all" data-i18n="platformAll">All Platforms</option>
               <option value="modrinth">Modrinth</option>
@@ -2063,21 +2229,13 @@
             </select>
             <button type="submit" class="btn-action btn-primary btn-sm" id="btnStoreSearch"><i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="btnSearch">Search</span></button>
           </form>
-          <div class="store-quick-tags" id="storeQuickTags">
-            <button type="button" class="store-tag-btn" data-quick-plugin="EssentialsX">EssentialsX</button>
-            <button type="button" class="store-tag-btn" data-quick-plugin="LuckPerms">LuckPerms</button>
-            <button type="button" class="store-tag-btn" data-quick-plugin="WorldEdit">WorldEdit</button>
-            <button type="button" class="store-tag-btn" data-quick-plugin="Vault">Vault</button>
-            <button type="button" class="store-tag-btn" data-quick-plugin="ViaVersion">ViaVersion</button>
-            <button type="button" class="store-tag-btn" data-quick-plugin="Simple Voice Chat">Simple Voice Chat</button>
-            <button type="button" class="store-tag-btn" data-quick-plugin="Geyser">GeyserMC</button>
-          </div>
+          <div class="store-quick-tags" id="storeQuickTags"></div>
           <div id="pluginStoreResults" class="store-grid"></div>
         </div>
 
         <div class="card">
           <div class="card-title">
-            <span class="card-title-left"><i class="fa-solid fa-cubes" style="color:#a855f7;"></i> <span data-i18n="installedPluginsCardTitle">Installed Plugins</span></span>
+            <span class="card-title-left"><i class="fa-solid fa-cubes" style="color:#a855f7;"></i> <span id="remoteInstalledCardTitle" data-i18n="installedPluginsCardTitle">Installed Packages</span></span>
           </div>
           <div id="pluginsListBox"></div>
         </div>
@@ -2160,6 +2318,7 @@
     let consoleStickBottom = true;
     let storeLoadedForCode = null;
     let isUploadingJar = false;
+    let remoteHybridMode = "mod";
 
     const i18n = {
       en: {
@@ -2193,7 +2352,49 @@
         navSecConfig: "Configuration",
         tabOverview: "Dashboard",
         tabConsole: "Console & Logs",
+        tabPlayers: "Players",
         tabFiles: "File Manager",
+        tabBackups: "Backups",
+        playersPaneTitle: "Player Management",
+        playersPaneSub: "Manage online players, operators (OP), whitelist, kicks, and bans remotely",
+        playersQuickTitle: "Quick Player Action",
+        phQuickPlayer: "Player username (e.g. Steve)",
+        btnOp: "OP",
+        btnDeop: "De-OP",
+        btnWlAdd: "Whitelist +",
+        btnWlRem: "Whitelist -",
+        btnKick: "Kick",
+        btnBan: "Ban",
+        btnPardon: "Pardon",
+        playersListTitle: "Server Players",
+        noPlayersRecorded: "No players recorded on this server yet.",
+        backupsPaneTitle: "Server Backups",
+        backupsPaneSub: "Create full .zip backups, restore previous snapshots, or remove old archives",
+        btnCreateBackup: "Create Backup Now",
+        noBackupsMsg: "No backups saved yet. Click 'Create Backup Now' to snapshot your server.",
+        btnRestore: "Restore",
+        restoreBackupTitle: "Restore Backup",
+        restoreBackupMsg: "This will stop the server and overwrite current world/config files with this backup. Continue?",
+        deleteBackupTitle: "Delete Backup",
+        deleteBackupMsg: "Permanently delete this backup archive?",
+        backupCreatedToast: "Backup created successfully!",
+        backupRestoredToast: "Backup restored successfully!",
+        modeModsLabel: "Mods (mods/)",
+        modePluginsLabel: "Plugins (plugins/)",
+        bedrockTitle: "Bedrock & Mobile Crossplay (GeyserMC + Floodgate)",
+        bedrockDesc: "Let mobile and console Bedrock players join your Java server with one click.",
+        btnInstallBedrock: "Install Bedrock",
+        btnRemoveBedrock: "Remove",
+        bedrockUnsupported: "Unsupported Core",
+        bedrockEnabled: "ENABLED",
+        bedrockNotInstalled: "NOT INSTALLED",
+        bedrockInstalledToast: "Bedrock Crossplay (GeyserMC + Floodgate) installed!",
+        bedrockRemovedToast: "Bedrock files removed.",
+        modStoreTitle: "Mod Store (Modrinth & CurseForge)",
+        installedModsCardTitle: "Installed Mods (mods/)",
+        jarDropHintMods: "Uploaded directly into your server's mods/ folder",
+        jarUploadedModsToast: "Mod uploaded into mods/! Restart the server to load it.",
+        enterPlayerNameToast: "Enter a player username first.",
         tabProperties: "Server Properties",
         tabPlugins: "Plugins & Mods",
         dashTitle: "Dashboard",
@@ -2347,7 +2548,49 @@
         navSecConfig: "Yapılandırma",
         tabOverview: "Kontrol Merkezi",
         tabConsole: "Konsol & Loglar",
+        tabPlayers: "Oyuncular",
         tabFiles: "Dosya Yöneticisi",
+        tabBackups: "Yedekler",
+        playersPaneTitle: "Oyuncu Yönetimi",
+        playersPaneSub: "Çevrimiçi oyuncuları, OP yetkilerini, beyaz listeyi, atma ve yasaklamaları uzaktan yönet",
+        playersQuickTitle: "Hızlı Oyuncu İşlemi",
+        phQuickPlayer: "Oyuncu kullanıcı adı (ör. Steve)",
+        btnOp: "OP Yap",
+        btnDeop: "OP Al",
+        btnWlAdd: "Whitelist +",
+        btnWlRem: "Whitelist -",
+        btnKick: "At (Kick)",
+        btnBan: "Yasakla",
+        btnPardon: "Affet",
+        playersListTitle: "Sunucu Oyuncuları",
+        noPlayersRecorded: "Bu sunucuda henüz kayıtlı oyuncu yok.",
+        backupsPaneTitle: "Sunucu Yedekleri",
+        backupsPaneSub: "Tam .zip yedekler oluştur, önceki yedekleri geri yükle veya eski arşivleri sil",
+        btnCreateBackup: "Şimdi Yedek Al",
+        noBackupsMsg: "Henüz yedek yok. Sunucunun yedeğini almak için 'Şimdi Yedek Al' butonuna tıkla.",
+        btnRestore: "Geri Yükle",
+        restoreBackupTitle: "Yedeği Geri Yükle",
+        restoreBackupMsg: "Sunucu durdurulacak ve mevcut dünya/ayar dosyaları bu yedekle değiştirilecek. Devam edilsin mi?",
+        deleteBackupTitle: "Yedeği Sil",
+        deleteBackupMsg: "Bu yedek arşivi kalıcı olarak silinsin mi?",
+        backupCreatedToast: "Yedek başarıyla oluşturuldu!",
+        backupRestoredToast: "Yedek başarıyla geri yüklendi!",
+        modeModsLabel: "Modlar (mods/)",
+        modePluginsLabel: "Eklentiler (plugins/)",
+        bedrockTitle: "Bedrock & Mobil Oyuncu Desteği (GeyserMC + Floodgate)",
+        bedrockDesc: "Telefon ve konsol Bedrock oyuncularının Java sunucuna tek tıkla katılmasını sağlar.",
+        btnInstallBedrock: "Bedrock Kur",
+        btnRemoveBedrock: "Kaldır",
+        bedrockUnsupported: "Desteklenmiyor",
+        bedrockEnabled: "AKTİF",
+        bedrockNotInstalled: "KURULU DEĞİL",
+        bedrockInstalledToast: "Bedrock desteği (GeyserMC + Floodgate) kuruldu!",
+        bedrockRemovedToast: "Bedrock dosyaları kaldırıldı.",
+        modStoreTitle: "Mod Mağazası (Modrinth & CurseForge)",
+        installedModsCardTitle: "Yüklü Modlar (mods/)",
+        jarDropHintMods: "Doğrudan sunucunun mods/ klasörüne yüklenir",
+        jarUploadedModsToast: "Mod mods/ klasörüne yüklendi! Aktif olması için sunucuyu yeniden başlatın.",
+        enterPlayerNameToast: "Önce bir oyuncu adı girin.",
         tabProperties: "Sunucu Ayarları",
         tabPlugins: "Eklenti & Modlar",
         dashTitle: "Kontrol Merkezi",
@@ -2856,7 +3099,9 @@
       const meta = activeCode ? shareMetas[activeCode] : null;
       const perms = (meta && meta.permissions) || {};
       if (tabName === "console" && !perms.console) tabName = "overview";
+      if (tabName === "players" && !perms.console) tabName = "overview";
       if (tabName === "files" && !perms.files) tabName = "overview";
+      if (tabName === "backups" && !(perms.files || perms.settings)) tabName = "overview";
       if ((tabName === "properties" || tabName === "plugins") && !perms.settings) tabName = "overview";
 
       activeTab = tabName;
@@ -2866,17 +3111,24 @@
       });
       document.getElementById("paneOverview").classList.toggle("hidden", tabName !== "overview");
       document.getElementById("paneConsole").classList.toggle("hidden", tabName !== "console");
+      document.getElementById("panePlayers").classList.toggle("hidden", tabName !== "players");
       document.getElementById("paneFiles").classList.toggle("hidden", tabName !== "files");
+      document.getElementById("paneBackups").classList.toggle("hidden", tabName !== "backups");
       document.getElementById("paneProperties").classList.toggle("hidden", tabName !== "properties");
       document.getElementById("panePlugins").classList.toggle("hidden", tabName !== "plugins");
 
       if (tabName === "overview" && activeCode) {
         renderActiveServerDetail();
+      } else if (tabName === "players" && activeCode && isHostOnline(meta)) {
+        loadRemotePlayers();
       } else if (tabName === "files" && activeCode && isHostOnline(meta)) {
         loadRemoteFiles(fmPath);
+      } else if (tabName === "backups" && activeCode && isHostOnline(meta)) {
+        loadRemoteBackups();
       } else if (tabName === "properties" && activeCode && isHostOnline(meta)) {
         loadRemoteSettings();
       } else if (tabName === "plugins" && activeCode && isHostOnline(meta)) {
+        syncRemotePluginsModeUI(meta);
         loadRemotePlugins();
         if (storeLoadedForCode !== activeCode) {
           searchRemotePluginStore("", "all");
@@ -2938,17 +3190,24 @@
       }
 
       document.getElementById("tabBtnConsole").classList.toggle("hidden", !perms.console);
+      document.getElementById("tabBtnPlayers").classList.toggle("hidden", !perms.console);
       document.getElementById("tabBtnFiles").classList.toggle("hidden", !perms.files);
+      document.getElementById("tabBtnBackups").classList.toggle("hidden", !(perms.files || perms.settings));
       document.getElementById("navSecConfig").classList.toggle("hidden", !perms.settings);
       document.getElementById("tabBtnProperties").classList.toggle("hidden", !perms.settings);
       document.getElementById("tabBtnPlugins").classList.toggle("hidden", !perms.settings);
 
       if (
-        (activeTab === "console" && !perms.console) ||
+        ((activeTab === "console" || activeTab === "players") && !perms.console) ||
         (activeTab === "files" && !perms.files) ||
+        (activeTab === "backups" && !(perms.files || perms.settings)) ||
         ((activeTab === "properties" || activeTab === "plugins") && !perms.settings)
       ) {
         switchDetailTab("overview");
+      }
+
+      if (perms.settings) {
+        syncRemotePluginsModeUI(meta);
       }
 
       const cpuNum = isLiveRunning ? Number(meta.cpu || 0) : 0;
@@ -3090,6 +3349,7 @@
         set(cmdRef, {
           ...payload,
           uid: currentUser.uid,
+          actorEmail: currentUser.email || "",
           createdAt: Date.now()
         }).catch((err) => {
           if (settled) return;
@@ -3300,6 +3560,170 @@
       }
     }
 
+    function getEffectiveRemoteContentMode(meta) {
+      const m = String((meta && meta.contentMode) || "plugin").toLowerCase();
+      if (m === "mod") return "mod";
+      if (m === "hybrid") return remoteHybridMode === "plugin" ? "plugin" : "mod";
+      return "plugin";
+    }
+
+    function syncRemotePluginsModeUI(meta) {
+      const rawMode = String((meta && meta.contentMode) || "plugin").toLowerCase();
+      const effMode = getEffectiveRemoteContentMode(meta);
+      const isMod = effMode === "mod";
+      const isHybrid = rawMode === "hybrid";
+      const sw = (meta && meta.software) || "Paper";
+
+      const switcher = document.getElementById("remoteHybridSwitcher");
+      if (switcher) {
+        switcher.classList.toggle("hidden", !isHybrid);
+        document.getElementById("btnRemoteModeMod")?.classList.toggle("active", isMod);
+        document.getElementById("btnRemoteModePlugin")?.classList.toggle("active", !isMod);
+      }
+      const storeTitle = document.getElementById("remoteStoreCardTitle");
+      if (storeTitle) storeTitle.textContent = isMod ? T("modStoreTitle") : T("pluginStoreTitle");
+      const instTitle = document.getElementById("remoteInstalledCardTitle");
+      if (instTitle) instTitle.textContent = isMod ? T("installedModsCardTitle") : T("installedPluginsCardTitle");
+      const dropHint = document.getElementById("jarDropHintText");
+      if (dropHint) dropHint.textContent = isMod ? T("jarDropHintMods") : T("jarDropHint");
+      const compat = document.getElementById("remoteStoreCompatBadge");
+      if (compat) compat.textContent = sw + " " + ((meta && meta.version) || "");
+
+      const tagsBox = document.getElementById("storeQuickTags");
+      if (tagsBox) {
+        const list = isMod
+          ? ["Fabric API", "Lithium", "FerriteCore", "Simple Voice Chat", "Spark", "Create", "JEI", "Waystones"]
+          : ["EssentialsX", "LuckPerms", "WorldEdit", "Vault", "ViaVersion", "Simple Voice Chat", "Spark", "Chunky"];
+        const key = isMod ? "mod" : "plugin";
+        if (tagsBox.dataset.mode !== key) {
+          tagsBox.dataset.mode = key;
+          tagsBox.innerHTML = list.map((name) => `<button type="button" class="store-tag-btn" data-quick-plugin="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join("");
+        }
+      }
+
+      const bedrock = (meta && meta.bedrock) || {};
+      const bBadge = document.getElementById("remoteBedrockBadge");
+      const bInst = document.getElementById("btnRemoteInstallBedrock");
+      const bRem = document.getElementById("btnRemoteRemoveBedrock");
+      const hostOn = isHostOnline(meta);
+      if (bBadge && bInst && bRem) {
+        if (!bedrock.supported) {
+          bBadge.className = "status-badge badge-offline";
+          bBadge.textContent = T("bedrockUnsupported");
+          bInst.classList.add("hidden");
+          bRem.classList.add("hidden");
+        } else if (bedrock.installed) {
+          bBadge.className = "status-badge badge-running";
+          bBadge.textContent = T("bedrockEnabled");
+          bInst.classList.add("hidden");
+          bRem.classList.remove("hidden");
+          bRem.disabled = !hostOn;
+        } else {
+          bBadge.className = "status-badge badge-offline";
+          bBadge.textContent = T("bedrockNotInstalled");
+          bInst.classList.remove("hidden");
+          bInst.disabled = !hostOn;
+          bRem.classList.add("hidden");
+        }
+      }
+    }
+
+    async function loadRemotePlayers() {
+      if (!activeCode) return;
+      const box = document.getElementById("remotePlayersBox");
+      box.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">${escapeHtml(T("loadingText"))}</div>`;
+      try {
+        const res = await sendRemoteCommand(activeCode, { action: "get_players" });
+        if (!res || !res.success) {
+          box.innerHTML = `<div style="color:#f87171; font-size:13px;">${escapeHtml((res && res.error) || "Failed")}</div>`;
+          return;
+        }
+        const list = Array.isArray(res.players) ? res.players : [];
+        if (list.length === 0) {
+          box.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">${escapeHtml(T("noPlayersRecorded"))}</div>`;
+          return;
+        }
+        box.innerHTML = list.map((p) => {
+          const pname = escapeHtml(p.name || "");
+          return `
+            <div class="plugin-row">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="status-badge ${p.online ? "badge-running" : "badge-offline"}">${p.online ? "ONLINE" : "OFFLINE"}</span>
+                <strong class="mono" style="font-size:13px; color:var(--text-heading);">${pname}</strong>
+                ${p.is_op ? '<span class="player-badge-op">OP</span>' : ""}
+                ${p.is_whitelisted ? '<span class="player-badge-wl">WHITELIST</span>' : ""}
+                ${p.is_banned ? '<span class="player-badge-ban">BANNED</span>' : ""}
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-action btn-neutral btn-sm" data-pact="${p.is_op ? "deop_player" : "op_player"}" data-pname="${pname}">${escapeHtml(p.is_op ? T("btnDeop") : T("btnOp"))}</button>
+                <button type="button" class="btn-action btn-neutral btn-sm" data-pact="${p.is_whitelisted ? "whitelist_remove" : "whitelist_add"}" data-pname="${pname}">${escapeHtml(p.is_whitelisted ? T("btnWlRem") : T("btnWlAdd"))}</button>
+                ${p.online ? `<button type="button" class="btn-action btn-restart btn-sm" data-pact="kick_player" data-pname="${pname}">${escapeHtml(T("btnKick"))}</button>` : ""}
+                <button type="button" class="btn-action ${p.is_banned ? "btn-start" : "btn-stop"} btn-sm" data-pact="${p.is_banned ? "pardon_player" : "ban_player"}" data-pname="${pname}">${escapeHtml(p.is_banned ? T("btnPardon") : T("btnBan"))}</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        box.innerHTML = `<div style="color:#f87171; font-size:13px;">${escapeHtml(err.message || String(err))}</div>`;
+      }
+    }
+
+    async function runRemotePlayerAction(action, playerName) {
+      if (!activeCode) return;
+      const clean = String(playerName || "").trim();
+      if (!clean) {
+        showToast(T("enterPlayerNameToast"), "err");
+        return;
+      }
+      try {
+        const res = await sendRemoteCommand(activeCode, { action, player: clean });
+        if (res && res.success) {
+          showToast(T("cmdSentToast"), "ok");
+          loadRemotePlayers();
+        } else {
+          showToast((res && res.error) || "Action failed", "err");
+        }
+      } catch (err) {
+        showToast(err.message || String(err), "err");
+      }
+    }
+
+    async function loadRemoteBackups() {
+      if (!activeCode) return;
+      const box = document.getElementById("remoteBackupsBox");
+      box.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">${escapeHtml(T("loadingText"))}</div>`;
+      try {
+        const res = await sendRemoteCommand(activeCode, { action: "get_backups" });
+        if (!res || !res.success) {
+          box.innerHTML = `<div style="color:#f87171; font-size:13px;">${escapeHtml((res && res.error) || "Failed")}</div>`;
+          return;
+        }
+        const list = Array.isArray(res.backups) ? res.backups : [];
+        if (list.length === 0) {
+          box.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">${escapeHtml(T("noBackupsMsg"))}</div>`;
+          return;
+        }
+        box.innerHTML = list.map((b) => {
+          const bname = escapeHtml(b.name || "");
+          return `
+            <div class="plugin-row">
+              <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
+                <i class="fa-solid fa-file-zipper" style="color:var(--brand-orange);"></i>
+                <strong class="mono" style="font-size:13px; color:var(--text-heading);">${bname}</strong>
+                <span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(b.date || "")} • ${escapeHtml(b.size_mb)} MB</span>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn-action btn-primary btn-sm" data-bk-restore="${bname}"><i class="fa-solid fa-rotate-left"></i> ${escapeHtml(T("btnRestore"))}</button>
+                <button type="button" class="btn-action btn-kill btn-sm" data-bk-del="${bname}"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        box.innerHTML = `<div style="color:#f87171; font-size:13px;">${escapeHtml(err.message || String(err))}</div>`;
+      }
+    }
+
     async function loadRemotePlugins() {
       if (!activeCode) return;
       const box = document.getElementById("pluginsListBox");
@@ -3317,17 +3741,22 @@
         }
         box.innerHTML = list.map((pl) => {
           const fname = escapeHtml(pl.filename);
+          const fld = pl.folder === "mods" ? "mods" : "plugins";
+          const fldTag = fld === "mods"
+            ? '<span class="folder-tag-mod">mods/</span>'
+            : '<span class="folder-tag-plugin">plugins/</span>';
           return `
             <div class="plugin-row">
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <i class="fa-solid fa-puzzle-piece" style="color:#a855f7;"></i>
+                <i class="fa-solid ${fld === "mods" ? "fa-cubes" : "fa-puzzle-piece"}" style="color:${fld === "mods" ? "#c084fc" : "#38bdf8"};"></i>
                 <strong class="mono" style="font-size:13px; color:var(--text-heading);">${escapeHtml(pl.name || pl.filename)}</strong>
+                ${fldTag}
                 <span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(pl.size_mb)} MB</span>
                 <span class="status-badge ${pl.active ? "badge-running" : "badge-offline"}">${escapeHtml(pl.active ? T("pluginEnabled") : T("pluginDisabled"))}</span>
               </div>
               <div style="display:flex; gap:8px;">
-                <button type="button" class="btn-action btn-neutral btn-sm" data-pl-toggle="${fname}">${escapeHtml(pl.active ? T("btnDisable") : T("btnEnable"))}</button>
-                <button type="button" class="btn-action btn-kill btn-sm" data-pl-del="${fname}"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" class="btn-action btn-neutral btn-sm" data-pl-toggle="${fname}" data-pl-folder="${fld}">${escapeHtml(pl.active ? T("btnDisable") : T("btnEnable"))}</button>
+                <button type="button" class="btn-action btn-kill btn-sm" data-pl-del="${fname}" data-pl-folder="${fld}"><i class="fa-solid fa-trash"></i></button>
               </div>
             </div>
           `;
@@ -3346,6 +3775,8 @@
 
     async function searchRemotePluginStore(query, platform) {
       if (!activeCode) return;
+      const meta = shareMetas[activeCode] || {};
+      const effMode = getEffectiveRemoteContentMode(meta);
       const grid = document.getElementById("pluginStoreResults");
       const btn = document.getElementById("btnStoreSearch");
       grid.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">${escapeHtml(T("loadingText"))}</div>`;
@@ -3354,7 +3785,8 @@
         const res = await sendRemoteCommand(activeCode, {
           action: "search_plugins",
           query: query || "",
-          platform: platform || "all"
+          platform: platform || "all",
+          content_mode: effMode
         }, 30000);
         if (!res || !res.success) {
           grid.innerHTML = `<div style="color:#f87171; font-size:13px;">${escapeHtml((res && res.error) || "Search failed")}</div>`;
@@ -3367,15 +3799,17 @@
           return;
         }
         grid.innerHTML = items.map((item) => {
-          const safeTitle = escapeHtml(item.title || item.name || "Plugin");
+          const itemMode = item.content_mode || effMode;
+          const safeTitle = escapeHtml(item.title || item.name || (itemMode === "mod" ? "Mod" : "Plugin"));
           const safeDesc = escapeHtml(item.description || "");
           const safeAuthor = escapeHtml(item.author || "");
           const safePlat = escapeHtml(item.platform || "modrinth");
           const safeId = escapeHtml(item.id || "");
           const platColor = safePlat === "modrinth" ? "#1bd96a" : "#f16436";
+          const footLabel = itemMode === "mod" ? ((meta.software || "Fabric") + " Mod") : ((meta.software || "Paper") + " Plugin");
           const iconHtml = item.icon_url
             ? `<img class="store-icon" src="${escapeHtml(item.icon_url)}" alt="${safeTitle}" onerror="this.style.display='none'">`
-            : `<div class="store-icon-fallback"><i class="fa-solid fa-puzzle-piece"></i></div>`;
+            : `<div class="store-icon-fallback"><i class="fa-solid ${itemMode === "mod" ? "fa-cubes" : "fa-puzzle-piece"}"></i></div>`;
           return `
             <div class="store-card">
               <div class="store-card-head">
@@ -3391,8 +3825,8 @@
               </div>
               <div class="store-desc">${safeDesc}</div>
               <div class="store-foot">
-                <span style="font-size:11px; color:var(--text-muted);">Paper / Spigot / Purpur</span>
-                <button type="button" class="btn-action btn-start btn-sm" data-install-plat="${safePlat}" data-install-id="${safeId}" data-install-name="${safeTitle}">
+                <span style="font-size:11px; color:var(--text-muted);">${escapeHtml(footLabel)}</span>
+                <button type="button" class="btn-action btn-start btn-sm" data-install-plat="${safePlat}" data-install-id="${safeId}" data-install-name="${safeTitle}" data-install-mode="${escapeHtml(itemMode)}">
                   <i class="fa-solid fa-download"></i> ${escapeHtml(T("btnInstall"))}
                 </button>
               </div>
@@ -3426,6 +3860,9 @@
         showToast(T("jarTooBigToast"), "err");
         return;
       }
+      const meta = shareMetas[activeCode] || {};
+      const effMode = getEffectiveRemoteContentMode(meta);
+      const targetDir = effMode === "mod" ? "mods" : "plugins";
       isUploadingJar = true;
       const progWrap = document.getElementById("jarUploadProgress");
       const statusEl = document.getElementById("jarUploadStatusText");
@@ -3451,6 +3888,7 @@
             filename: file.name,
             chunk_index: i,
             total_chunks: totalChunks,
+            target_dir: targetDir,
             data_b64: b64
           }, 35000);
           if (!res || !res.success) {
@@ -3460,7 +3898,7 @@
           pctEl.textContent = pct + "%";
           barEl.style.width = pct + "%";
         }
-        showToast(T("jarUploadedToast"), "ok");
+        showToast(targetDir === "mods" ? T("jarUploadedModsToast") : T("jarUploadedToast"), "ok");
         await loadRemotePlugins();
       } catch (err) {
         showToast(err.message || String(err), "err");
@@ -3712,6 +4150,136 @@
     document.getElementById("btnReloadSettings").addEventListener("click", loadRemoteSettings);
     document.getElementById("btnSaveProps").addEventListener("click", saveRemoteSettings);
     document.getElementById("btnReloadPlugins").addEventListener("click", loadRemotePlugins);
+    document.getElementById("btnReloadPlayers").addEventListener("click", loadRemotePlayers);
+    document.getElementById("btnReloadBackups").addEventListener("click", loadRemoteBackups);
+
+    document.getElementById("btnRemoteModeMod").addEventListener("click", () => {
+      remoteHybridMode = "mod";
+      if (activeCode) {
+        syncRemotePluginsModeUI(shareMetas[activeCode]);
+        searchRemotePluginStore(document.getElementById("storeSearchInput").value.trim(), document.getElementById("storePlatformSelect").value);
+      }
+    });
+    document.getElementById("btnRemoteModePlugin").addEventListener("click", () => {
+      remoteHybridMode = "plugin";
+      if (activeCode) {
+        syncRemotePluginsModeUI(shareMetas[activeCode]);
+        searchRemotePluginStore(document.getElementById("storeSearchInput").value.trim(), document.getElementById("storePlatformSelect").value);
+      }
+    });
+
+    document.getElementById("btnRemoteInstallBedrock").addEventListener("click", async () => {
+      if (!activeCode) return;
+      const btn = document.getElementById("btnRemoteInstallBedrock");
+      btn.disabled = true;
+      try {
+        const res = await sendRemoteCommand(activeCode, { action: "install_bedrock" }, 65000);
+        if (res && res.success) {
+          showToast(res.message || T("bedrockInstalledToast"), "ok");
+          loadRemotePlugins();
+        } else {
+          showToast((res && res.error) || "Bedrock install failed", "err");
+        }
+      } catch (err) {
+        showToast(err.message || String(err), "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btnRemoteRemoveBedrock").addEventListener("click", async () => {
+      if (!activeCode) return;
+      const btn = document.getElementById("btnRemoteRemoveBedrock");
+      btn.disabled = true;
+      try {
+        const res = await sendRemoteCommand(activeCode, { action: "remove_bedrock" });
+        if (res && res.success) {
+          showToast(T("bedrockRemovedToast"), "ok");
+          loadRemotePlugins();
+        } else {
+          showToast((res && res.error) || "Remove failed", "err");
+        }
+      } catch (err) {
+        showToast(err.message || String(err), "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("panePlayers").addEventListener("click", (e) => {
+      const qBtn = e.target.closest("[data-quick-pact]");
+      if (qBtn) {
+        const act = qBtn.getAttribute("data-quick-pact");
+        const name = document.getElementById("quickPlayerInput").value.trim();
+        runRemotePlayerAction(act, name);
+        return;
+      }
+      const pBtn = e.target.closest("[data-pact]");
+      if (pBtn) {
+        runRemotePlayerAction(pBtn.getAttribute("data-pact"), pBtn.getAttribute("data-pname"));
+      }
+    });
+
+    document.getElementById("btnRemoteCreateBackup").addEventListener("click", async () => {
+      if (!activeCode) return;
+      const btn = document.getElementById("btnRemoteCreateBackup");
+      btn.disabled = true;
+      try {
+        const res = await sendRemoteCommand(activeCode, { action: "create_backup" }, 65000);
+        if (res && res.success) {
+          showToast(T("backupCreatedToast"), "ok");
+          loadRemoteBackups();
+        } else {
+          showToast((res && res.error) || "Backup failed", "err");
+        }
+      } catch (err) {
+        showToast(err.message || String(err), "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("remoteBackupsBox").addEventListener("click", async (e) => {
+      if (!activeCode) return;
+      const rBtn = e.target.closest("[data-bk-restore]");
+      if (rBtn) {
+        const bname = rBtn.getAttribute("data-bk-restore");
+        const ok = await askConfirm(T("restoreBackupTitle"), T("restoreBackupMsg") + "\n" + bname);
+        if (!ok) return;
+        rBtn.disabled = true;
+        try {
+          const res = await sendRemoteCommand(activeCode, { action: "restore_backup", name: bname }, 65000);
+          if (res && res.success) {
+            showToast(T("backupRestoredToast"), "ok");
+          } else {
+            showToast((res && res.error) || "Restore failed", "err");
+          }
+        } catch (err) {
+          showToast(err.message || String(err), "err");
+        } finally {
+          rBtn.disabled = false;
+        }
+        return;
+      }
+      const dBtn = e.target.closest("[data-bk-del]");
+      if (dBtn) {
+        const bname = dBtn.getAttribute("data-bk-del");
+        const ok = await askConfirm(T("deleteBackupTitle"), T("deleteBackupMsg") + "\n" + bname);
+        if (!ok) return;
+        dBtn.disabled = true;
+        try {
+          const res = await sendRemoteCommand(activeCode, { action: "delete_backup", name: bname });
+          if (res && res.success) {
+            showToast(T("fileDeletedToast"), "ok");
+            loadRemoteBackups();
+          } else {
+            showToast((res && res.error) || "Delete failed", "err");
+          }
+        } catch (err) {
+          showToast(err.message || String(err), "err");
+        }
+      }
+    });
 
     document.getElementById("pluginStoreForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -3735,6 +4303,7 @@
       const platform = btn.getAttribute("data-install-plat");
       const pluginId = btn.getAttribute("data-install-id");
       const pluginName = btn.getAttribute("data-install-name");
+      const itemMode = btn.getAttribute("data-install-mode") || getEffectiveRemoteContentMode(shareMetas[activeCode] || {});
       const origHtml = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${escapeHtml(T("installingText"))}`;
@@ -3743,7 +4312,8 @@
           action: "install_plugin",
           platform,
           plugin_id: pluginId,
-          plugin_name: pluginName
+          plugin_name: pluginName,
+          content_mode: itemMode
         }, 65000);
         if (res && res.success) {
           showToast(res.message || T("pluginInstalledToast"), "ok");
@@ -3787,9 +4357,10 @@
       const togBtn = e.target.closest("[data-pl-toggle]");
       if (togBtn) {
         const filename = togBtn.getAttribute("data-pl-toggle");
+        const folder = togBtn.getAttribute("data-pl-folder") || "";
         togBtn.disabled = true;
         try {
-          const res = await sendRemoteCommand(activeCode, { action: "toggle_plugin", filename });
+          const res = await sendRemoteCommand(activeCode, { action: "toggle_plugin", filename, folder });
           if (res && res.success) {
             showToast(T("cmdSentToast"), "ok");
             loadRemotePlugins();
@@ -3804,11 +4375,12 @@
       const delBtn = e.target.closest("[data-pl-del]");
       if (delBtn) {
         const filename = delBtn.getAttribute("data-pl-del");
+        const folder = delBtn.getAttribute("data-pl-folder") || "";
         const ok = await askConfirm(T("deletePluginTitle"), T("deletePluginMsg") + "\n" + filename);
         if (!ok) return;
         delBtn.disabled = true;
         try {
-          const res = await sendRemoteCommand(activeCode, { action: "delete_plugin", filename });
+          const res = await sendRemoteCommand(activeCode, { action: "delete_plugin", filename, folder });
           if (res && res.success) {
             showToast(T("fileDeletedToast"), "ok");
             loadRemotePlugins();

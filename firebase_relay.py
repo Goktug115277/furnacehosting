@@ -51,11 +51,23 @@ ACTION_PERMISSION_MAP = {
     "kill": "power",
     "console_cmd": "console",
     "get_console": "console",
+    "get_players": "console",
+    "op_player": "console",
+    "deop_player": "console",
+    "kick_player": "console",
+    "ban_player": "console",
+    "pardon_player": "console",
+    "whitelist_add": "console",
+    "whitelist_remove": "console",
     "list_files": "files",
     "read_file": "files",
     "write_file": "files",
     "delete_file": "files",
     "create_file": "files",
+    "get_backups": ("files", "settings"),
+    "create_backup": ("files", "settings"),
+    "restore_backup": ("files", "settings"),
+    "delete_backup": ("files", "settings"),
     "get_properties": "settings",
     "save_properties": "settings",
     "get_plugins": "settings",
@@ -64,6 +76,21 @@ ACTION_PERMISSION_MAP = {
     "search_plugins": "settings",
     "install_plugin": "settings",
     "upload_plugin_chunk": "settings",
+    "get_bedrock": "settings",
+    "install_bedrock": "settings",
+    "remove_bedrock": "settings",
+}
+
+AUDIT_READ_ONLY_ACTIONS = {
+    "get_console",
+    "list_files",
+    "read_file",
+    "get_properties",
+    "get_plugins",
+    "search_plugins",
+    "get_players",
+    "get_backups",
+    "get_bedrock",
 }
 
 
@@ -233,7 +260,7 @@ def remote_delete_file(srv_folder, rel_path):
         return {"success": False, "error": str(e)}
 
 
-def remote_upload_plugin_chunk(srv_folder, upload_id, filename, chunk_index, total_chunks, data_b64):
+def remote_upload_plugin_chunk(srv_folder, upload_id, filename, chunk_index, total_chunks, data_b64, target_dir="plugins"):
     try:
         safe_uid = re.sub(r"[^A-Za-z0-9_-]", "", str(upload_id or ""))[:48]
         if not safe_uid:
@@ -241,9 +268,9 @@ def remote_upload_plugin_chunk(srv_folder, upload_id, filename, chunk_index, tot
         raw_name = os.path.basename(str(filename or "").replace("\\", "/").strip())
         safe_name = re.sub(r"[^A-Za-z0-9._ -]", "_", raw_name).strip(" .")
         if not safe_name or not safe_name.lower().endswith(".jar") or len(safe_name) > 120:
-            return {"success": False, "error": "Only valid .jar plugin files are allowed"}
+            return {"success": False, "error": "Only valid .jar files are allowed"}
         if ".." in safe_name or "/" in safe_name or "\\" in safe_name:
-            return {"success": False, "error": "Invalid plugin filename"}
+            return {"success": False, "error": "Invalid JAR filename"}
         idx = int(chunk_index)
         total = int(total_chunks)
         if total < 1 or total > MAX_PLUGIN_UPLOAD_CHUNKS or idx < 0 or idx >= total:
@@ -256,7 +283,8 @@ def remote_upload_plugin_chunk(srv_folder, upload_id, filename, chunk_index, tot
         if idx == 0 and not (chunk_bytes.startswith(b"PK\x03\x04") or chunk_bytes.startswith(b"PK\x05\x06")):
             return {"success": False, "error": "Invalid JAR archive header"}
 
-        plugins_dir, _ = safe_resolve_server_path(srv_folder, "plugins")
+        clean_dir = "mods" if str(target_dir or "").strip().lower() == "mods" else "plugins"
+        plugins_dir, _ = safe_resolve_server_path(srv_folder, clean_dir)
         os.makedirs(plugins_dir, exist_ok=True)
         real_plugins = os.path.realpath(plugins_dir)
         part_path = os.path.realpath(os.path.join(real_plugins, f".furnace_upload_{safe_uid}.part"))
@@ -264,7 +292,7 @@ def remote_upload_plugin_chunk(srv_folder, upload_id, filename, chunk_index, tot
         if os.path.commonpath([real_plugins, part_path]) != real_plugins:
             return {"success": False, "error": "Invalid upload target"}
         if os.path.commonpath([real_plugins, final_path]) != real_plugins:
-            return {"success": False, "error": "Invalid plugin destination"}
+            return {"success": False, "error": "Invalid JAR destination"}
 
         if idx == 0:
             if os.path.exists(part_path):
@@ -277,7 +305,7 @@ def remote_upload_plugin_chunk(srv_folder, upload_id, filename, chunk_index, tot
             cur_size = os.path.getsize(part_path)
             if cur_size + len(chunk_bytes) > MAX_PLUGIN_UPLOAD_BYTES:
                 os.remove(part_path)
-                return {"success": False, "error": "Plugin JAR exceeds 35 MB upload limit"}
+                return {"success": False, "error": "JAR exceeds 35 MB upload limit"}
             with open(part_path, "ab") as f:
                 f.write(chunk_bytes)
 
@@ -285,12 +313,13 @@ def remote_upload_plugin_chunk(srv_folder, upload_id, filename, chunk_index, tot
         if idx == total - 1:
             if written_size > MAX_PLUGIN_UPLOAD_BYTES:
                 os.remove(part_path)
-                return {"success": False, "error": "Plugin JAR exceeds 35 MB upload limit"}
+                return {"success": False, "error": "JAR exceeds 35 MB upload limit"}
             os.replace(part_path, final_path)
             return {
                 "success": True,
                 "completed": True,
                 "filename": safe_name,
+                "folder": clean_dir,
                 "size_str": _format_size(written_size),
             }
         return {
@@ -326,7 +355,106 @@ class FirebaseRelay:
             "expires_at": 0.0,
         }
         self._shares = {}
+        self._audit_log = []
+        self._last_public_subs = set()
         self._load_state()
+        self._load_audit_log()
+
+    def _audit_path(self):
+        return os.path.join(self.settings_dir, "audit_log.json")
+
+    def _load_audit_log(self):
+        with self._lock:
+            p = self._audit_path()
+            if os.path.isfile(p):
+                try:
+                    with open(p, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                    if isinstance(data, list):
+                        self._audit_log = [x for x in data if isinstance(x, dict)][-250:]
+                except Exception:
+                    self._audit_log = []
+
+    def _save_audit_log(self):
+        with self._lock:
+            rows = list(self._audit_log[-250:])
+        try:
+            p = self._audit_path()
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(rows, f, indent=2, ensure_ascii=False)
+        except Exception:
+            pass
+
+    def _summarize_cmd_detail(self, action, payload):
+        if not isinstance(payload, dict):
+            return ""
+        if action == "console_cmd":
+            return str(payload.get("command") or "")[:120]
+        if action in ("write_file", "create_file", "delete_file"):
+            return str(payload.get("path") or "")[:120]
+        if action in ("toggle_plugin", "delete_plugin", "upload_plugin_chunk"):
+            return str(payload.get("filename") or "")[:120]
+        if action == "install_plugin":
+            return str(payload.get("plugin_name") or payload.get("plugin_id") or "")[:120]
+        if action in ("op_player", "deop_player", "kick_player", "ban_player", "pardon_player", "whitelist_add", "whitelist_remove"):
+            return str(payload.get("player") or "")[:64]
+        if action in ("restore_backup", "delete_backup"):
+            return str(payload.get("name") or "")[:120]
+        if action == "save_properties":
+            props = payload.get("properties")
+            return f"{len(props)} keys" if isinstance(props, dict) else ""
+        return ""
+
+    def _record_audit(self, share_entry, action, payload, result):
+        if not action or action in AUDIT_READ_ONLY_ACTIONS:
+            return
+        if action == "upload_plugin_chunk" and not (isinstance(result, dict) and result.get("completed")):
+            return
+        actor_email = ""
+        actor_uid = ""
+        if isinstance(payload, dict):
+            actor_email = str(payload.get("actorEmail") or "").strip()[:120]
+            actor_uid = str(payload.get("uid") or "").strip()[:64]
+        ok = bool(result.get("success", False)) if isinstance(result, dict) else False
+        err = "" if ok else str((result or {}).get("error") or "")[:160]
+        entry = {
+            "id": secrets.token_hex(6),
+            "ts": int(time.time() * 1000),
+            "time_str": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "server_id": str(share_entry.get("server_id") or ""),
+            "code": str(share_entry.get("code") or ""),
+            "label": str(share_entry.get("label") or ""),
+            "actor_email": actor_email or (actor_uid[:10] if actor_uid else "Web Panel"),
+            "actor_uid": actor_uid,
+            "action": str(action),
+            "detail": self._summarize_cmd_detail(action, payload),
+            "success": ok,
+            "error": err,
+        }
+        with self._lock:
+            self._audit_log.append(entry)
+            if len(self._audit_log) > 250:
+                self._audit_log = self._audit_log[-250:]
+        self._save_audit_log()
+
+    def get_audit_log(self, server_id=None):
+        with self._lock:
+            items = [
+                dict(x)
+                for x in self._audit_log
+                if not server_id or x.get("server_id") == str(server_id)
+            ]
+        items.reverse()
+        return items[:120]
+
+    def clear_audit_log(self, server_id=None):
+        with self._lock:
+            if server_id:
+                self._audit_log = [x for x in self._audit_log if x.get("server_id") != str(server_id)]
+            else:
+                self._audit_log = []
+        self._save_audit_log()
 
     def _state_paths(self):
         return [
@@ -633,7 +761,11 @@ class FirebaseRelay:
             "serverId": server_id,
             "serverName": snap.get("name", "Minecraft Server"),
             "software": snap.get("software", "Paper"),
+            "contentMode": snap.get("content_mode", "plugin"),
+            "primaryDir": snap.get("primary_dir", "plugins"),
+            "bedrock": snap.get("bedrock") or {"supported": False, "installed": False},
             "version": snap.get("version", ""),
+            "motd": str(snap.get("motd") or "")[:160],
             "subdomain": snap.get("subdomain", ""),
             "address": snap.get("address", ""),
             "status": snap.get("status", "offline"),
@@ -662,34 +794,116 @@ class FirebaseRelay:
         status, _ = self._rtdb_request(f"shares/{share_entry['code']}/meta", method="PUT", body=payload)
         return status == 200, str(payload.get("status") or "offline")
 
+    def _publish_public_statuses(self, offline=False):
+        fn = self.handlers.get("get_public_status_servers")
+        snaps = fn() if callable(fn) else []
+        if not isinstance(snaps, list):
+            snaps = []
+        if offline:
+            with self._lock:
+                uid = self._auth.get("uid")
+            if not uid:
+                return False
+            for snap in snaps:
+                sub = str(snap.get("subdomain") or "").strip().lower()
+                if not re.fullmatch(r"[a-z0-9-]{2,20}", sub):
+                    continue
+                try:
+                    patch_body = {
+                        "hostUid": uid,
+                        "hostOffline": True,
+                        "status": "offline",
+                        "playersOnline": 0,
+                        "lastHeartbeat": {".sv": "timestamp"},
+                    }
+                    self._rtdb_request(
+                        f"publicStatus/{sub}",
+                        method="PATCH",
+                        body=patch_body,
+                        retry_auth=False,
+                        timeout=3,
+                    )
+                except Exception:
+                    pass
+            return False
+
+        if not snaps:
+            return False
+        uid, token = self._ensure_auth(force_refresh=False)
+        if not uid or not token:
+            return False
+        running_seen = False
+        cur_subs = set()
+        for snap in snaps:
+            sub = str(snap.get("subdomain") or "").strip().lower()
+            if not re.fullmatch(r"[a-z0-9-]{2,20}", sub):
+                continue
+            cur_subs.add(sub)
+            st = str(snap.get("status") or "offline")
+            if st in ("running", "starting"):
+                running_seen = True
+            body = {
+                "hostUid": uid,
+                "hostOffline": False,
+                "subdomain": sub,
+                "address": snap.get("address") or f"{sub}.furnacemc.xyz",
+                "serverName": snap.get("name", "Minecraft Server"),
+                "software": snap.get("software", "Paper"),
+                "version": snap.get("version", ""),
+                "motd": str(snap.get("motd") or "")[:160],
+                "status": st,
+                "playersOnline": int(snap.get("players", 0) or 0),
+                "maxPlayers": int(snap.get("max_players", 20) or 20),
+                "lastHeartbeat": {".sv": "timestamp"},
+            }
+            self._rtdb_request(f"publicStatus/{sub}", method="PUT", body=body, timeout=6)
+        with self._lock:
+            self._last_public_subs = cur_subs
+        return running_seen
+
+    def clear_public_status(self, subdomain):
+        clean_sub = str(subdomain or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9-]{2,20}", clean_sub):
+            return False
+        uid, _ = self._ensure_auth(force_refresh=False)
+        if not uid:
+            return False
+        st, _ = self._rtdb_request(f"publicStatus/{clean_sub}", method="DELETE", timeout=5)
+        with self._lock:
+            self._last_public_subs.discard(clean_sub)
+        return st == 200
+
     def _publish_offline_state(self):
         with self._lock:
             active_shares = [dict(s) for s in self._shares.values() if s.get("enabled", True)]
             uid = self._auth.get("uid")
-        if not active_shares or not uid:
-            return
-        for share in active_shares:
+        if uid:
+            for share in active_shares:
+                try:
+                    patch_body = {
+                        "hostUid": uid,
+                        "hostOffline": True,
+                        "status": "offline",
+                        "tunnelStatus": "offline",
+                        "cpu": 0.0,
+                        "ramMb": 0.0,
+                        "tps": 0.0,
+                        "mspt": 0.0,
+                        "playersOnline": 0,
+                        "onlinePlayerNames": [],
+                        "lastHeartbeat": {".sv": "timestamp"},
+                    }
+                    self._rtdb_request(
+                        f"shares/{share['code']}/meta",
+                        method="PATCH",
+                        body=patch_body,
+                        retry_auth=False,
+                        timeout=3,
+                    )
+                except Exception:
+                    pass
             try:
-                patch_body = {
-                    "hostUid": uid,
-                    "hostOffline": True,
-                    "status": "offline",
-                    "tunnelStatus": "offline",
-                    "cpu": 0.0,
-                    "ramMb": 0.0,
-                    "tps": 0.0,
-                    "mspt": 0.0,
-                    "playersOnline": 0,
-                    "onlinePlayerNames": [],
-                    "lastHeartbeat": {".sv": "timestamp"},
-                }
-                self._rtdb_request(
-                    f"shares/{share['code']}/meta",
-                    method="PATCH",
-                    body=patch_body,
-                    retry_auth=False,
-                    timeout=3,
-                )
+                self._publish_public_statuses(offline=True)
             except Exception:
                 pass
 
@@ -709,10 +923,16 @@ class FirebaseRelay:
             return {"success": False, "error": f"Unknown command action: {action}"}
 
         perms = normalize_permissions(share_entry.get("permissions"))
-        if not perms.get(required_perm, False):
+        if isinstance(required_perm, (tuple, list)):
+            has_perm = any(perms.get(p, False) for p in required_perm)
+            perm_label = " or ".join(required_perm)
+        else:
+            has_perm = perms.get(required_perm, False)
+            perm_label = str(required_perm)
+        if not has_perm:
             return {
                 "success": False,
-                "error": f"Permission denied: this share code does not have '{required_perm}' permission",
+                "error": f"Permission denied: this share code does not have '{perm_label}' permission",
             }
 
         server_id = share_entry["server_id"]
@@ -746,6 +966,77 @@ class FirebaseRelay:
             fn = self.handlers.get("get_console_logs")
             lines = fn(server_id) if callable(fn) else []
             return {"success": True, "lines": [str(x)[:500] for x in (lines or [])[-150:]]}
+
+        if action == "get_players":
+            fn = self.handlers.get("get_players_data")
+            data = fn(server_id) if callable(fn) else {}
+            if isinstance(data, dict):
+                out = dict(data)
+                out["success"] = True
+                return out
+            return {"success": False, "error": "Handler unavailable"}
+
+        if action in ("op_player", "deop_player", "whitelist_add", "whitelist_remove", "kick_player", "ban_player", "pardon_player"):
+            player = str(cmd_payload.get("player") or "").strip()[:32]
+            if not player or not re.fullmatch(r"[A-Za-z0-9_.\-]{1,32}", player):
+                return {"success": False, "error": "Invalid player name"}
+            reason = str(cmd_payload.get("reason") or "").strip()[:160]
+            if action == "op_player":
+                fn = self.handlers.get("set_player_op")
+                return fn(server_id, player, True) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+            if action == "deop_player":
+                fn = self.handlers.get("set_player_op")
+                return fn(server_id, player, False) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+            if action == "whitelist_add":
+                fn = self.handlers.get("set_player_whitelist")
+                return fn(server_id, player, True) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+            if action == "whitelist_remove":
+                fn = self.handlers.get("set_player_whitelist")
+                return fn(server_id, player, False) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+            if action == "kick_player":
+                fn = self.handlers.get("kick_player")
+                return fn(server_id, player, reason) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+            if action == "ban_player":
+                fn = self.handlers.get("ban_player")
+                return fn(server_id, player, reason) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+            if action == "pardon_player":
+                fn = self.handlers.get("pardon_player")
+                return fn(server_id, player) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "get_backups":
+            fn = self.handlers.get("get_backups")
+            items = fn(server_id) if callable(fn) else []
+            return {"success": True, "backups": items}
+
+        if action == "create_backup":
+            fn = self.handlers.get("create_backup")
+            return fn(server_id) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "restore_backup":
+            bname = os.path.basename(str(cmd_payload.get("name") or "").strip())
+            if not bname or not bname.lower().endswith(".zip"):
+                return {"success": False, "error": "Invalid backup filename"}
+            fn = self.handlers.get("restore_backup")
+            return fn(server_id, bname) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "delete_backup":
+            bname = os.path.basename(str(cmd_payload.get("name") or "").strip())
+            if not bname or not bname.lower().endswith(".zip"):
+                return {"success": False, "error": "Invalid backup filename"}
+            fn = self.handlers.get("delete_backup")
+            return fn(server_id, bname) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "get_bedrock":
+            fn = self.handlers.get("get_bedrock_info")
+            return fn(server_id) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "install_bedrock":
+            fn = self.handlers.get("install_bedrock")
+            return fn(server_id) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+
+        if action == "remove_bedrock":
+            fn = self.handlers.get("remove_bedrock")
+            return fn(server_id) if callable(fn) else {"success": False, "error": "Handler unavailable"}
 
         if action == "list_files":
             return remote_list_files(srv_folder, cmd_payload.get("path", ""))
@@ -781,34 +1072,46 @@ class FirebaseRelay:
 
         if action == "toggle_plugin":
             fname = os.path.basename(str(cmd_payload.get("filename") or "").strip())
+            folder = str(cmd_payload.get("folder") or "").strip().lower() or None
+            if folder not in ("mods", "plugins"):
+                folder = None
             if not fname:
-                return {"success": False, "error": "Plugin filename required"}
+                return {"success": False, "error": "Filename required"}
             fn = self.handlers.get("toggle_plugin")
-            return fn(server_id, fname) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+            return fn(server_id, fname, folder=folder) if callable(fn) else {"success": False, "error": "Handler unavailable"}
 
         if action == "delete_plugin":
             fname = os.path.basename(str(cmd_payload.get("filename") or "").strip())
+            folder = str(cmd_payload.get("folder") or "").strip().lower() or None
+            if folder not in ("mods", "plugins"):
+                folder = None
             if not fname:
-                return {"success": False, "error": "Plugin filename required"}
+                return {"success": False, "error": "Filename required"}
             fn = self.handlers.get("delete_plugin")
-            return fn(server_id, fname) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+            return fn(server_id, fname, folder=folder) if callable(fn) else {"success": False, "error": "Handler unavailable"}
 
         if action == "search_plugins":
             query = str(cmd_payload.get("query") or "").strip()[:80]
             platform = str(cmd_payload.get("platform") or "all").strip().lower()
+            content_mode = str(cmd_payload.get("content_mode") or "").strip().lower() or None
             if platform not in ("all", "modrinth", "curseforge"):
                 platform = "all"
+            if content_mode not in ("mod", "plugin"):
+                content_mode = None
             fn = self.handlers.get("search_plugins_store")
-            return fn(query, platform) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+            return fn(query, platform, server_id=server_id, content_mode=content_mode) if callable(fn) else {"success": False, "error": "Handler unavailable"}
 
         if action == "install_plugin":
             platform = str(cmd_payload.get("platform") or "").strip().lower()
             plugin_id = str(cmd_payload.get("plugin_id") or "").strip()[:80]
             plugin_name = str(cmd_payload.get("plugin_name") or "plugin").strip()[:80]
+            content_mode = str(cmd_payload.get("content_mode") or "").strip().lower() or None
+            if content_mode not in ("mod", "plugin"):
+                content_mode = None
             if platform not in ("modrinth", "curseforge") or not plugin_id:
-                return {"success": False, "error": "Invalid plugin store parameters"}
+                return {"success": False, "error": "Invalid store parameters"}
             fn = self.handlers.get("install_plugin_from_store")
-            return fn(server_id, platform, plugin_id, plugin_name) if callable(fn) else {"success": False, "error": "Handler unavailable"}
+            return fn(server_id, platform, plugin_id, plugin_name, content_mode=content_mode) if callable(fn) else {"success": False, "error": "Handler unavailable"}
 
         if action == "upload_plugin_chunk":
             return remote_upload_plugin_chunk(
@@ -818,6 +1121,7 @@ class FirebaseRelay:
                 cmd_payload.get("chunk_index", 0),
                 cmd_payload.get("total_chunks", 1),
                 cmd_payload.get("data_b64", ""),
+                target_dir=cmd_payload.get("target_dir", "plugins"),
             )
 
         return {"success": False, "error": "Unsupported command"}
@@ -849,6 +1153,10 @@ class FirebaseRelay:
             self._rtdb_request(f"shares/{code}/commands/{safe_id}", method="DELETE")
             any_handled = True
             act = str((payload or {}).get("action") or "").lower() if isinstance(payload, dict) else ""
+            try:
+                self._record_audit(share_entry, act, payload, result)
+            except Exception:
+                pass
             if act != "upload_plugin_chunk" or result.get("completed"):
                 need_meta_sync = True
         return any_handled, need_meta_sync
@@ -879,7 +1187,10 @@ class FirebaseRelay:
                 with self._lock:
                     active_shares = [dict(s) for s in self._shares.values() if s.get("enabled", True)]
 
-                if not active_shares:
+                pub_fn = self.handlers.get("get_public_status_servers")
+                has_public = bool(callable(pub_fn) and pub_fn())
+
+                if not active_shares and not has_public:
                     self._wake_event.wait(timeout=3.0)
                     self._wake_event.clear()
                     continue
@@ -895,6 +1206,9 @@ class FirebaseRelay:
                             break
                         _, srv_st = self._publish_share_meta(share)
                         if srv_st in ("running", "starting"):
+                            running_seen = True
+                    if has_public and not self._stop_event.is_set():
+                        if self._publish_public_statuses(offline=False):
                             running_seen = True
                     any_running = running_seen
                     prune_counter += 1

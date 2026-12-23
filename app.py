@@ -48,6 +48,26 @@ from server_tools import (
     analyze_plugin_performance,
 )
 from firebase_relay import FirebaseRelay
+from extras_manager import (
+    APP_VERSION,
+    SERVER_SOFTWARE_CATALOG,
+    SERVER_TEMPLATES,
+    get_software_profile,
+    has_installed_server_core,
+    prepare_server_core,
+    resolve_launch_tail_args,
+    get_bedrock_status,
+    install_bedrock_geyser,
+    remove_bedrock_geyser,
+    search_modrinth_modpacks,
+    install_modrinth_modpack,
+    send_discord_webhook,
+    check_github_update,
+    get_autostart_enabled,
+    set_autostart_enabled,
+    ExtrasAutomationManager,
+    WindowsTrayIcon,
+)
 
 # Set explicit Windows AppUserModelID so taskbar groups properly and displays application icon
 if os.name == 'nt':
@@ -158,7 +178,7 @@ def get_system_ram_info():
     max_alloc = max(4, min(32, total_gb - 2 if total_gb > 6 else total_gb))
     return {"total_ram_gb": total_gb, "max_alloc_ram_gb": max_alloc}
 
-APP_SETTINGS = {"lang": "en", "theme": "black"}
+APP_SETTINGS = {"lang": "en", "theme": "black", "minimize_to_tray": False}
 
 def load_app_settings():
     global APP_SETTINGS
@@ -174,19 +194,22 @@ def load_app_settings():
                         lang = "en"
                     if theme not in ("black", "gray", "blue", "white", "oled"):
                         theme = "black"
-                    APP_SETTINGS = {"lang": lang, "theme": theme}
+                    tray = bool(data.get("minimize_to_tray", False))
+                    APP_SETTINGS = {"lang": lang, "theme": theme, "minimize_to_tray": tray}
                     return APP_SETTINGS
             except Exception:
                 pass
-    APP_SETTINGS = {"lang": "en", "theme": "black"}
+    APP_SETTINGS = {"lang": "en", "theme": "black", "minimize_to_tray": False}
     return APP_SETTINGS
 
-def save_app_settings_to_disk(lang=None, theme=None):
+def save_app_settings_to_disk(lang=None, theme=None, minimize_to_tray=None):
     global APP_SETTINGS
     if lang in ("en", "tr"):
         APP_SETTINGS["lang"] = lang
     if theme in ("black", "gray", "blue", "white", "oled"):
         APP_SETTINGS["theme"] = theme
+    if minimize_to_tray is not None:
+        APP_SETTINGS["minimize_to_tray"] = bool(minimize_to_tray)
     for path in [APPDATA_SETTINGS_JSON, LOCAL_SETTINGS_JSON]:
         try:
             os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -957,6 +980,19 @@ class ServerProcessManager:
         self._last_sample_ts = {}
         self._last_cpu_ts = {}
         self._last_cpu_val = {}
+        self.on_event = None
+
+    def _emit_event(self, server_id, event_type, detail=""):
+        cb = self.on_event
+        if callable(cb):
+            try:
+                cfg = self._server_configs.get(server_id) or {}
+                name = cfg.get("name") or server_id
+                t_info = tunnel_manager.get_server_tunnel_state(server_id, fallback_subdomain=cfg.get("subdomain"))
+                addr = t_info.get("address") or ""
+                cb(server_id, event_type, name, detail, addr)
+            except Exception:
+                pass
 
     def get_status(self, server_id):
         return self.status.get(server_id, "offline")
@@ -1222,43 +1258,33 @@ class ServerProcessManager:
         self.add_log(server_id, msg_l(f"[Furnace Hosting] Java: {java_path} | Memory: {ram_min} GB - {ram_max} GB", f"[Furnace Hosting] Java: {java_path} | Bellek: {ram_min} GB - {ram_max} GB"))
         self.add_log(server_id, "==================================================")
 
-        server_jar = os.path.join(srv_folder, "server.jar")
-        if not os.path.exists(server_jar):
+        if not has_installed_server_core(srv_folder, software):
             def download_and_run():
                 try:
-                    self.add_log(server_id, msg_l(f"[Furnace Hosting] Downloading server.jar ({version})...", f"[Furnace Hosting] server.jar indiriliyor ({version})..."))
-                    dl_url = resolve_server_jar_url(software, version)
-                    req = urllib.request.Request(dl_url, headers={"User-Agent": "Mozilla/5.0"})
-                    with open_url(req, timeout=30) as resp, open(server_jar, "wb") as out_f:
-                        total = int(resp.headers.get("Content-Length", 0))
-                        dl = 0
-                        last_p = 0
-                        while True:
-                            chunk = resp.read(65536)
-                            if not chunk:
-                                break
-                            out_f.write(chunk)
-                            dl += len(chunk)
-                            if total > 0:
-                                p = int((dl / total) * 100)
-                                if p >= last_p + 25:
-                                    last_p = p
-                                    self.add_log(server_id, msg_l(f"[Furnace Hosting] Downloaded: {p}% ({round(dl/(1024*1024), 1)} MB)", f"[Furnace Hosting] İndirildi: %{p} ({round(dl/(1024*1024), 1)} MB)"))
-
-                    self.add_log(server_id, msg_l("[Furnace Hosting] server.jar ready!", "[Furnace Hosting] server.jar hazır!"))
-                    self._launch_process(server_id, srv_folder, java_path, ram_min, ram_max, flags_preset)
+                    prepare_server_core(
+                        srv_folder,
+                        software,
+                        version,
+                        java_path,
+                        open_url,
+                        log_cb=lambda m: self.add_log(server_id, m),
+                        msg_l_fn=msg_l,
+                    )
+                    self.add_log(server_id, msg_l("[Furnace Hosting] Server core ready!", "[Furnace Hosting] Sunucu çekirdeği hazır!"))
+                    self._launch_process(server_id, srv_folder, java_path, ram_min, ram_max, flags_preset, software=software)
                 except Exception as e:
                     self.status[server_id] = "crashed"
                     self.add_log(server_id, msg_l(f"[Furnace Hosting] Download Error: {e}", f"[Furnace Hosting] İndirme Hatası: {e}"))
                     self.last_crash[server_id] = analyze_server_crash(
                         server_id, srv_folder, self.get_logs(server_id), server_cfg=self._server_configs.get(server_id)
                     )
+                    self._emit_event(server_id, "crash", str(e))
 
             t = threading.Thread(target=download_and_run, daemon=True)
             t.start()
             return {"success": True}
         else:
-            return self._launch_process(server_id, srv_folder, java_path, ram_min, ram_max, flags_preset)
+            return self._launch_process(server_id, srv_folder, java_path, ram_min, ram_max, flags_preset, software=software)
 
     def _untrack_player(self, server_id, player_name):
         if not player_name:
@@ -1315,6 +1341,7 @@ class ServerProcessManager:
             })
             if len(events) > 30:
                 self.blocked_ip_events[server_id] = events[:30]
+            self._emit_event(server_id, "antibot", f"Blocked IP {clean_ip} ({count} connections > limit {max_per_ip}).")
 
     def _process_log_line(self, server_id, srv_folder, clean_line):
         tps_ev = parse_tps_from_log_line(clean_line)
@@ -1329,7 +1356,7 @@ class ServerProcessManager:
             self.add_log(server_id, msg_l("[Furnace Hosting] JAVA VERSION MISMATCH: Open RAM & Performance to install the matching Java version.", "[Furnace Hosting] JAVA SÜRÜM UYUMSUZLUĞU: RAM & Performans sekmesinden uyumlu Java sürümünü indirin."))
             self.add_log(server_id, "==================================================")
 
-        if "Done (" in clean_line and "For help, type \"help\"" in clean_line:
+        if ("Done (" in clean_line and "For help, type \"help\"" in clean_line) or ("Listening on /" in clean_line and self.status.get(server_id) != "running"):
             self.status[server_id] = "running"
             self._auto_backup_last[server_id] = time.time()
             self.add_log(server_id, "==================================================")
@@ -1338,6 +1365,7 @@ class ServerProcessManager:
             addr = t_info.get("address") or msg_l("Preparing tunnel...", "Tünel hazırlanıyor...")
             self.add_log(server_id, msg_l(f"[Furnace Hosting] Public address for friends: {addr}", f"[Furnace Hosting] Arkadaşlarınla girebileceğin adres: {addr}"))
             self.add_log(server_id, "==================================================")
+            self._emit_event(server_id, "start", f"Server is now online at {addr}.")
 
         # Track player IP on login (standard across Vanilla, Paper, Purpur, Spigot, Forge, Fabric)
         m_login = re.search(r"([A-Za-z0-9_]{1,16})\[/(\[?[0-9a-fA-F\.:]+\]?):\d+\]\s+logged in", clean_line)
@@ -1353,6 +1381,7 @@ class ServerProcessManager:
                 parts = clean_line.split("joined the game")[0].strip().split()
                 joined_name = parts[-1]
                 self.players_online.setdefault(server_id, set()).add(joined_name)
+                self._emit_event(server_id, "player_join", f"{joined_name} joined the server.")
             except Exception:
                 pass
         elif "left the game" in clean_line or "lost connection:" in clean_line or "was kicked" in clean_line:
@@ -1366,10 +1395,11 @@ class ServerProcessManager:
                     p_name = clean_line.split("was kicked")[0].strip().split()[-1]
                 if p_name:
                     self._untrack_player(server_id, p_name)
+                    self._emit_event(server_id, "player_leave", f"{p_name} left the server.")
             except Exception:
                 pass
 
-    def _launch_process(self, server_id, srv_folder, java_path, ram_min, ram_max, flags_preset):
+    def _launch_process(self, server_id, srv_folder, java_path, ram_min, ram_max, flags_preset, software=None):
         cmd = [java_path, f"-Xms{ram_min}G", f"-Xmx{ram_max}G"]
         java_major = get_java_major_version(java_path)
         if flags_preset == "aikar":
@@ -1390,7 +1420,8 @@ class ServerProcessManager:
                     ),
                 )
 
-        cmd += ["-jar", "server.jar", "nogui"]
+        sw_name = software or (self._server_configs.get(server_id) or {}).get("software", "Paper")
+        cmd += resolve_launch_tail_args(srv_folder, sw_name)
 
         try:
             ab_enabled, ab_limit = get_server_antibot_config(server_id)
@@ -1442,6 +1473,7 @@ class ServerProcessManager:
                 if code == 0 or was_stopped:
                     self.status[server_id] = "offline"
                     self.add_log(server_id, msg_l("[Furnace Hosting] Server stopped.", "[Furnace Hosting] Sunucu kapandı."))
+                    self._emit_event(server_id, "stop", "Server stopped cleanly.")
                     try:
                         srvs = load_json_file(SERVERS_JSON, default=[])
                         scfg = next((x for x in srvs if x.get("id") == server_id), None)
@@ -1457,6 +1489,7 @@ class ServerProcessManager:
                 else:
                     self.status[server_id] = "crashed"
                     self.add_log(server_id, msg_l(f"[Furnace Hosting] Server stopped/crashed (Code: {code})", f"[Furnace Hosting] Sunucu kapandı/çöktü (Kod: {code})"))
+                    self._emit_event(server_id, "crash", f"Server exited unexpectedly with code {code}.")
                     try:
                         report = analyze_server_crash(
                             server_id,
@@ -1579,6 +1612,24 @@ class Api:
     def __init__(self):
         ensure_data_dirs()
         load_app_settings()
+        self.extras = ExtrasAutomationManager(
+            settings_dir=LOCAL_APPDATA_SETTINGS_DIR,
+            open_url_fn=open_url,
+            msg_l_fn=msg_l,
+            handlers={
+                "get_status": lambda sid: proc_manager.get_status(sid),
+                "get_player_count": lambda sid: len(proc_manager.players_online.get(sid, set())),
+                "stop_server": self.stop_server,
+                "restart_server": self.restart_server,
+                "send_cmd": lambda sid, c: proc_manager.send_cmd(sid, c),
+                "add_log": lambda sid, m: proc_manager.add_log(sid, m),
+                "create_backup": self.create_backup,
+            },
+        )
+        proc_manager.on_event = self.extras.notify_event
+        self.tray = None
+        self.window_ref = None
+        self._force_quit = False
         self.relay = FirebaseRelay(
             settings_dir=LOCAL_APPDATA_SETTINGS_DIR,
             data_dir=DATA_DIR,
@@ -1599,6 +1650,20 @@ class Api:
                 "delete_plugin": self.delete_plugin,
                 "search_plugins_store": self.search_plugins_store,
                 "install_plugin_from_store": self.install_plugin_from_store,
+                "get_players_data": self.get_players_data,
+                "set_player_op": self.set_player_op,
+                "set_player_whitelist": self.set_player_whitelist,
+                "kick_player": self.kick_player,
+                "ban_player": self.ban_player,
+                "pardon_player": self.pardon_player,
+                "get_backups": self.get_backups,
+                "create_backup": self.create_backup,
+                "restore_backup": self.restore_backup,
+                "delete_backup": self.delete_backup,
+                "get_bedrock_info": self.get_bedrock_info,
+                "install_bedrock": self.install_bedrock,
+                "remove_bedrock": self.remove_bedrock,
+                "get_public_status_servers": self._get_public_status_snapshots,
             },
         )
 
@@ -1629,11 +1694,17 @@ class Api:
                     "tps": round(float(pt.get("tps", 0.0) or 0.0), 1),
                     "mspt": round(float(pt.get("mspt", 0.0) or 0.0), 1),
                 })
+        prof = get_software_profile(srv.get("software") or "Paper")
+        bedrock = get_bedrock_status(os.path.join(DATA_DIR, server_id), srv.get("software") or "Paper")
         return {
             "id": server_id,
             "name": srv.get("name") or server_id,
             "software": srv.get("software") or "Paper",
+            "content_mode": prof["mode"],
+            "primary_dir": prof["primary_dir"],
+            "bedrock": bedrock,
             "version": srv.get("version") or "",
+            "motd": str(props.get("motd") or ""),
             "subdomain": sub,
             "address": live_addr,
             "status": stats.get("status", "offline"),
@@ -1649,6 +1720,21 @@ class Api:
             "online_player_names": online_names,
             "console_lines": proc_manager.get_logs(server_id)[-120:],
         }
+
+    def _get_public_status_snapshots(self):
+        out = []
+        servers = load_json_file(SERVERS_JSON, default=[])
+        for s in (servers if isinstance(servers, list) else []):
+            sid = s.get("id")
+            if not sid:
+                continue
+            ext = self.extras.get_server_extras(sid)
+            if not ext.get("public_status_enabled"):
+                continue
+            snap = self._get_relay_server_snapshot(sid)
+            if snap and snap.get("subdomain"):
+                out.append(snap)
+        return out
 
     def get_server_shares(self, server_id):
         return {
@@ -1883,6 +1969,7 @@ class Api:
             proc_manager.kill(server_id)
             try:
                 self.relay.delete_shares_for_server(server_id)
+                self.extras.delete_server_extras(server_id)
             except Exception:
                 pass
             servers = self.get_servers()
@@ -2468,6 +2555,7 @@ class Api:
                 "ram_max": 4,
                 "java_path": "java",
                 "flags_preset": "aikar",
+                "software": "Paper",
                 "version": latest_ver,
                 "auto_latest": True,
                 "latest_mc_version": latest_ver,
@@ -2481,6 +2569,7 @@ class Api:
             "ram_max": s.get("ram_max", 4),
             "java_path": s.get("java_path", java_paths[0]["path"] if java_paths else "java"),
             "flags_preset": s.get("flags_preset", "aikar"),
+            "software": s.get("software", "Paper"),
             "version": ver,
             "auto_latest": bool(s.get("auto_latest", False)),
             "latest_mc_version": latest_ver,
@@ -2490,16 +2579,22 @@ class Api:
             "detected_java": java_paths,
         }
 
-    def save_performance_settings(self, server_id, ram_min, ram_max, java_path, flags_preset, version=None):
+    def save_performance_settings(self, server_id, ram_min, ram_max, java_path, flags_preset, version=None, software=None):
         try:
             servers = self.get_servers()
             saved_version = version
+            saved_software = software
             for s in servers:
                 if s["id"] == server_id:
                     s["ram_min"] = int(ram_min)
                     s["ram_max"] = int(ram_max)
                     s["java_path"] = java_path
                     s["flags_preset"] = flags_preset
+                    core_changed = False
+                    if software and str(software).strip() and str(software).strip() != s.get("software"):
+                        s["software"] = str(software).strip()
+                        saved_software = s["software"]
+                        core_changed = True
                     if version:
                         if str(version).strip().lower() == "latest":
                             resolved = get_latest_mc_version()
@@ -2507,85 +2602,134 @@ class Api:
                             saved_version = resolved
                             if resolved != s.get("version"):
                                 s["version"] = resolved
-                                jar_path = os.path.join(DATA_DIR, server_id, "server.jar")
-                                if os.path.exists(jar_path):
-                                    try:
-                                        os.remove(jar_path)
-                                    except Exception:
-                                        pass
+                                core_changed = True
                         else:
                             s["auto_latest"] = False
                             saved_version = str(version).strip()
                             if saved_version != s.get("version"):
                                 s["version"] = saved_version
-                                jar_path = os.path.join(DATA_DIR, server_id, "server.jar")
-                                if os.path.exists(jar_path):
-                                    try:
-                                        os.remove(jar_path)
-                                    except Exception:
-                                        pass
-            with open(SERVERS_JSON, "w", encoding="utf-8") as f:
-                json.dump(servers, f, indent=2, ensure_ascii=False)
-            return {"success": True, "version": saved_version}
+                                core_changed = True
+                    if core_changed:
+                        for fname in ("server.jar", "quilt-server-launch.jar"):
+                            fp = os.path.join(DATA_DIR, server_id, fname)
+                            if os.path.exists(fp):
+                                try:
+                                    os.remove(fp)
+                                except Exception:
+                                    pass
+            save_json_file(SERVERS_JSON, servers)
+            return {"success": True, "version": saved_version, "software": saved_software}
         except Exception as e:
             return {"success": False, "error": str(e)}
 
+    def _get_server_record(self, server_id):
+        servers = load_json_file(SERVERS_JSON, default=[])
+        return next((x for x in (servers if isinstance(servers, list) else []) if x.get("id") == server_id), None) or {}
+
+    def get_server_content_info(self, server_id):
+        srv = self._get_server_record(server_id)
+        sw = srv.get("software") or "Paper"
+        prof = get_software_profile(sw)
+        srv_folder = os.path.join(DATA_DIR, server_id) if server_id else ""
+        return {
+            "success": True,
+            "software": sw,
+            "profile": prof,
+            "bedrock": get_bedrock_status(srv_folder, sw) if srv_folder else {"supported": False, "installed": False},
+        }
+
     def get_plugins(self, server_id):
-        plugins_dir = os.path.join(DATA_DIR, server_id, "plugins")
-        os.makedirs(plugins_dir, exist_ok=True)
+        srv = self._get_server_record(server_id)
+        prof = get_software_profile(srv.get("software") or "Paper")
+        if prof["mode"] == "mod":
+            folders = ["mods"]
+        elif prof["mode"] == "hybrid":
+            folders = ["mods", "plugins"]
+        else:
+            folders = ["plugins"]
         items = []
-        for fname in os.listdir(plugins_dir):
-            if fname.endswith(".jar") or fname.endswith(".jar.disabled"):
-                full = os.path.join(plugins_dir, fname)
-                size_mb = round(os.path.getsize(full) / (1024 * 1024), 2)
-                fname_lower = fname.lower()
-                is_mod = any(m in fname_lower for m in ["-fabric-", "-fabric.", "-forge-", "-forge.", "-neoforge-", "-neoforge.", "-quilt-", "-quilt."])
-                items.append({
-                    "filename": fname,
-                    "name": fname.replace(".jar.disabled", "").replace(".jar", ""),
-                    "active": fname.endswith(".jar"),
-                    "size_mb": size_mb,
-                    "is_mod_file": is_mod
-                })
+        for folder_name in folders:
+            target_dir = os.path.join(DATA_DIR, server_id, folder_name)
+            os.makedirs(target_dir, exist_ok=True)
+            for fname in os.listdir(target_dir):
+                if fname.endswith(".jar") or fname.endswith(".jar.disabled"):
+                    full = os.path.join(target_dir, fname)
+                    size_mb = round(os.path.getsize(full) / (1024 * 1024), 2)
+                    items.append({
+                        "filename": fname,
+                        "folder": folder_name,
+                        "name": fname.replace(".jar.disabled", "").replace(".jar", ""),
+                        "active": fname.endswith(".jar"),
+                        "size_mb": size_mb,
+                        "is_mod_file": folder_name == "mods",
+                    })
+        items.sort(key=lambda x: (x["folder"], x["name"].lower()))
         return items
 
-    def toggle_plugin(self, server_id, filename):
-        plugins_dir = os.path.join(DATA_DIR, server_id, "plugins")
-        old_path = os.path.join(plugins_dir, filename)
-        if not os.path.exists(old_path):
+    def _locate_plugin_or_mod(self, server_id, filename, folder=None):
+        safe_fn = os.path.basename(str(filename or "").strip())
+        if not safe_fn:
+            return None
+        srv = self._get_server_record(server_id)
+        prof = get_software_profile(srv.get("software") or "Paper")
+        search_dirs = [folder] if folder in ("mods", "plugins") else (["mods", "plugins"] if prof["mode"] in ("mod", "hybrid") else ["plugins", "mods"])
+        for d in search_dirs:
+            cand = os.path.join(DATA_DIR, server_id, d, safe_fn)
+            if os.path.exists(cand):
+                return cand
+        return None
+
+    def toggle_plugin(self, server_id, filename, folder=None):
+        old_path = self._locate_plugin_or_mod(server_id, filename, folder=folder)
+        if not old_path:
             return {"success": False, "error": msg_l("File not found", "Dosya bulunamadı")}
-        new_path = old_path + ".disabled" if filename.endswith(".jar") else old_path.replace(".disabled", "")
+        new_path = old_path + ".disabled" if old_path.endswith(".jar") else old_path.replace(".disabled", "")
         os.rename(old_path, new_path)
         return {"success": True}
 
-    def delete_plugin(self, server_id, filename):
-        plugins_dir = os.path.join(DATA_DIR, server_id, "plugins")
-        target = os.path.join(plugins_dir, filename)
-        if os.path.exists(target):
+    def delete_plugin(self, server_id, filename, folder=None):
+        target = self._locate_plugin_or_mod(server_id, filename, folder=folder)
+        if target and os.path.exists(target):
             os.remove(target)
             return {"success": True}
         return {"success": False, "error": msg_l("File not found", "Dosya bulunamadı")}
 
-    def search_plugins_store(self, query="", platform="all"):
+    def search_plugins_store(self, query="", platform="all", server_id=None, content_mode=None):
         query = (query or "").strip()
         results = []
+        srv = self._get_server_record(server_id) if server_id else {}
+        prof = get_software_profile(srv.get("software") or "Paper")
+        eff_mode = str(content_mode or "").strip().lower()
+        if eff_mode not in ("mod", "plugin"):
+            eff_mode = "mod" if prof["mode"] in ("mod", "hybrid") else "plugin"
 
-        # 1. Modrinth - Filter strictly for Bukkit / Paper / Spigot plugins (exclude pure client/fabric mods)
+        if eff_mode == "mod":
+            mod_loaders = [l for l in prof["loaders"] if l in ("fabric", "forge", "neoforge", "quilt")] or ["fabric", "forge"]
+            loader_facets = [f"categories:{l}" for l in mod_loaders]
+            facet_str = json.dumps([["project_type:mod"], loader_facets])
+            cf_class = 6
+            cf_loader = prof.get("cf_loader")
+        else:
+            plug_loaders = [l for l in prof["loaders"] if l in ("paper", "purpur", "spigot", "bukkit", "folia", "velocity", "waterfall", "bungeecord")] or ["paper", "spigot", "purpur", "bukkit", "folia"]
+            loader_facets = [f"categories:{l}" for l in plug_loaders] + ["project_type:plugin"]
+            facet_str = json.dumps([loader_facets])
+            cf_class = 5
+            cf_loader = None
+
         if platform in ["all", "modrinth"]:
             try:
-                # Modrinth facet for Bukkit/Paper/Spigot plugins
-                facet_str = '[["categories:paper","categories:spigot","categories:purpur","categories:bukkit","categories:folia","project_type:plugin"]]'
                 if query:
                     mr_url = f"https://api.modrinth.com/v2/search?query={urllib.parse.quote(query)}&facets={urllib.parse.quote(facet_str)}&limit=16"
                 else:
                     mr_url = f"https://api.modrinth.com/v2/search?facets={urllib.parse.quote(facet_str)}&index=downloads&limit=14"
-                req = urllib.request.Request(mr_url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-                with open_url(req, timeout=6) as r:
+                req = urllib.request.Request(mr_url, headers={"User-Agent": f"FurnaceHosting/{APP_VERSION}"})
+                with open_url(req, timeout=7) as r:
                     hits = json.loads(r.read()).get("hits", [])
                     for h in hits:
-                        p_name = h.get("title") or h.get("name") or "Eklenti"
+                        p_name = h.get("title") or h.get("name") or "Item"
                         results.append({
                             "platform": "modrinth",
+                            "content_mode": eff_mode,
                             "id": h["project_id"],
                             "slug": h.get("slug", ""),
                             "name": p_name,
@@ -2593,28 +2737,29 @@ class Api:
                             "description": h.get("description", ""),
                             "icon_url": h.get("icon_url", ""),
                             "downloads": h.get("downloads", 0),
-                            "author": h.get("author", "")
+                            "author": h.get("author", ""),
                         })
             except Exception:
                 pass
 
-        # 2. CurseForge (via curse.tools) - classId=5 is Bukkit Plugins
         if platform in ["all", "curseforge"]:
             try:
+                extra = f"&modLoaderType={cf_loader}" if cf_loader else ""
                 if query:
-                    cf_url = f"https://api.curse.tools/v1/cf/mods/search?gameId=432&classId=5&searchFilter={urllib.parse.quote(query)}&pageSize=15"
+                    cf_url = f"https://api.curse.tools/v1/cf/mods/search?gameId=432&classId={cf_class}{extra}&searchFilter={urllib.parse.quote(query)}&pageSize=15"
                 else:
-                    cf_url = "https://api.curse.tools/v1/cf/mods/search?gameId=432&classId=5&sortField=2&sortOrder=desc&pageSize=12"
-                req = urllib.request.Request(cf_url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-                with open_url(req, timeout=6) as r:
+                    cf_url = f"https://api.curse.tools/v1/cf/mods/search?gameId=432&classId={cf_class}{extra}&sortField=2&sortOrder=desc&pageSize=12"
+                req = urllib.request.Request(cf_url, headers={"User-Agent": f"FurnaceHosting/{APP_VERSION}"})
+                with open_url(req, timeout=7) as r:
                     data = json.loads(r.read()).get("data", [])
                     for d in data:
                         logo_url = (d.get("logo") or {}).get("url", "")
                         authors = d.get("authors") or []
                         author_name = authors[0].get("name", "") if authors else ""
-                        p_name = d.get("name") or "Eklenti"
+                        p_name = d.get("name") or "Item"
                         results.append({
                             "platform": "curseforge",
+                            "content_mode": eff_mode,
                             "id": str(d["id"]),
                             "slug": d.get("slug", ""),
                             "name": p_name,
@@ -2622,22 +2767,23 @@ class Api:
                             "description": d.get("summary", ""),
                             "icon_url": logo_url,
                             "downloads": d.get("downloadCount", 0),
-                            "author": author_name
+                            "author": author_name,
                         })
             except Exception:
                 pass
 
         results.sort(key=lambda x: x.get("downloads", 0), reverse=True)
-        return {"success": True, "results": results}
+        return {"success": True, "content_mode": eff_mode, "software": prof["id"], "results": results}
 
-    def _resolve_modrinth_version(self, plugin_id, server_version="1.20.4"):
-        target_loaders = ["paper", "purpur", "spigot", "bukkit", "folia"]
-        
+    def _resolve_modrinth_version(self, plugin_id, server_version="1.20.4", target_loaders=None):
+        loaders = list(target_loaders or ["paper", "purpur", "spigot", "bukkit", "folia"])
+        loader_label = "/".join(loaders[:2]).title()
+
         def pick_file(version_obj):
             files = version_obj.get("files", [])
             valid_files = [
-                f for f in files 
-                if f.get("filename", "").lower().endswith(".jar") 
+                f for f in files
+                if f.get("filename", "").lower().endswith(".jar")
                 and not any(x in f.get("filename", "").lower() for x in ["-sources.jar", "-dev.jar", "-javadoc.jar"])
             ]
             if not valid_files:
@@ -2647,71 +2793,63 @@ class Api:
             primary = next((f for f in valid_files if f.get("primary")), valid_files[0])
             return primary.get("url"), primary.get("filename")
 
-        # 1. Deneme: Loaderlar + tam sürüm eşleşmesi
         try:
-            loaders_json = json.dumps(target_loaders)
-            gv_json = json.dumps([server_version])
-            params = urllib.parse.urlencode({"loaders": loaders_json, "game_versions": gv_json})
+            params = urllib.parse.urlencode({"loaders": json.dumps(loaders), "game_versions": json.dumps([server_version])})
             url = f"https://api.modrinth.com/v2/project/{plugin_id}/version?{params}"
-            req = urllib.request.Request(url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-            with open_url(req, timeout=6) as r:
+            req = urllib.request.Request(url, headers={"User-Agent": f"FurnaceHosting/{APP_VERSION}"})
+            with open_url(req, timeout=7) as r:
                 vers = json.loads(r.read())
                 if vers:
                     dl_url, fn = pick_file(vers[0])
                     if dl_url:
-                        return dl_url, fn, msg_l(f"Fully compatible with Minecraft {server_version} (Paper/Spigot)", f"Minecraft {server_version} (Paper/Spigot) ile tam uyumlu")
+                        return dl_url, fn, msg_l(f"Compatible with Minecraft {server_version} ({loader_label})", f"Minecraft {server_version} ({loader_label}) uyumlu")
         except Exception:
             pass
 
-        # 2. Deneme: Loaderlar ile tüm sürümleri çekip alt sürüm (1.20.x vb.) veya en güncel Bukkit sürümünü seçme
         try:
-            loaders_json = json.dumps(target_loaders)
-            params = urllib.parse.urlencode({"loaders": loaders_json})
+            params = urllib.parse.urlencode({"loaders": json.dumps(loaders)})
             url = f"https://api.modrinth.com/v2/project/{plugin_id}/version?{params}"
-            req = urllib.request.Request(url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-            with open_url(req, timeout=6) as r:
+            req = urllib.request.Request(url, headers={"User-Agent": f"FurnaceHosting/{APP_VERSION}"})
+            with open_url(req, timeout=7) as r:
                 vers = json.loads(r.read())
                 if vers:
                     parts = server_version.split(".")
                     minor_prefix = ".".join(parts[:2]) if len(parts) >= 2 else server_version
-                    # Sürüm eşleşen var mı bak
                     for v in vers:
                         gvs = v.get("game_versions", [])
                         if server_version in gvs or any(g.startswith(minor_prefix) for g in gvs):
                             dl_url, fn = pick_file(v)
                             if dl_url:
-                                return dl_url, fn, msg_l(f"Compatible with Minecraft {minor_prefix}.x", f"Minecraft {minor_prefix}.x uyumlu")
-                    # En güncel bukkit sürümü
+                                return dl_url, fn, msg_l(f"Compatible with Minecraft {minor_prefix}.x ({loader_label})", f"Minecraft {minor_prefix}.x ({loader_label}) uyumlu")
                     dl_url, fn = pick_file(vers[0])
                     if dl_url:
-                        return dl_url, fn, msg_l("Latest Paper/Spigot compatible release", "Paper/Spigot uyumlu güncel sürüm")
+                        return dl_url, fn, msg_l(f"Latest {loader_label} release", f"En güncel {loader_label} sürümü")
         except Exception:
             pass
 
-        # 3. Deneme: Modrinth projesindeki tüm sürümleri kontrol et; eğer sadece Fabric/Forge varsa kullanıcıyı uyar
         try:
             url = f"https://api.modrinth.com/v2/project/{plugin_id}/version"
-            req = urllib.request.Request(url, headers={'User-Agent': 'FurnaceHosting/1.0'})
-            with open_url(req, timeout=6) as r:
+            req = urllib.request.Request(url, headers={"User-Agent": f"FurnaceHosting/{APP_VERSION}"})
+            with open_url(req, timeout=7) as r:
                 vers = json.loads(r.read())
                 for v in vers:
                     v_loaders = [l.lower() for l in v.get("loaders", [])]
-                    if any(bl in v_loaders for bl in target_loaders):
+                    if any(bl in v_loaders for bl in loaders):
                         dl_url, fn = pick_file(v)
                         if dl_url:
-                            return dl_url, fn, msg_l("Paper/Spigot release", "Paper/Spigot sürümü")
+                            return dl_url, fn, msg_l(f"{loader_label} release", f"{loader_label} sürümü")
                 return None, None, msg_l(
-                    "This project is only released as a Fabric/Forge mod; no Bukkit/Paper plugin version was found.",
-                    "Bu eklenti yalnızca Fabric/Forge mod olarak yayınlanmış, Bukkit/Paper sunucuları için eklenti (plugin) sürümü bulunamadı."
+                    f"No {loader_label}-compatible release was found for this project.",
+                    f"Bu proje için {loader_label} uyumlu bir sürüm bulunamadı.",
                 )
         except Exception as e:
             return None, None, str(e)
 
-        return None, None, msg_l("No compatible plugin file found.", "Uyumlu eklenti dosyası bulunamadı.")
+        return None, None, msg_l("No compatible file found.", "Uyumlu dosya bulunamadı.")
 
-    def _resolve_curseforge_version(self, plugin_id, plugin_name="plugin", server_version="1.20.4"):
+    def _resolve_curseforge_version(self, plugin_id, plugin_name="plugin", server_version="1.20.4", target_loaders=None):
         url = f"https://api.curse.tools/v1/cf/mods/{plugin_id}/files"
-        req = urllib.request.Request(url, headers={'User-Agent': 'FurnaceHosting/1.0'})
+        req = urllib.request.Request(url, headers={"User-Agent": f"FurnaceHosting/{APP_VERSION}"})
         with open_url(req, timeout=8) as r:
             data = json.loads(r.read()).get("data", [])
             if not data:
@@ -2720,6 +2858,12 @@ class Api:
         jars = [f for f in data if f.get("fileName", "").lower().endswith(".jar") and not any(x in f.get("fileName", "").lower() for x in ["-sources.jar", "-dev.jar", "-javadoc.jar"])]
         if not jars:
             jars = data
+
+        if target_loaders:
+            want_low = {l.lower() for l in target_loaders}
+            loader_jars = [f for f in jars if any(str(gv).lower() in want_low for gv in f.get("gameVersions", []))]
+            if loader_jars:
+                jars = loader_jars
 
         parts = server_version.split(".")
         minor_prefix = ".".join(parts[:2]) if len(parts) >= 2 else server_version
@@ -2748,21 +2892,23 @@ class Api:
         filename = selected.get("fileName", f"{plugin_name}.jar")
         return download_url, filename, note
 
-    def install_plugin_from_store(self, server_id, platform, plugin_id, plugin_name="plugin"):
-        plugins_dir = os.path.join(DATA_DIR, server_id, "plugins")
-        os.makedirs(plugins_dir, exist_ok=True)
+    def install_plugin_from_store(self, server_id, platform, plugin_id, plugin_name="plugin", content_mode=None):
+        srv = self._get_server_record(server_id)
+        prof = get_software_profile(srv.get("software") or "Paper")
+        eff_mode = str(content_mode or "").strip().lower()
+        if eff_mode not in ("mod", "plugin"):
+            eff_mode = "mod" if prof["mode"] in ("mod", "hybrid") else "plugin"
 
-        # Sunucu sürümünü belirle
-        server_version = "1.20.4"
-        try:
-            with open(SERVERS_JSON, "r", encoding="utf-8") as f:
-                servers = json.load(f)
-                for s in servers:
-                    if s.get("id") == server_id:
-                        server_version = str(s.get("version", "1.20.4")).strip()
-                        break
-        except Exception:
-            pass
+        target_subdir = "mods" if eff_mode == "mod" else "plugins"
+        target_dir = os.path.join(DATA_DIR, server_id, target_subdir)
+        os.makedirs(target_dir, exist_ok=True)
+
+        if eff_mode == "mod":
+            target_loaders = [l for l in prof["loaders"] if l in ("fabric", "forge", "neoforge", "quilt")] or ["fabric", "forge"]
+        else:
+            target_loaders = [l for l in prof["loaders"] if l in ("paper", "purpur", "spigot", "bukkit", "folia", "velocity", "waterfall", "bungeecord")] or ["paper", "purpur", "spigot", "bukkit", "folia"]
+
+        server_version = str(srv.get("version") or "1.20.4").strip()
         if not server_version or server_version.lower() == "latest":
             server_version = get_latest_mc_version()
 
@@ -2772,14 +2918,13 @@ class Api:
 
         try:
             if platform == "modrinth":
-                download_url, filename, compat_note = self._resolve_modrinth_version(plugin_id, server_version)
+                download_url, filename, compat_note = self._resolve_modrinth_version(plugin_id, server_version, target_loaders=target_loaders)
                 if not download_url:
-                    return {"success": False, "error": compat_note or msg_l("No compatible plugin found on Modrinth", "Modrinth üzerinde uyumlu eklenti bulunamadı")}
-
+                    return {"success": False, "error": compat_note or msg_l("No compatible release found on Modrinth", "Modrinth üzerinde uyumlu sürüm bulunamadı")}
             elif platform == "curseforge":
-                download_url, filename, compat_note = self._resolve_curseforge_version(plugin_id, plugin_name, server_version)
+                download_url, filename, compat_note = self._resolve_curseforge_version(plugin_id, plugin_name, server_version, target_loaders=target_loaders)
                 if not download_url:
-                    return {"success": False, "error": compat_note or msg_l("No compatible plugin found on CurseForge", "CurseForge üzerinde uyumlu eklenti bulunamadı")}
+                    return {"success": False, "error": compat_note or msg_l("No compatible release found on CurseForge", "CurseForge üzerinde uyumlu sürüm bulunamadı")}
 
             if not download_url:
                 return {"success": False, "error": msg_l("Could not resolve download link", "İndirme bağlantısı çözülemedi")}
@@ -2787,27 +2932,25 @@ class Api:
             if not filename.endswith(".jar"):
                 filename += ".jar"
 
-            target_path = os.path.join(plugins_dir, filename)
-
-            # Dosyayı indir
-            req = urllib.request.Request(download_url, headers={'User-Agent': 'FurnaceHosting/1.0'})
+            target_path = os.path.join(target_dir, os.path.basename(filename))
+            req = urllib.request.Request(download_url, headers={"User-Agent": f"FurnaceHosting/{APP_VERSION}"})
             with open_url(req, timeout=60) as resp, open(target_path, "wb") as out_file:
                 shutil.copyfileobj(resp, out_file)
 
             msg = msg_l(
-                f"'{filename}' ({compat_note}) was successfully installed into plugins/!",
-                f"'{filename}' eklentisi ({compat_note}) başarıyla plugins klasörüne yüklendi!"
+                f"'{filename}' ({compat_note}) was installed into {target_subdir}/!",
+                f"'{filename}' ({compat_note}) başarıyla {target_subdir}/ klasörüne kuruldu!",
             )
-            return {"success": True, "filename": filename, "message": msg}
+            return {"success": True, "filename": filename, "folder": target_subdir, "message": msg}
         except Exception as e:
             return {"success": False, "error": str(e)}
 
-    def install_curated_plugin(self, server_id, plugin_name):
-        res = self.search_plugins_store(plugin_name, platform="all")
+    def install_curated_plugin(self, server_id, plugin_name, content_mode=None):
+        res = self.search_plugins_store(plugin_name, platform="all", server_id=server_id, content_mode=content_mode)
         if res.get("success") and res.get("results"):
             top = res["results"][0]
-            return self.install_plugin_from_store(server_id, top["platform"], top["id"], plugin_name)
-        return {"success": False, "error": msg_l("Plugin not found", "Eklenti bulunamadı")}
+            return self.install_plugin_from_store(server_id, top["platform"], top["id"], plugin_name, content_mode=res.get("content_mode"))
+        return {"success": False, "error": msg_l("Item not found", "Bulunamadı")}
 
     def get_world_info(self, server_id):
         srv_folder = os.path.join(DATA_DIR, server_id)
@@ -2849,7 +2992,10 @@ class Api:
         if not server_id:
             servers = self.get_servers()
             server_id = servers[0]["id"] if servers else "server"
-        plugins_dir = os.path.join(DATA_DIR, server_id, "plugins")
+        srv = self._get_server_record(server_id)
+        prof = get_software_profile(srv.get("software") or "Paper")
+        subdir = "mods" if prof["mode"] == "mod" else "plugins"
+        plugins_dir = os.path.join(DATA_DIR, server_id, subdir)
         os.makedirs(plugins_dir, exist_ok=True)
         if os.name == 'nt':
             os.startfile(plugins_dir)
@@ -3165,6 +3311,176 @@ class Api:
         except Exception as e:
             return {"success": False, "error": str(e)}
 
+    def get_software_catalog(self):
+        return {"success": True, "softwares": SERVER_SOFTWARE_CATALOG, "templates": list(SERVER_TEMPLATES.values())}
+
+    def get_bedrock_info(self, server_id):
+        srv = self._get_server_record(server_id)
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        st = get_bedrock_status(srv_folder, srv.get("software") or "Paper")
+        st["success"] = True
+        return st
+
+    def install_bedrock(self, server_id):
+        srv = self._get_server_record(server_id)
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        return install_bedrock_geyser(srv_folder, srv.get("software") or "Paper", open_url, msg_l_fn=msg_l)
+
+    def remove_bedrock(self, server_id):
+        srv = self._get_server_record(server_id)
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        return remove_bedrock_geyser(srv_folder, srv.get("software") or "Paper")
+
+    def apply_server_template(self, server_id, template_id):
+        tpl = SERVER_TEMPLATES.get(str(template_id or "").strip())
+        if not tpl:
+            return {"success": False, "error": msg_l("Template not found", "Şablon bulunamadı")}
+        installed = []
+        failed = []
+        for item_name in tpl.get("items") or []:
+            res = self.install_curated_plugin(server_id, item_name, content_mode=tpl.get("mode"))
+            if res.get("success"):
+                installed.append(res.get("filename") or item_name)
+            else:
+                failed.append(item_name)
+        return {
+            "success": True,
+            "installed": installed,
+            "failed": failed,
+            "message": msg_l(
+                f"Template applied! Installed {len(installed)} items.",
+                f"Şablon uygulandı! {len(installed)} öğe kuruldu.",
+            ),
+        }
+
+    def search_modpacks(self, query=""):
+        return search_modrinth_modpacks(query, open_url)
+
+    def install_modpack(self, server_id, project_id):
+        srv_folder = os.path.join(DATA_DIR, server_id)
+        res = install_modrinth_modpack(
+            srv_folder,
+            project_id,
+            open_url,
+            log_cb=lambda m: proc_manager.add_log(server_id, m),
+            msg_l_fn=msg_l,
+        )
+        if res.get("success"):
+            servers = load_json_file(SERVERS_JSON, default=[])
+            changed = False
+            for s in (servers if isinstance(servers, list) else []):
+                if s.get("id") == server_id:
+                    if res.get("detected_software"):
+                        s["software"] = res["detected_software"]
+                        changed = True
+                    if res.get("detected_mc"):
+                        s["version"] = res["detected_mc"]
+                        s["auto_latest"] = False
+                        changed = True
+                    break
+            if changed:
+                save_json_file(SERVERS_JSON, servers)
+                for fn in ("server.jar", "quilt-server-launch.jar"):
+                    fp = os.path.join(srv_folder, fn)
+                    if os.path.exists(fp):
+                        try:
+                            os.remove(fp)
+                        except Exception:
+                            pass
+        return res
+
+    def get_server_automation(self, server_id):
+        cfg = self.extras.get_server_extras(server_id)
+        srv = self._get_server_record(server_id)
+        sub = srv.get("subdomain") or suggest_subdomain(srv.get("name") or server_id)
+        cfg["public_status_url"] = f"https://furnacehosting.com/status.html?s={sub}"
+        cfg["subdomain"] = sub
+        cfg["success"] = True
+        return cfg
+
+    def save_discord_settings(self, server_id, enabled, webhook_url, events):
+        return self.extras.save_discord_config(server_id, enabled, webhook_url, events)
+
+    def test_discord_webhook(self, webhook_url, server_name="Furnace Hosting"):
+        return send_discord_webhook(
+            webhook_url,
+            f"🔥 {server_name} — Test Notification",
+            msg_l(
+                "Discord Webhook integration is active and working properly!",
+                "Discord Webhook entegrasyonu aktif ve sorunsuz çalışıyor!",
+            ),
+            color=0xFF6B00,
+            open_url_fn=open_url,
+        )
+
+    def save_idle_shutdown(self, server_id, enabled, minutes):
+        return self.extras.save_idle_shutdown(server_id, enabled, minutes)
+
+    def add_scheduled_task(self, server_id, name, action, schedule_type="interval", interval_minutes=60, daily_time="04:00", command=""):
+        return self.extras.add_scheduled_task(server_id, name, action, schedule_type, interval_minutes, daily_time, command)
+
+    def toggle_scheduled_task(self, server_id, task_id):
+        return self.extras.toggle_scheduled_task(server_id, task_id)
+
+    def delete_scheduled_task(self, server_id, task_id):
+        return self.extras.delete_scheduled_task(server_id, task_id)
+
+    def set_public_status_enabled(self, server_id, enabled):
+        res = self.extras.set_public_status_enabled(server_id, enabled)
+        srv = self._get_server_record(server_id)
+        sub = srv.get("subdomain") or ""
+        if sub:
+            if enabled:
+                self.relay.trigger_heartbeat_now()
+            else:
+                threading.Thread(target=self.relay.clear_public_status, args=(sub,), daemon=True).start()
+        res["public_status_url"] = f"https://furnacehosting.com/status.html?s={sub}"
+        return res
+
+    def get_share_audit_log(self, server_id):
+        return {"success": True, "entries": self.relay.get_audit_log(server_id)}
+
+    def clear_share_audit_log(self, server_id):
+        self.relay.clear_audit_log(server_id)
+        return {"success": True}
+
+    def get_system_preferences(self):
+        return {
+            "success": True,
+            "version": APP_VERSION,
+            "minimize_to_tray": bool(APP_SETTINGS.get("minimize_to_tray", False)),
+            "autostart": get_autostart_enabled(),
+            "supports_tray": os.name == "nt",
+        }
+
+    def save_system_preferences(self, minimize_to_tray=None, autostart=None):
+        if minimize_to_tray is not None:
+            save_app_settings_to_disk(minimize_to_tray=bool(minimize_to_tray))
+        if autostart is not None:
+            set_autostart_enabled(bool(autostart))
+        return self.get_system_preferences()
+
+    def check_for_updates(self):
+        return check_github_update(open_url)
+
+    def minimize_to_tray_now(self):
+        if os.name == "nt" and self.window_ref is not None:
+            try:
+                self.window_ref.hide()
+                return {"success": True}
+            except Exception as e:
+                return {"success": False, "error": str(e)}
+        return {"success": False, "error": "Tray mode is only available on Windows"}
+
+    def quit_app_completely(self):
+        self._force_quit = True
+        if self.window_ref is not None:
+            try:
+                self.window_ref.destroy()
+            except Exception:
+                pass
+        return {"success": True}
+
 def main():
     if sys.platform == "linux":
         _install_linux_runtime_hooks()
@@ -3177,8 +3493,10 @@ def main():
 
     api = Api()
     api.relay.start()
+    api.extras.start()
     threading.Thread(target=api.sync_existing_subdomains, daemon=True).start()
     atexit.register(api.relay.stop)
+    atexit.register(api.extras.stop)
     window = webview.create_window(
         title="Furnace Hosting",
         url=html_path,
@@ -3188,6 +3506,27 @@ def main():
         background_color="#0d1117",
         js_api=api
     )
+    api.window_ref = window
+
+    def _tray_show():
+        try:
+            window.show()
+        except Exception:
+            pass
+
+    def _tray_exit():
+        api._force_quit = True
+        try:
+            window.destroy()
+        except Exception:
+            os._exit(0)
+
+    if os.name == "nt":
+        ico_tray = get_resource_path("icon.ico")
+        if not os.path.exists(ico_tray):
+            ico_tray = os.path.join(get_base_dir(), "icon.ico")
+        api.tray = WindowsTrayIcon(ico_tray, "Furnace Hosting", _tray_show, _tray_exit)
+        api.tray.start()
 
     def set_win32_window_icon():
         if os.name != 'nt':
@@ -3251,6 +3590,21 @@ def main():
     window.events.loaded += on_loaded
 
     def on_closing():
+        if os.name == "nt" and APP_SETTINGS.get("minimize_to_tray") and not api._force_quit:
+            try:
+                window.hide()
+                return False
+            except Exception:
+                pass
+        try:
+            if api.tray:
+                api.tray.stop()
+        except Exception:
+            pass
+        try:
+            api.extras.stop()
+        except Exception:
+            pass
         try:
             api.relay.stop()
         except Exception:
