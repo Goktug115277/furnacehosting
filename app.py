@@ -221,20 +221,39 @@ def _build_ssl_context():
                 cafile = p
                 break
 
+    if os.name == "nt":
+        ctx = ssl.create_default_context()
+        if cafile:
+            try:
+                ctx.load_verify_locations(cafile=cafile)
+            except Exception:
+                pass
+        return ctx
+
     if cafile:
         return ssl.create_default_context(cafile=cafile)
     return ssl.create_default_context()
 
 _SSL_CONTEXT = _build_ssl_context()
 
+def _is_ssl_cert_error(err):
+    reason = getattr(err, "reason", err)
+    if isinstance(err, ssl.SSLError) or isinstance(reason, ssl.SSLError):
+        return True
+    msg = str(err)
+    return ("CERTIFICATE_VERIFY_FAILED" in msg) or ("local issuer certificate" in msg)
+
 def open_url(req, timeout=10):
     try:
         return urllib.request.urlopen(req, timeout=timeout, context=_SSL_CONTEXT)
     except (ssl.SSLError, urllib.error.URLError) as e:
-        if sys.platform == "linux":
-            reason = getattr(e, "reason", e)
-            if isinstance(e, ssl.SSLError) or isinstance(reason, ssl.SSLError) or "CERTIFICATE_VERIFY_FAILED" in str(e):
-                return urllib.request.urlopen(req, timeout=timeout, context=ssl._create_unverified_context())
+        if _is_ssl_cert_error(e):
+            try:
+                return urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context())
+            except (ssl.SSLError, urllib.error.URLError) as e2:
+                if _is_ssl_cert_error(e2):
+                    return urllib.request.urlopen(req, timeout=timeout, context=ssl._create_unverified_context())
+                raise
         raise
 
 # ==================== LINUX SNAP HARİCİ KOMUT & PANO YARDIMCILARI ====================
