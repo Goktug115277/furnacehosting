@@ -1612,7 +1612,7 @@ class Api:
     def __init__(self):
         ensure_data_dirs()
         load_app_settings()
-        self.extras = ExtrasAutomationManager(
+        self._extras = ExtrasAutomationManager(
             settings_dir=LOCAL_APPDATA_SETTINGS_DIR,
             open_url_fn=open_url,
             msg_l_fn=msg_l,
@@ -1626,11 +1626,11 @@ class Api:
                 "create_backup": self.create_backup,
             },
         )
-        proc_manager.on_event = self.extras.notify_event
-        self.tray = None
-        self.window_ref = None
+        proc_manager.on_event = self._extras.notify_event
+        self._tray = None
+        self._window_ref = None
         self._force_quit = False
-        self.relay = FirebaseRelay(
+        self._relay = FirebaseRelay(
             settings_dir=LOCAL_APPDATA_SETTINGS_DIR,
             data_dir=DATA_DIR,
             open_url_fn=open_url,
@@ -1728,7 +1728,7 @@ class Api:
             sid = s.get("id")
             if not sid:
                 continue
-            ext = self.extras.get_server_extras(sid)
+            ext = self._extras.get_server_extras(sid)
             if not ext.get("public_status_enabled"):
                 continue
             snap = self._get_relay_server_snapshot(sid)
@@ -1739,22 +1739,22 @@ class Api:
     def get_server_shares(self, server_id):
         return {
             "success": True,
-            "shares": self.relay.list_shares(server_id),
-            "relay": self.relay.get_relay_status(),
+            "shares": self._relay.list_shares(server_id),
+            "relay": self._relay.get_relay_status(),
         }
 
     def create_server_share(self, server_id, permissions=None, label=""):
-        return self.relay.create_share(server_id, permissions=permissions, label=label)
+        return self._relay.create_share(server_id, permissions=permissions, label=label)
 
     def update_server_share(self, code, permissions, label=None):
-        return self.relay.update_share_permissions(code, permissions, label=label)
+        return self._relay.update_share_permissions(code, permissions, label=label)
 
     def delete_server_share(self, code):
-        return self.relay.delete_share(code)
+        return self._relay.delete_share(code)
 
     def sync_server_shares_now(self):
-        self.relay.trigger_heartbeat_now()
-        return {"success": True, "relay": self.relay.get_relay_status()}
+        self._relay.trigger_heartbeat_now()
+        return {"success": True, "relay": self._relay.get_relay_status()}
 
     def get_app_settings(self):
         return load_app_settings()
@@ -1854,7 +1854,7 @@ class Api:
         try:
             servers = load_json_file(SERVERS_JSON, default=[])
             if isinstance(servers, list) and servers:
-                self.relay.sync_local_subdomains(servers)
+                self._relay.sync_local_subdomains(servers)
         except Exception:
             pass
 
@@ -1885,7 +1885,7 @@ class Api:
                             f"'{clean_sub}.{TUNNEL_DOMAIN}' bu bilgisayardaki başka bir sunucuda zaten kullanılıyor.",
                         ),
                     }
-        remote = self.relay.check_subdomain(clean_sub, server_id=exclude_server_id)
+        remote = self._relay.check_subdomain(clean_sub, server_id=exclude_server_id)
         if remote.get("checked") and not remote.get("available"):
             return {
                 "success": True,
@@ -1924,7 +1924,7 @@ class Api:
             if not avail.get("available"):
                 return {"success": False, "error": avail.get("error") or msg_l("This subdomain is already taken.", "Bu subdomain daha önce alınmış.")}
 
-            claim_res = self.relay.claim_subdomain(clean_sub, server_id)
+            claim_res = self._relay.claim_subdomain(clean_sub, server_id)
             if not claim_res.get("success"):
                 return {"success": False, "error": claim_res.get("error") or msg_l("This subdomain is already taken.", "Bu subdomain daha önce alınmış.")}
 
@@ -1968,8 +1968,8 @@ class Api:
         try:
             proc_manager.kill(server_id)
             try:
-                self.relay.delete_shares_for_server(server_id)
-                self.extras.delete_server_extras(server_id)
+                self._relay.delete_shares_for_server(server_id)
+                self._extras.delete_server_extras(server_id)
             except Exception:
                 pass
             servers = self.get_servers()
@@ -1979,7 +1979,7 @@ class Api:
             save_json_file(SERVERS_JSON, servers)
 
             if old_sub:
-                threading.Thread(target=self.relay.release_subdomain, args=(old_sub, server_id), daemon=True).start()
+                threading.Thread(target=self._relay.release_subdomain, args=(old_sub, server_id), daemon=True).start()
 
             server_folder = os.path.join(DATA_DIR, server_id)
             if os.path.exists(server_folder):
@@ -2066,7 +2066,7 @@ class Api:
             return {"success": False, "error": msg_l("Server not found", "Sunucu bulunamadı")}
 
         if clean_sub != old_sub:
-            claim_res = self.relay.claim_subdomain(clean_sub, server_id)
+            claim_res = self._relay.claim_subdomain(clean_sub, server_id)
             if not claim_res.get("success"):
                 return {"success": False, "error": claim_res.get("error") or msg_l("This subdomain is already taken.", "Bu subdomain daha önce alınmış.")}
 
@@ -2075,7 +2075,7 @@ class Api:
         save_json_file(SERVERS_JSON, servers)
 
         if old_sub and old_sub != clean_sub:
-            threading.Thread(target=self.relay.release_subdomain, args=(old_sub, server_id), daemon=True).start()
+            threading.Thread(target=self._relay.release_subdomain, args=(old_sub, server_id), daemon=True).start()
 
         # If server is currently running, re-register & reconnect tunnel with new subdomain
         if proc_manager.get_status(server_id) in ("starting", "running"):
@@ -2122,23 +2122,23 @@ class Api:
             s.get("flags_preset", "aikar"),
             server_cfg=s,
         )
-        self.relay.trigger_heartbeat_now()
+        self._relay.trigger_heartbeat_now()
         return res
 
     def stop_server(self, server_id):
         res = proc_manager.stop(server_id)
-        self.relay.trigger_heartbeat_now()
+        self._relay.trigger_heartbeat_now()
         return res
 
     def restart_server(self, server_id):
         proc_manager.stop(server_id)
-        self.relay.trigger_heartbeat_now()
+        self._relay.trigger_heartbeat_now()
         time.sleep(2)
         return self.start_server(server_id)
 
     def kill_server(self, server_id):
         res = proc_manager.kill(server_id)
-        self.relay.trigger_heartbeat_now()
+        self._relay.trigger_heartbeat_now()
         return res
 
     def get_console_logs(self, server_id):
@@ -2146,7 +2146,7 @@ class Api:
 
     def send_console_command(self, server_id, cmd):
         res = proc_manager.send_cmd(server_id, cmd)
-        self.relay.trigger_heartbeat_now()
+        self._relay.trigger_heartbeat_now()
         return res
 
     def export_logs(self, server_id):
@@ -3390,7 +3390,7 @@ class Api:
         return res
 
     def get_server_automation(self, server_id):
-        cfg = self.extras.get_server_extras(server_id)
+        cfg = self._extras.get_server_extras(server_id)
         srv = self._get_server_record(server_id)
         sub = srv.get("subdomain") or suggest_subdomain(srv.get("name") or server_id)
         cfg["public_status_url"] = f"https://furnacehosting.com/status.html?s={sub}"
@@ -3399,7 +3399,7 @@ class Api:
         return cfg
 
     def save_discord_settings(self, server_id, enabled, webhook_url, events):
-        return self.extras.save_discord_config(server_id, enabled, webhook_url, events)
+        return self._extras.save_discord_config(server_id, enabled, webhook_url, events)
 
     def test_discord_webhook(self, webhook_url, server_name="Furnace Hosting"):
         return send_discord_webhook(
@@ -3414,34 +3414,34 @@ class Api:
         )
 
     def save_idle_shutdown(self, server_id, enabled, minutes):
-        return self.extras.save_idle_shutdown(server_id, enabled, minutes)
+        return self._extras.save_idle_shutdown(server_id, enabled, minutes)
 
     def add_scheduled_task(self, server_id, name, action, schedule_type="interval", interval_minutes=60, daily_time="04:00", command=""):
-        return self.extras.add_scheduled_task(server_id, name, action, schedule_type, interval_minutes, daily_time, command)
+        return self._extras.add_scheduled_task(server_id, name, action, schedule_type, interval_minutes, daily_time, command)
 
     def toggle_scheduled_task(self, server_id, task_id):
-        return self.extras.toggle_scheduled_task(server_id, task_id)
+        return self._extras.toggle_scheduled_task(server_id, task_id)
 
     def delete_scheduled_task(self, server_id, task_id):
-        return self.extras.delete_scheduled_task(server_id, task_id)
+        return self._extras.delete_scheduled_task(server_id, task_id)
 
     def set_public_status_enabled(self, server_id, enabled):
-        res = self.extras.set_public_status_enabled(server_id, enabled)
+        res = self._extras.set_public_status_enabled(server_id, enabled)
         srv = self._get_server_record(server_id)
         sub = srv.get("subdomain") or ""
         if sub:
             if enabled:
-                self.relay.trigger_heartbeat_now()
+                self._relay.trigger_heartbeat_now()
             else:
-                threading.Thread(target=self.relay.clear_public_status, args=(sub,), daemon=True).start()
+                threading.Thread(target=self._relay.clear_public_status, args=(sub,), daemon=True).start()
         res["public_status_url"] = f"https://furnacehosting.com/status.html?s={sub}"
         return res
 
     def get_share_audit_log(self, server_id):
-        return {"success": True, "entries": self.relay.get_audit_log(server_id)}
+        return {"success": True, "entries": self._relay.get_audit_log(server_id)}
 
     def clear_share_audit_log(self, server_id):
-        self.relay.clear_audit_log(server_id)
+        self._relay.clear_audit_log(server_id)
         return {"success": True}
 
     def get_system_preferences(self):
@@ -3464,9 +3464,9 @@ class Api:
         return check_github_update(open_url)
 
     def minimize_to_tray_now(self):
-        if os.name == "nt" and self.window_ref is not None:
+        if os.name == "nt" and self._window_ref is not None:
             try:
-                self.window_ref.hide()
+                self._window_ref.hide()
                 return {"success": True}
             except Exception as e:
                 return {"success": False, "error": str(e)}
@@ -3474,9 +3474,9 @@ class Api:
 
     def quit_app_completely(self):
         self._force_quit = True
-        if self.window_ref is not None:
+        if self._window_ref is not None:
             try:
-                self.window_ref.destroy()
+                self._window_ref.destroy()
             except Exception:
                 pass
         return {"success": True}
@@ -3492,11 +3492,11 @@ def main():
     init_theme = settings.get("theme", "black")
 
     api = Api()
-    api.relay.start()
-    api.extras.start()
+    api._relay.start()
+    api._extras.start()
     threading.Thread(target=api.sync_existing_subdomains, daemon=True).start()
-    atexit.register(api.relay.stop)
-    atexit.register(api.extras.stop)
+    atexit.register(api._relay.stop)
+    atexit.register(api._extras.stop)
     window = webview.create_window(
         title="Furnace Hosting",
         url=html_path,
@@ -3506,7 +3506,7 @@ def main():
         background_color="#0d1117",
         js_api=api
     )
-    api.window_ref = window
+    api._window_ref = window
 
     def _tray_show():
         try:
@@ -3525,8 +3525,8 @@ def main():
         ico_tray = get_resource_path("icon.ico")
         if not os.path.exists(ico_tray):
             ico_tray = os.path.join(get_base_dir(), "icon.ico")
-        api.tray = WindowsTrayIcon(ico_tray, "Furnace Hosting", _tray_show, _tray_exit)
-        api.tray.start()
+        api._tray = WindowsTrayIcon(ico_tray, "Furnace Hosting", _tray_show, _tray_exit)
+        api._tray.start()
 
     def set_win32_window_icon():
         if os.name != 'nt':
@@ -3597,16 +3597,16 @@ def main():
             except Exception:
                 pass
         try:
-            if api.tray:
-                api.tray.stop()
+            if api._tray:
+                api._tray.stop()
         except Exception:
             pass
         try:
-            api.extras.stop()
+            api._extras.stop()
         except Exception:
             pass
         try:
-            api.relay.stop()
+            api._relay.stop()
         except Exception:
             pass
         tunnel_manager.stop_all()

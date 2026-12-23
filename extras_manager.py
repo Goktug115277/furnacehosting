@@ -1187,7 +1187,11 @@ class WindowsTrayIcon:
         if os.name == "nt" and self._hwnd:
             try:
                 import ctypes
-                ctypes.windll.user32.PostMessageW(self._hwnd, 0x0010, 0, 0)
+                from ctypes import wintypes
+                pm = ctypes.windll.user32.PostMessageW
+                pm.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+                pm.restype = wintypes.BOOL
+                pm(self._hwnd, 0x0010, 0, 0)
             except Exception:
                 pass
 
@@ -1199,6 +1203,7 @@ class WindowsTrayIcon:
             user32 = ctypes.windll.user32
             shell32 = ctypes.windll.shell32
             kernel32 = ctypes.windll.kernel32
+            LRESULT = ctypes.c_ssize_t
 
             WM_DESTROY = 0x0002
             WM_COMMAND = 0x0111
@@ -1218,7 +1223,7 @@ class WindowsTrayIcon:
             ID_SHOW = 1001
             ID_EXIT = 1002
 
-            WNDPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+            WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
 
             class WNDCLASSW(ctypes.Structure):
                 _fields_ = [
@@ -1245,32 +1250,76 @@ class WindowsTrayIcon:
                     ("szTip", wintypes.WCHAR * 128),
                 ]
 
+            kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+            kernel32.GetModuleHandleW.restype = wintypes.HMODULE
+            user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+            user32.DefWindowProcW.restype = LRESULT
+            user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASSW)]
+            user32.RegisterClassW.restype = wintypes.ATOM
+            user32.CreateWindowExW.argtypes = [
+                wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+                ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID,
+            ]
+            user32.CreateWindowExW.restype = wintypes.HWND
+            user32.LoadImageW.argtypes = [wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+            user32.LoadImageW.restype = wintypes.HANDLE
+            user32.LoadIconW.argtypes = [wintypes.HINSTANCE, wintypes.LPCWSTR]
+            user32.LoadIconW.restype = wintypes.HICON
+            user32.CreatePopupMenu.argtypes = []
+            user32.CreatePopupMenu.restype = wintypes.HMENU
+            user32.AppendMenuW.argtypes = [wintypes.HMENU, wintypes.UINT, ctypes.c_size_t, wintypes.LPCWSTR]
+            user32.AppendMenuW.restype = wintypes.BOOL
+            user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+            user32.GetCursorPos.restype = wintypes.BOOL
+            user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+            user32.SetForegroundWindow.restype = wintypes.BOOL
+            user32.TrackPopupMenu.argtypes = [wintypes.HMENU, wintypes.UINT, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.HWND, wintypes.LPVOID]
+            user32.TrackPopupMenu.restype = wintypes.BOOL
+            user32.DestroyMenu.argtypes = [wintypes.HMENU]
+            user32.DestroyMenu.restype = wintypes.BOOL
+            user32.DestroyWindow.argtypes = [wintypes.HWND]
+            user32.DestroyWindow.restype = wintypes.BOOL
+            user32.PostQuitMessage.argtypes = [ctypes.c_int]
+            user32.PostQuitMessage.restype = None
+            user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
+            user32.GetMessageW.restype = wintypes.BOOL
+            user32.TranslateMessage.argtypes = [ctypes.POINTER(wintypes.MSG)]
+            user32.TranslateMessage.restype = wintypes.BOOL
+            user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
+            user32.DispatchMessageW.restype = LRESULT
+            shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(NOTIFYICONDATAW)]
+            shell32.Shell_NotifyIconW.restype = wintypes.BOOL
+
             def wnd_proc(hwnd, msg, wparam, lparam):
-                if msg == WM_TRAY:
-                    if lparam in (WM_LBUTTONUP, WM_LBUTTONDBLCLK):
-                        if callable(self.on_show):
+                try:
+                    if msg == WM_TRAY:
+                        if lparam in (WM_LBUTTONUP, WM_LBUTTONDBLCLK):
+                            if callable(self.on_show):
+                                threading.Thread(target=self.on_show, daemon=True).start()
+                        elif lparam == WM_RBUTTONUP:
+                            menu = user32.CreatePopupMenu()
+                            user32.AppendMenuW(menu, MF_STRING, ID_SHOW, "Open Furnace Hosting")
+                            user32.AppendMenuW(menu, MF_STRING, ID_EXIT, "Exit Completely")
+                            pt = wintypes.POINT()
+                            user32.GetCursorPos(ctypes.byref(pt))
+                            user32.SetForegroundWindow(hwnd)
+                            user32.TrackPopupMenu(menu, TPM_LEFTALIGN | TPM_BOTTOMALIGN, pt.x, pt.y, 0, hwnd, None)
+                            user32.DestroyMenu(menu)
+                        return 0
+                    if msg == WM_COMMAND:
+                        cmd_id = int(wparam) & 0xFFFF
+                        if cmd_id == ID_SHOW and callable(self.on_show):
                             threading.Thread(target=self.on_show, daemon=True).start()
-                    elif lparam == WM_RBUTTONUP:
-                        menu = user32.CreatePopupMenu()
-                        user32.AppendMenuW(menu, MF_STRING, ID_SHOW, "Open Furnace Hosting")
-                        user32.AppendMenuW(menu, MF_STRING, ID_EXIT, "Exit Completely")
-                        pt = wintypes.POINT()
-                        user32.GetCursorPos(ctypes.byref(pt))
-                        user32.SetForegroundWindow(hwnd)
-                        user32.TrackPopupMenu(menu, TPM_LEFTALIGN | TPM_BOTTOMALIGN, pt.x, pt.y, 0, hwnd, None)
-                        user32.DestroyMenu(menu)
+                        elif cmd_id == ID_EXIT and callable(self.on_exit):
+                            threading.Thread(target=self.on_exit, daemon=True).start()
+                        return 0
+                    if msg == WM_DESTROY:
+                        user32.PostQuitMessage(0)
+                        return 0
+                    return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
+                except Exception:
                     return 0
-                if msg == WM_COMMAND:
-                    cmd_id = wparam & 0xFFFF
-                    if cmd_id == ID_SHOW and callable(self.on_show):
-                        threading.Thread(target=self.on_show, daemon=True).start()
-                    elif cmd_id == ID_EXIT and callable(self.on_exit):
-                        threading.Thread(target=self.on_exit, daemon=True).start()
-                    return 0
-                if msg == WM_DESTROY:
-                    user32.PostQuitMessage(0)
-                    return 0
-                return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
 
             proc_ref = WNDPROC(wnd_proc)
             hinst = kernel32.GetModuleHandleW(None)
@@ -1281,14 +1330,16 @@ class WindowsTrayIcon:
             wc.lpszClassName = cls_name
             user32.RegisterClassW(ctypes.byref(wc))
 
-            hwnd = user32.CreateWindowExW(0, cls_name, cls_name, 0, 0, 0, 0, 0, 0, 0, hinst, None)
+            hwnd = user32.CreateWindowExW(0, cls_name, cls_name, 0, 0, 0, 0, 0, None, None, hinst, None)
             self._hwnd = hwnd
+            if not hwnd:
+                return
 
-            hicon = 0
+            hicon = None
             if self.icon_path and os.path.isfile(self.icon_path):
-                hicon = user32.LoadImageW(0, self.icon_path, 1, 16, 16, 0x00000010)
+                hicon = user32.LoadImageW(None, self.icon_path, 1, 16, 16, 0x00000010)
             if not hicon:
-                hicon = user32.LoadIconW(0, 32512)
+                hicon = user32.LoadIconW(None, ctypes.cast(32512, wintypes.LPCWSTR))
 
             nid = NOTIFYICONDATAW()
             nid.cbSize = ctypes.sizeof(NOTIFYICONDATAW)
