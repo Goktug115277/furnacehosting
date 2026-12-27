@@ -154,11 +154,31 @@ jobs:
       - name: Build Linux Flatpak bundle (.flatpak)
         run: |
           set -e
+          rm -rf flatpak-build flatpak-repo FurnaceHosting_x86_64.flatpak
           chmod +x packaging/flatpak/furnace-hosting-launcher
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
-          flatpak-builder --user --force-clean --repo=flatpak-repo flatpak-build packaging/flatpak/com.trovix.FurnaceHosting.yml
-          flatpak build-bundle flatpak-repo FurnaceHosting_x86_64.flatpak com.trovix.FurnaceHosting
+          flatpak build-init --arch=x86_64 flatpak-build com.trovix.FurnaceHosting org.freedesktop.Sdk org.freedesktop.Platform 24.08
+          mkdir -p flatpak-build/files/furnace-hosting flatpak-build/files/bin flatpak-build/files/share/applications flatpak-build/files/share/icons/hicolor/512x512/apps flatpak-build/files/share/metainfo
+          cp -a dist/furnace-hosting/. flatpak-build/files/furnace-hosting/
+          install -Dm755 packaging/flatpak/furnace-hosting-launcher flatpak-build/files/bin/furnace-hosting
+          install -Dm644 packaging/flatpak/com.trovix.FurnaceHosting.desktop flatpak-build/files/share/applications/com.trovix.FurnaceHosting.desktop
+          install -Dm644 logo.png flatpak-build/files/share/icons/hicolor/512x512/apps/com.trovix.FurnaceHosting.png
+          install -Dm644 packaging/flatpak/com.trovix.FurnaceHosting.metainfo.xml flatpak-build/files/share/metainfo/com.trovix.FurnaceHosting.metainfo.xml
+          flatpak build-finish flatpak-build \
+            --command=furnace-hosting \
+            --share=network \
+            --share=ipc \
+            --socket=fallback-x11 \
+            --socket=wayland \
+            --device=dri \
+            --filesystem=home \
+            --talk-name=org.freedesktop.portal.Desktop \
+            --env=PYWEBVIEW_GUI=qt \
+            --env=QT_API=pyqt6 \
+            --env=QTWEBENGINE_DISABLE_SANDBOX=1 \
+            --env=QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox
+          flatpak build-export flatpak-repo flatpak-build
+          flatpak build-bundle --arch=x86_64 --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo flatpak-repo FurnaceHosting_x86_64.flatpak com.trovix.FurnaceHosting
+          cat flatpak-build/metadata
           ls -lh FurnaceHosting_x86_64.flatpak
 
       - name: Upload DEB artifact
