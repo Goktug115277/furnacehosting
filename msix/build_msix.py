@@ -123,7 +123,18 @@ def build_msix(repo_root, exe_path, output_path, version_override=None):
     manifest_src = os.path.join(repo_root, "msix", "AppxManifest.xml")
     if not os.path.isfile(manifest_src):
         raise FileNotFoundError(f"Manifest template missing: {manifest_src}")
-    if not os.path.isfile(exe_path):
+
+    source_dir = None
+    if os.path.isdir(exe_path):
+        source_dir = exe_path
+        exe_file = os.path.join(source_dir, "FurnaceHosting.exe")
+        if not os.path.isfile(exe_file):
+            raise FileNotFoundError(f"PyInstaller executable not found in directory: {exe_file}")
+    elif os.path.isfile(exe_path):
+        parent_dir = os.path.dirname(os.path.abspath(exe_path))
+        if os.path.isdir(os.path.join(parent_dir, "_internal")):
+            source_dir = parent_dir
+    else:
         raise FileNotFoundError(f"PyInstaller executable not found: {exe_path}")
 
     msix_version = normalize_msix_version(version_override) if version_override else detect_app_version(repo_root)
@@ -143,11 +154,15 @@ def build_msix(repo_root, exe_path, output_path, version_override=None):
         with open(os.path.join(staging_dir, "AppxManifest.xml"), "w", encoding="utf-8", newline="\n") as mf:
             mf.write(manifest_txt)
 
-        shutil.copy2(exe_path, os.path.join(staging_dir, "FurnaceHosting.exe"))
+        if source_dir:
+            shutil.copytree(source_dir, staging_dir, dirs_exist_ok=True)
+        else:
+            shutil.copy2(exe_path, os.path.join(staging_dir, "FurnaceHosting.exe"))
         for extra_file in ("icon.ico", "logo.png"):
             extra_src = os.path.join(repo_root, extra_file)
-            if os.path.isfile(extra_src):
-                shutil.copy2(extra_src, os.path.join(staging_dir, extra_file))
+            extra_dst = os.path.join(staging_dir, extra_file)
+            if os.path.isfile(extra_src) and not os.path.isfile(extra_dst):
+                shutil.copy2(extra_src, extra_dst)
 
         generate_msix_assets(logo_path, os.path.join(staging_dir, "Assets"))
 
@@ -170,7 +185,7 @@ def build_msix(repo_root, exe_path, output_path, version_override=None):
 def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     parser = argparse.ArgumentParser()
-    parser.add_argument("--exe", default=os.path.join(repo_root, "dist", "FurnaceHosting.exe"))
+    parser.add_argument("--exe", default=os.path.join(repo_root, "dist", "FurnaceHosting", "FurnaceHosting.exe"))
     parser.add_argument("--out", default=os.path.join(repo_root, "installer_output", "FurnaceHosting.msix"))
     parser.add_argument("--version", default="")
     args = parser.parse_args()

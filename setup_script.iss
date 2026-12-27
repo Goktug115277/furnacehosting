@@ -1,7 +1,7 @@
 #define MyAppName "Furnace Hosting"
-#define MyAppVersion "1.5.0"
-#define MyAppPublisher "Furnace Studio"
-#define MyAppURL "https://furnacemc.xyz"
+#define MyAppVersion "1.5.1"
+#define MyAppPublisher "Trovix"
+#define MyAppURL "https://furnacehosting.com"
 #define MyAppExeName "FurnaceHosting.exe"
 
 [Setup]
@@ -12,6 +12,12 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
+VersionInfoVersion=1.5.1.0
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoDescription={#MyAppName} Installer
+VersionInfoProductName={#MyAppName}
+VersionInfoProductVersion=1.5.1.0
+VersionInfoCopyright=Copyright (c) 2026 Trovix
 DefaultDirName={autopf}\{#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 DefaultGroupName={#MyAppName}
@@ -19,9 +25,9 @@ AllowNoIcons=yes
 OutputDir=installer_output
 OutputBaseFilename=FurnaceHosting_Setup
 SetupIconFile=icon.ico
-SolidCompression=yes
+SolidCompression=no
 WizardStyle=modern
-Compression=lzma2/ultra64
+Compression=zip
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 ShowLanguageDialog=no
@@ -34,7 +40,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "dist\FurnaceHosting.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\FurnaceHosting\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "logo.png"; DestDir: "{app}"; Flags: ignoreversion
 

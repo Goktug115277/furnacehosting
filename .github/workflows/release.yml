@@ -36,7 +36,7 @@ jobs:
       - name: Package FurnaceHosting.msix for Microsoft Store
         shell: pwsh
         run: |
-          python msix/build_msix.py --exe dist/FurnaceHosting.exe --out installer_output/FurnaceHosting.msix
+          python msix/build_msix.py --exe dist/FurnaceHosting/FurnaceHosting.exe --out installer_output/FurnaceHosting.msix
           if (-not (Test-Path "installer_output\FurnaceHosting.msix")) {
             throw "installer_output\FurnaceHosting.msix was not produced!"
           }
@@ -71,6 +71,16 @@ jobs:
           & "$env:ISCC_PATH" "setup_script.iss"
           if (-not (Test-Path "installer_output\FurnaceHosting_Setup.exe")) {
             throw "installer_output\FurnaceHosting_Setup.exe was not produced!"
+          }
+
+      - name: Scan Windows outputs with Windows Defender
+        shell: pwsh
+        run: |
+          $mp = "C:\Program Files\Windows Defender\MpCmdRun.exe"
+          if (Test-Path $mp) {
+            & $mp -Scan -ScanType 3 -File "$PWD\dist\FurnaceHosting"
+            & $mp -Scan -ScanType 3 -File "$PWD\installer_output\FurnaceHosting_Setup.exe"
+            & $mp -Scan -ScanType 3 -File "$PWD\installer_output\FurnaceHosting.msix"
           }
 
       - name: Upload Windows Setup workflow artifact
