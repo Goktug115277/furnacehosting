@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#090c11">
+  <title>Furnace Hosting</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="theme-black">
+  <div class="app-root">
+    <section id="screenAuth" class="screen auth-screen">
+      <div class="auth-card">
+        <div class="auth-hero">
+          <img src="./logo.png" alt="Furnace Hosting">
+          <h1 data-i18n="authHeading">Furnace Control</h1>
+          <p data-i18n="authSub">Sign in to manage your shared Minecraft servers from anywhere.</p>
+        </div>
+
+        <div class="segmented">
+          <button type="button" class="seg-btn active" id="authTabIn" data-i18n="signIn">Sign In</button>
+          <button type="button" class="seg-btn" id="authTabUp" data-i18n="signUp">Sign Up</button>
+        </div>
+
+        <div id="authErr" class="alert-strip alert-err hidden"></div>
+
+        <form id="authForm">
+          <div class="field">
+            <label for="authEmail" data-i18n="email">Email</label>
+            <input type="email" id="authEmail" class="input" required autocomplete="email" data-i18n-ph="emailPh" placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label for="authPass" data-i18n="password">Password</label>
+            <input type="password" id="authPass" class="input" required minlength="6" autocomplete="current-password" data-i18n-ph="passwordPh" placeholder="At least 6 characters">
+          </div>
+          <button type="submit" id="authSubmitBtn" class="btn btn-accent btn-full" data-i18n="signIn">Sign In</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="screenHome" class="screen hidden">
+      <header class="top-bar">
+        <div class="brand-row">
+          <img src="./logo.png" class="brand-logo" alt="Furnace">
+          <div>
+            <div class="top-title" data-i18n="myServers">My Servers</div>
+            <div class="top-sub" id="homeUserEmail"></div>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="btnOpenSettings" aria-label="Settings"></button>
+      </header>
+
+      <div class="scroll-body has-fab" id="homeScroll">
+        <div id="serversList"></div>
+        <div id="serversEmpty" class="empty-box hidden">
+          <h3 data-i18n="noServersTitle">No servers connected</h3>
+          <p data-i18n="noServersSub">Tap the + button below and enter a 10-digit share code from Furnace Hosting.</p>
+        </div>
+      </div>
+
+      <button type="button" class="fab" id="btnFabAdd">
+        <span id="fabPlusIcon"></span>
+        <span data-i18n="addServer">Add Server</span>
+      </button>
+    </section>
+
+    <section id="screenDetail" class="screen slide-out">
+      <header class="top-bar">
+        <button type="button" class="icon-btn" id="btnDetailBack" aria-label="Back"></button>
+        <div style="flex:1; min-width:0; text-align:center;">
+          <div class="top-title" id="detailTitle">Server</div>
+          <div class="top-sub" style="justify-content:center;" id="detailSubHost"></div>
+        </div>
+        <button type="button" class="icon-btn" id="btnDetailCopy" aria-label="Copy IP"></button>
+      </header>
+
+      <div class="scroll-body has-tabs" id="detailScroll">
+        <div id="detailHostWarn" class="alert-strip hidden"></div>
+
+        <div id="paneOverview">
+          <div class="card">
+            <div class="card-head">
+              <span class="pill pill-offline" id="detStatusPill"><span class="pill-dot"></span><span id="detStatusTxt">OFFLINE</span></span>
+              <span class="mono" style="font-size:11.5px; color:var(--muted);" id="detSyncAge"></span>
+            </div>
+
+            <div class="ip-banner">
+              <div style="min-width:0;">
+                <div style="font-size:10.5px; color:var(--muted); font-weight:700; text-transform:uppercase;">IP</div>
+                <div class="mono" style="font-size:14px; font-weight:800; color:var(--accent); word-break:break-all;" id="detIpText">-</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button type="button" class="btn btn-surface btn-sm" id="btnHeroCopy"></button>
+                <button type="button" class="btn btn-surface btn-sm" id="btnHeroShare"></button>
+              </div>
+            </div>
+
+            <div id="powerWrap" class="power-grid">
+              <button type="button" class="btn btn-green" id="btnStart"></button>
+              <button type="button" class="btn btn-red" id="btnStop"></button>
+              <button type="button" class="btn btn-amber" id="btnRestart"></button>
+              <button type="button" class="btn btn-red-soft" id="btnKill"></button>
+            </div>
+            <div id="noPowerMsg" class="alert-strip hidden" style="margin-bottom:0;" data-i18n="noPowerPerm"></div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-tile">
+              <div class="kpi-label" data-i18n="cpu">CPU</div>
+              <div class="kpi-val mono" id="kpiCpu">0%</div>
+              <div class="bar-bg"><div class="bar-fill" id="barCpu" style="background:var(--blue);"></div></div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label" data-i18n="ram">RAM</div>
+              <div class="kpi-val mono" id="kpiRam">0 MB</div>
+              <div class="kpi-sub mono" id="kpiRamMax">/ 4 GB</div>
+              <div class="bar-bg"><div class="bar-fill" id="barRam" style="background:var(--purple);"></div></div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label" data-i18n="tps">TPS</div>
+              <div class="kpi-val mono" id="kpiTps">--</div>
+              <div class="kpi-sub mono" id="kpiMspt">-- mspt</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-label" data-i18n="players">Players</div>
+              <div class="kpi-val mono" id="kpiPlayers">0 / 20</div>
+              <div class="kpi-sub" id="kpiSoftware">-</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title" data-i18n="liveCharts">Live Telemetry</span>
+              <span style="font-size:11.5px; font-weight:700;" id="detTunnelBadge"></span>
+            </div>
+            <div style="display:grid; gap:10px;">
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); margin-bottom:4px;"><span>CPU</span><span class="mono" id="lblChCpu">0%</span></div>
+                <canvas id="chCpu" class="chart-canvas"></canvas>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); margin-bottom:4px;"><span>RAM</span><span class="mono" id="lblChRam">0 MB</span></div>
+                <canvas id="chRam" class="chart-canvas"></canvas>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); margin-bottom:4px;"><span>TPS</span><span class="mono" id="lblChTps">--</span></div>
+                <canvas id="chTps" class="chart-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title" data-i18n="onlinePlayers">Online Players</span>
+              <span class="mono" style="font-size:12px; color:var(--muted);" id="detPlayersRatio">0/20</span>
+            </div>
+            <div id="detOnlineChips" style="display:flex; flex-wrap:wrap; gap:7px;"></div>
+          </div>
+        </div>
+
+        <div id="paneConsole" class="hidden">
+          <div class="console-pane">
+            <div style="display:flex; gap:7px; margin-bottom:8px;">
+              <button type="button" class="btn btn-surface btn-sm" style="flex:1;" id="btnConRefresh" data-i18n="refresh">Refresh</button>
+              <button type="button" class="btn btn-surface btn-sm" style="flex:1;" id="btnConCopy" data-i18n="copyLogs">Copy</button>
+              <button type="button" class="btn btn-surface btn-sm" style="flex:1;" id="btnConBottom" data-i18n="scrollBottom">Bottom</button>
+            </div>
+            <div id="consoleOutput" class="console-box mono selectable"></div>
+            <div class="quick-chips" id="consoleQuickChips">
+              <button type="button" class="chip-btn mono" data-qcmd="list">list</button>
+              <button type="button" class="chip-btn mono" data-qcmd="tps">tps</button>
+              <button type="button" class="chip-btn mono" data-qcmd="save-all">save-all</button>
+              <button type="button" class="chip-btn mono" data-qcmd="time set day">time set day</button>
+              <button type="button" class="chip-btn mono" data-qcmd="weather clear">weather clear</button>
+            </div>
+            <form id="consoleForm" class="cmd-bar">
+              <input type="text" id="consoleInput" class="input mono" style="flex:1;" data-i18n-ph="consolePh" placeholder="Send command..." autocomplete="off">
+              <button type="submit" class="btn btn-accent" id="btnConSend" style="width:52px; padding:0;"></button>
+            </form>
+          </div>
+        </div>
+
+        <div id="panePlayers" class="hidden">
+          <div class="card">
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <input type="text" id="quickPlayerName" class="input mono" style="flex:1;" data-i18n-ph="quickPlayerPh" placeholder="Username">
+              <button type="button" class="btn btn-surface btn-sm" id="btnPlayersRefresh" data-i18n="refresh">Refresh</button>
+            </div>
+            <div class="quick-chips">
+              <button type="button" class="chip-btn" data-qp="op_player" data-i18n="op">OP</button>
+              <button type="button" class="chip-btn" data-qp="deop_player" data-i18n="deop">De-OP</button>
+              <button type="button" class="chip-btn" data-qp="whitelist_add" data-i18n="wlAdd">Whitelist +</button>
+              <button type="button" class="chip-btn" data-qp="whitelist_remove" data-i18n="wlRem">Whitelist -</button>
+              <button type="button" class="chip-btn" data-qp="kick_player" data-i18n="kick">Kick</button>
+              <button type="button" class="chip-btn" data-qp="ban_player" data-i18n="ban">Ban</button>
+              <button type="button" class="chip-btn" data-qp="pardon_player" data-i18n="pardon">Pardon</button>
+            </div>
+          </div>
+          <div id="playersListBox"></div>
+        </div>
+
+        <div id="paneStore" class="hidden">
+          <div class="segmented hidden" id="hybridSeg">
+            <button type="button" class="seg-btn active" id="segModeMod" data-i18n="modeMods">Mods</button>
+            <button type="button" class="seg-btn" id="segModePlug" data-i18n="modePlugins">Plugins</button>
+          </div>
+
+          <div class="card" id="bedrockCard">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <div>
+                <div class="card-title" id="bedrockHead"><span data-i18n="bedrockTitle">Bedrock Crossplay</span></div>
+                <div class="row-sub" data-i18n="bedrockSub">GeyserMC + Floodgate for mobile & console</div>
+              </div>
+              <span class="pill pill-offline" id="bedrockBadge">OFF</span>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:12px;">
+              <button type="button" class="btn btn-accent btn-sm" style="flex:1;" id="btnBedrockInstall" data-i18n="installBedrock">Install</button>
+              <button type="button" class="btn btn-red-soft btn-sm hidden" style="flex:1;" id="btnBedrockRemove" data-i18n="removeBedrock">Remove</button>
+            </div>
+          </div>
+
+          <input type="file" id="jarInput" accept=".jar" class="hidden">
+          <div class="upload-zone" id="btnUploadJar">
+            <div style="font-size:14px; font-weight:800; color:var(--accent);" data-i18n="uploadJar">Upload .jar</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:3px;" id="uploadJarHint"></div>
+            <div id="uploadProgWrap" class="hidden" style="margin-top:10px;">
+              <div class="mono" style="font-size:12px; color:var(--text-strong);" id="uploadProgTxt">0%</div>
+              <div class="bar-bg"><div class="bar-fill" id="uploadProgBar" style="background:var(--accent);"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title" id="storeHeading">Plugin Store</span>
+              <span class="mono" style="font-size:11.5px; color:var(--muted);" id="storeCoreBadge"></span>
+            </div>
+            <form id="storeForm" style="display:flex; gap:8px; margin-bottom:10px;">
+              <input type="text" id="storeQuery" class="input" style="flex:1;" data-i18n-ph="searchStorePh" placeholder="Search...">
+              <button type="submit" class="btn btn-accent" id="btnStoreGo" style="width:52px; padding:0;"></button>
+            </form>
+            <div class="quick-chips" id="storeTags"></div>
+            <div id="storeResults" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title" id="installedHeading">Installed</span>
+              <button type="button" class="btn btn-surface btn-sm" id="btnPkgRefresh" data-i18n="refresh">Refresh</button>
+            </div>
+            <div id="installedList"></div>
+          </div>
+        </div>
+
+        <div id="paneMore" class="hidden">
+          <div class="segmented" id="moreSeg">
+            <button type="button" class="seg-btn active" data-sub="files" id="segSubFiles" data-i18n="subFiles">Files</button>
+            <button type="button" class="seg-btn" data-sub="backups" id="segSubBackups" data-i18n="subBackups">Backups</button>
+            <button type="button" class="seg-btn" data-sub="props" id="segSubProps" data-i18n="subProps">Properties</button>
+          </div>
+
+          <div id="subPaneFiles">
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <button type="button" class="btn btn-surface btn-sm" style="flex:1;" id="btnNewFile" data-i18n="newFile">New File</button>
+              <button type="button" class="btn btn-surface btn-sm" style="flex:1;" id="btnFilesRefresh" data-i18n="refresh">Refresh</button>
+            </div>
+            <div id="newFileBar" class="hidden" style="display:flex; gap:8px; margin-bottom:10px;">
+              <input type="text" id="newFileInput" class="input mono" style="flex:1;" data-i18n-ph="newFilePh" placeholder="config.yml">
+              <button type="button" class="btn btn-accent btn-sm" id="btnCreateFileOk" data-i18n="create">Create</button>
+            </div>
+            <div class="crumbs" id="fmCrumbs"></div>
+            <div id="fmListBox"></div>
+          </div>
+
+          <div id="subPaneBackups" class="hidden">
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+              <button type="button" class="btn btn-green btn-sm" style="flex:1;" id="btnCreateBackup" data-i18n="createBackup">Create Backup</button>
+              <button type="button" class="btn btn-surface btn-sm" id="btnBackupsRefresh" data-i18n="refresh">Refresh</button>
+            </div>
+            <div id="backupsListBox"></div>
+          </div>
+
+          <div id="subPaneProps" class="hidden">
+            <div class="card">
+              <div class="field"><label>MOTD</label><input type="text" id="pMotd" class="input"></div>
+              <div class="field"><label data-i18n="maxPlayers">Max Players</label><input type="number" id="pMaxPlayers" class="input"></div>
+              <div class="field">
+                <label data-i18n="gamemode">Gamemode</label>
+                <select id="pGamemode" class="input">
+                  <option value="survival">Survival</option>
+                  <option value="creative">Creative</option>
+                  <option value="adventure">Adventure</option>
+                  <option value="spectator">Spectator</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="difficulty">Difficulty</label>
+                <select id="pDifficulty" class="input">
+                  <option value="peaceful">Peaceful</option>
+                  <option value="easy">Easy</option>
+                  <option value="normal">Normal</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="onlineMode">Online Mode</label>
+                <select id="pOnlineMode" class="input"><option value="true">true</option><option value="false">false</option></select>
+              </div>
+              <div class="field">
+                <label>PvP</label>
+                <select id="pPvp" class="input"><option value="true">true</option><option value="false">false</option></select>
+              </div>
+              <div class="field">
+                <label data-i18n="whitelist">Whitelist</label>
+                <select id="pWhitelist" class="input"><option value="false">false</option><option value="true">true</option></select>
+              </div>
+              <div class="field">
+                <label data-i18n="allowFlight">Allow Flight</label>
+                <select id="pAllowFlight" class="input"><option value="false">false</option><option value="true">true</option></select>
+              </div>
+              <div class="field"><label data-i18n="viewDistance">View Distance</label><input type="number" id="pViewDist" class="input"></div>
+              <div class="field"><label data-i18n="seed">World Seed</label><input type="text" id="pSeed" class="input"></div>
+              <button type="button" class="btn btn-accent btn-full" id="btnSaveProps" data-i18n="saveProps">Save Settings</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="bottom-nav" id="bottomNav">
+        <button type="button" class="tab-btn active" data-tab="overview" id="navOverview"></button>
+        <button type="button" class="tab-btn" data-tab="console" id="navConsole"></button>
+        <button type="button" class="tab-btn" data-tab="players" id="navPlayers"></button>
+        <button type="button" class="tab-btn" data-tab="store" id="navStore"></button>
+        <button type="button" class="tab-btn" data-tab="more" id="navMore"></button>
+      </nav>
+    </section>
+
+    <div class="editor-overlay" id="fileEditor">
+      <header class="top-bar">
+        <button type="button" class="btn btn-surface btn-sm" id="btnEditorClose" data-i18n="close">Close</button>
+        <div class="top-title mono" style="font-size:13px; flex:1; text-align:center;" id="editorPath">file</div>
+        <button type="button" class="btn btn-green btn-sm" id="btnEditorSave" data-i18n="save">Save</button>
+      </header>
+      <textarea id="editorArea" class="editor-textarea mono" spellcheck="false"></textarea>
+    </div>
+
+    <div class="sheet-backdrop" id="sheetAddServer">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title" data-i18n="addServerTitle">Connect a Server</div>
+        <div class="sheet-sub" data-i18n="addServerSub">Enter the 10-digit code from Furnace Hosting on your PC.</div>
+        <form id="addServerForm">
+          <div class="field">
+            <label data-i18n="shareCode">10-Digit Share Code</label>
+            <input type="text" id="inShareCode" class="input mono" inputmode="numeric" maxlength="10" placeholder="8217239286" required>
+          </div>
+          <div class="field">
+            <label data-i18n="nickname">Custom Name (Optional)</label>
+            <input type="text" id="inNickname" class="input" maxlength="40" data-i18n-ph="nicknamePh" placeholder="Survival SMP">
+          </div>
+          <div style="display:flex; gap:10px; margin-top:16px;">
+            <button type="button" class="btn btn-surface" style="flex:1;" id="btnCancelAdd" data-i18n="cancel">Cancel</button>
+            <button type="submit" class="btn btn-accent" style="flex:1.4;" id="btnSubmitAdd" data-i18n="connectBtn">Connect Server</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="sheet-backdrop" id="sheetSettings">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title" data-i18n="settings">App Settings</div>
+        <div class="sheet-sub" id="settingsEmailSub"></div>
+        <div class="field">
+          <label data-i18n="language">Language</label>
+          <div class="segmented" style="margin-bottom:0;">
+            <button type="button" class="seg-btn" id="langEnBtn">English</button>
+            <button type="button" class="seg-btn" id="langTrBtn">Türkçe</button>
+          </div>
+        </div>
+        <div class="field">
+          <label data-i18n="theme">Appearance</label>
+          <select id="themeSelect" class="input">
+            <option value="black" data-i18n="themeBlack">Obsidian Dark</option>
+            <option value="gray" data-i18n="themeGray">Slate Gray</option>
+            <option value="blue" data-i18n="themeBlue">Midnight Blue</option>
+            <option value="white" data-i18n="themeWhite">Clean Light</option>
+            <option value="oled" data-i18n="themeOled">Pure OLED</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:18px;">
+          <button type="button" class="btn btn-red-soft" style="flex:1;" id="btnSignOut" data-i18n="signOut">Sign Out</button>
+          <button type="button" class="btn btn-surface" style="flex:1;" id="btnCloseSettings" data-i18n="close">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-backdrop" id="sheetPlayer">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title mono" id="sheetPlayerName">Player</div>
+        <div class="sheet-sub" data-i18n="playerActions">Player Actions</div>
+        <div id="sheetPlayerBtns" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"></div>
+        <button type="button" class="btn btn-surface btn-full" style="margin-top:12px;" id="btnClosePlayerSheet" data-i18n="close">Close</button>
+      </div>
+    </div>
+
+    <div class="sheet-backdrop" id="sheetConfirm">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title" id="confirmTitle">Confirm</div>
+        <div class="sheet-sub" id="confirmMsg"></div>
+        <div style="display:flex; gap:10px;">
+          <button type="button" class="btn btn-surface" style="flex:1;" id="btnConfirmNo" data-i18n="cancel">Cancel</button>
+          <button type="button" class="btn btn-red" style="flex:1;" id="btnConfirmYes" data-i18n="confirm">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

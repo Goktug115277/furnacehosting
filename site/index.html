@@ -284,6 +284,42 @@
       color: var(--muted);
     }
 
+    .mobile-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .mobile-bar-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .btn-mobile {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 7px 13px;
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .btn-mobile:hover {
+      border-color: var(--accent);
+      color: #fdba74;
+      background: rgba(255, 107, 0, 0.08);
+    }
+
     .screenshots-section,
     .compare-section {
       border-top: 1px solid var(--border);
@@ -590,7 +626,16 @@
           GitHub Repository
         </a>
       </div>
-      <div class="note" data-i18n="note">v1.5.0 • Windows 10/11 (64-bit) & Linux (Snap) • Free, ad-free & open source</div>
+      <div class="mobile-bar">
+        <span class="mobile-bar-label" data-i18n="mobileLabel">Mobile Control App:</span>
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.0/FurnaceHosting_Android.apk" class="btn-mobile" data-i18n="dlAndroidBtn">
+          Android (.apk)
+        </a>
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.0/FurnaceHosting_iOS.ipa" class="btn-mobile" data-i18n="dlIosBtn">
+          iOS (.ipa)
+        </a>
+      </div>
+      <div class="note" data-i18n="note">v1.5.0 • Windows 10/11, Linux (Snap), Android (.apk) & iOS (.ipa) • Free, ad-free & open source</div>
     </section>
 
     <section class="features-section">
@@ -781,8 +826,11 @@
         ipBadge: "Portless & Instant",
         dlBtn: "Download for Windows",
         dlLinuxBtn: "Download for Linux",
+        mobileLabel: "Mobile Control App:",
+        dlAndroidBtn: "Android (.apk)",
+        dlIosBtn: "iOS (.ipa)",
         srcBtn: "GitHub Repository",
-        note: "v1.5.0 • Windows 10/11 (64-bit) & Linux (Snap) • Free, ad-free & open source",
+        note: "v1.5.0 • Windows 10/11, Linux (Snap), Android (.apk) & iOS (.ipa) • Free, ad-free & open source",
         featuresHeading: "Everything Included in Furnace Hosting",
         bNetwork: "Network",
         bCores: "14 Softwares",
@@ -834,7 +882,7 @@
         r5Sq: "✗ Closed source",
         r5At: "✗ Closed source",
         r6Label: "OS Support",
-        r6Fh: "✓ Windows & Linux (Snap)",
+        r6Fh: "✓ Windows, Linux, Android & iOS",
         r6Sq: "⚠ Mainly Windows",
         r6At: "✓ Web Browser",
         r7Label: "Server Cores, Bedrock & Modpacks",
@@ -842,7 +890,7 @@
         r7Sq: "⚠ Limited cores",
         r7At: "✓ Supported (with limits)",
         r8Label: "Remote Web Panel & Status Page",
-        r8Fh: "✓ Web Panel + Discord + Status Page",
+        r8Fh: "✓ Mobile App + Web Panel + Discord",
         r8Sq: "✗ Desktop only",
         r8At: "✓ Web Panel",
         ssTitle: "Screenshots",
@@ -863,8 +911,11 @@
         ipBadge: "Portsuz & Anında Bağlantı",
         dlBtn: "Windows İçin İndir",
         dlLinuxBtn: "Linux İçin İndir",
+        mobileLabel: "Mobil Kontrol Uygulaması:",
+        dlAndroidBtn: "Android (.apk)",
+        dlIosBtn: "iOS (.ipa)",
         srcBtn: "GitHub Deposu",
-        note: "v1.5.0 • Windows 10/11 (64-bit) & Linux (Snap) • Ücretsiz, reklamsız & açık kaynak",
+        note: "v1.5.0 • Windows 10/11, Linux (Snap), Android (.apk) & iOS (.ipa) • Ücretsiz, reklamsız & açık kaynak",
         featuresHeading: "Furnace Hosting'de Neler Var?",
         bNetwork: "Ağ & Tünel",
         bCores: "14 Yazılım",
@@ -916,7 +967,7 @@
         r5Sq: "✗ Kapalı kaynak",
         r5At: "✗ Kapalı kaynak",
         r6Label: "İşletim Sistemi Desteği",
-        r6Fh: "✓ Windows & Linux (Snap)",
+        r6Fh: "✓ Windows, Linux, Android & iOS",
         r6Sq: "⚠ Ağırlıklı Windows",
         r6At: "✓ Web Tarayıcı",
         r7Label: "Sunucu Yazılımı, Bedrock & Modpack",
@@ -924,7 +975,7 @@
         r7Sq: "⚠ Kısıtlı yazılımlar",
         r7At: "✓ Var (kısıtlamalı)",
         r8Label: "Uzaktan Web Panel & Durum Sayfası",
-        r8Fh: "✓ Web Panel + Discord + Durum Sayfası",
+        r8Fh: "✓ Mobil Uygulama + Web Panel + Discord",
         r8Sq: "✗ Sadece masaüstü",
         r8At: "✓ Web Panel",
         ssTitle: "Ekran Görüntüleri",

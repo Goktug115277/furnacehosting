@@ -48,3 +48,10 @@ generate_download_page.py
 logo_base64.txt
 user_logo.png
 web_index.html
+mobile/node_modules/
+mobile/dist/
+*.apk
+*.ipa
+*.keystore
+*.jks
+!mobile/android/gradle/wrapper/gradle-wrapper.jar

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Furnace Hosting</string>
+    <string name="title_activity_main">Furnace Hosting</string>
+    <string name="package_name">com.furnacehosting.mobile</string>
+    <string name="custom_url_scheme">com.furnacehosting.mobile</string>
+</resources>
