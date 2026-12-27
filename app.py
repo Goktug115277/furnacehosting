@@ -117,7 +117,17 @@ if sys.platform == "linux":
         os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"),
         "furnace-hosting",
     )
-    DATA_DIR = os.path.join(get_base_dir(), "servers_data")
+    _linux_home = os.environ.get("FURNACE_HOME", "").strip()
+    if _linux_home:
+        DATA_DIR = os.path.join(_linux_home, "servers_data")
+    elif getattr(sys, "frozen", False) or os.environ.get("FLATPAK_ID") or os.environ.get("APPIMAGE") or not os.access(get_base_dir(), os.W_OK):
+        DATA_DIR = os.path.join(os.path.expanduser("~"), "FurnaceHosting", "servers_data")
+    else:
+        DATA_DIR = os.path.join(get_base_dir(), "servers_data")
+elif sys.platform == "darwin":
+    LOCAL_APPDATA_SETTINGS_DIR = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "FurnaceHosting")
+    _mac_home = os.environ.get("FURNACE_HOME", "").strip() or os.path.join(os.path.expanduser("~"), "FurnaceHosting")
+    DATA_DIR = os.path.join(_mac_home, "servers_data")
 else:
     _win_local_app = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
     LOCAL_APPDATA_SETTINGS_DIR = os.path.join(_win_local_app, "FurnaceHosting")
@@ -685,11 +695,19 @@ def detect_java_paths(force_refresh=False):
         which_java = shutil.which("java")
         if which_java and os.path.exists(which_java) and which_java not in found:
             found.append(which_java)
-        linux_dirs = ["/usr/lib/jvm"]
-        snap_dir = os.environ.get("SNAP")
-        if snap_dir:
-            linux_dirs.append(os.path.join(snap_dir, "usr", "lib", "jvm"))
-        for sdir in linux_dirs:
+        if sys.platform == "darwin":
+            unix_dirs = [
+                "/Library/Java/JavaVirtualMachines",
+                os.path.expanduser("~/Library/Java/JavaVirtualMachines"),
+                "/opt/homebrew/opt",
+                "/usr/local/opt",
+            ]
+        else:
+            unix_dirs = ["/usr/lib/jvm", "/app/jre"]
+            snap_dir = os.environ.get("SNAP")
+            if snap_dir:
+                unix_dirs.append(os.path.join(snap_dir, "usr", "lib", "jvm"))
+        for sdir in unix_dirs:
             if os.path.isdir(sdir):
                 for root, _dirs, files in os.walk(sdir):
                     if "java" in files and os.path.basename(root) == "bin":
@@ -2999,6 +3017,11 @@ class Api:
         os.makedirs(srv_folder, exist_ok=True)
         if os.name == 'nt':
             os.startfile(srv_folder)
+        elif sys.platform == "darwin":
+            try:
+                subprocess.Popen(["open", srv_folder])
+            except Exception:
+                pass
         elif sys.platform == "linux":
             try:
                 _open_external_linux(srv_folder)
@@ -3017,6 +3040,11 @@ class Api:
         os.makedirs(plugins_dir, exist_ok=True)
         if os.name == 'nt':
             os.startfile(plugins_dir)
+        elif sys.platform == "darwin":
+            try:
+                subprocess.Popen(["open", plugins_dir])
+            except Exception:
+                pass
         elif sys.platform == "linux":
             try:
                 _open_external_linux(plugins_dir)

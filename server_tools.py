@@ -148,10 +148,18 @@ class JavaRuntimeManager:
         return found
 
     def get_adoptium_url(self, major):
-        os_name = "windows" if os.name == "nt" else "linux"
+        import platform
+        if os.name == "nt":
+            os_name = "windows"
+        elif sys.platform == "darwin":
+            os_name = "mac"
+        else:
+            os_name = "linux"
+        mach = platform.machine().lower()
+        arch = "aarch64" if mach in ("arm64", "aarch64") else "x64"
         return (
             f"https://api.adoptium.net/v3/binary/latest/{int(major)}/ga/"
-            f"{os_name}/x64/jre/hotspot/normal/eclipse"
+            f"{os_name}/{arch}/jre/hotspot/normal/eclipse"
         )
 
     def get_download_status(self):

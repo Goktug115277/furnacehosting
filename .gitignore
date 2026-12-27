@@ -53,6 +53,11 @@ mobile/dist/
 *.apk
 *.ipa
 *.msix
+*.dmg
+*.deb
+*.AppImage
+*.flatpak
+packaging/macos/FurnaceHosting.icns
 *.keystore
 *.jks
 !mobile/android/gradle/wrapper/gradle-wrapper.jar

@@ -1,0 +1,43 @@
+app-id: com.trovix.FurnaceHosting
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: furnace-hosting
+build-options:
+  strip: false
+  no-debuginfo: true
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.portal.Desktop
+  - --env=PYWEBVIEW_GUI=qt
+  - --env=QT_API=pyqt6
+  - --env=QTWEBENGINE_DISABLE_SANDBOX=1
+  - --env=QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox
+modules:
+  - name: furnace-hosting
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/furnace-hosting /app/bin /app/share/applications /app/share/icons/hicolor/512x512/apps /app/share/metainfo
+      - cp -a furnace-hosting/. /app/furnace-hosting/
+      - install -Dm755 furnace-hosting-launcher /app/bin/furnace-hosting
+      - install -Dm644 com.trovix.FurnaceHosting.desktop /app/share/applications/com.trovix.FurnaceHosting.desktop
+      - install -Dm644 com.trovix.FurnaceHosting.png /app/share/icons/hicolor/512x512/apps/com.trovix.FurnaceHosting.png
+      - install -Dm644 com.trovix.FurnaceHosting.metainfo.xml /app/share/metainfo/com.trovix.FurnaceHosting.metainfo.xml
+    sources:
+      - type: dir
+        path: ../../dist/furnace-hosting
+        dest: furnace-hosting
+      - type: file
+        path: furnace-hosting-launcher
+      - type: file
+        path: com.trovix.FurnaceHosting.desktop
+      - type: file
+        path: com.trovix.FurnaceHosting.metainfo.xml
+      - type: file
+        path: ../../logo.png
+        dest-filename: com.trovix.FurnaceHosting.png

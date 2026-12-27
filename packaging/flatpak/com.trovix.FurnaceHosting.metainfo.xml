@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.trovix.FurnaceHosting</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Furnace Hosting</name>
+  <summary>Create, manage and share Minecraft servers without port forwarding</summary>
+  <developer id="com.trovix">
+    <name>Trovix</name>
+  </developer>
+  <description>
+    <p>
+      Furnace Hosting is a free, open-source local Minecraft server manager with built-in portless tunneling,
+      14 official server cores, automatic Java runtime installation, smart Mod and Plugin Store, Bedrock crossplay,
+      and optional Remote Web Control Panel support.
+    </p>
+  </description>
+  <url type="homepage">https://furnacehosting.com</url>
+  <url type="bugtracker">https://github.com/Goktug115277/furnacehosting/issues</url>
+  <launchable type="desktop-id">com.trovix.FurnaceHosting.desktop</launchable>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.5.1" date="2026-12-27" />
+  </releases>
+</component>

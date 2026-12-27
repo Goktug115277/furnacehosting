@@ -781,9 +781,22 @@ def check_github_update(open_url_fn):
             if os.name == "nt" and aname.endswith(".exe"):
                 dl_url = asset.get("browser_download_url") or dl_url
                 break
-            if os.name != "nt" and aname.endswith(".snap"):
+            if sys.platform == "darwin" and aname.endswith(".dmg"):
                 dl_url = asset.get("browser_download_url") or dl_url
                 break
+            if sys.platform == "linux":
+                if os.environ.get("FLATPAK_ID") and aname.endswith(".flatpak"):
+                    dl_url = asset.get("browser_download_url") or dl_url
+                    break
+                if os.environ.get("APPIMAGE") and aname.endswith(".appimage"):
+                    dl_url = asset.get("browser_download_url") or dl_url
+                    break
+                if os.environ.get("SNAP") and aname.endswith(".snap"):
+                    dl_url = asset.get("browser_download_url") or dl_url
+                    break
+                if not (os.environ.get("FLATPAK_ID") or os.environ.get("APPIMAGE") or os.environ.get("SNAP")) and aname.endswith(".deb"):
+                    dl_url = asset.get("browser_download_url") or dl_url
+                    break
         return {
             "success": True,
             "has_update": has_new,
@@ -814,6 +827,9 @@ def get_autostart_enabled():
                 return False
             finally:
                 winreg.CloseKey(key)
+        elif sys.platform == "darwin":
+            plist_path = os.path.expanduser("~/Library/LaunchAgents/com.trovix.furnacehosting.plist")
+            return os.path.isfile(plist_path)
         else:
             desktop_path = os.path.expanduser("~/.config/autostart/furnace-hosting.desktop")
             return os.path.isfile(desktop_path)
@@ -841,12 +857,46 @@ def set_autostart_enabled(enabled):
             finally:
                 winreg.CloseKey(key)
             return {"success": True, "enabled": bool(enabled)}
+        elif sys.platform == "darwin":
+            agents_dir = os.path.expanduser("~/Library/LaunchAgents")
+            plist_path = os.path.join(agents_dir, "com.trovix.furnacehosting.plist")
+            if enabled:
+                os.makedirs(agents_dir, exist_ok=True)
+                args_xml = (
+                    f"<string>{sys.executable}</string>"
+                    if getattr(sys, "frozen", False)
+                    else f"<string>{sys.executable}</string><string>{os.path.abspath(sys.argv[0])}</string>"
+                )
+                plist_body = (
+                    '<?xml version="1.0" encoding="UTF-8"?>\n'
+                    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+                    '<plist version="1.0"><dict>'
+                    '<key>Label</key><string>com.trovix.furnacehosting</string>'
+                    f'<key>ProgramArguments</key><array>{args_xml}</array>'
+                    '<key>RunAtLoad</key><true/>'
+                    '</dict></plist>\n'
+                )
+                with open(plist_path, "w", encoding="utf-8") as f:
+                    f.write(plist_body)
+            else:
+                if os.path.isfile(plist_path):
+                    os.remove(plist_path)
+            return {"success": True, "enabled": bool(enabled)}
         else:
             auto_dir = os.path.expanduser("~/.config/autostart")
             desktop_path = os.path.join(auto_dir, "furnace-hosting.desktop")
             if enabled:
                 os.makedirs(auto_dir, exist_ok=True)
-                exec_cmd = "furnace-hosting" if os.environ.get("SNAP") else f'"{sys.executable}" "{os.path.abspath(sys.argv[0])}"'
+                if os.environ.get("APPIMAGE"):
+                    exec_cmd = f'"{os.environ["APPIMAGE"]}"'
+                elif os.environ.get("FLATPAK_ID"):
+                    exec_cmd = f'flatpak run {os.environ["FLATPAK_ID"]}'
+                elif os.environ.get("SNAP"):
+                    exec_cmd = "furnace-hosting"
+                elif getattr(sys, "frozen", False):
+                    exec_cmd = f'"{sys.executable}"'
+                else:
+                    exec_cmd = f'"{sys.executable}" "{os.path.abspath(sys.argv[0])}"'
                 content = (
                     "[Desktop Entry]\n"
                     "Type=Application\n"

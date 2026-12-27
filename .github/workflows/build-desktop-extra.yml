@@ -1,0 +1,208 @@
+name: Build macOS, DEB, AppImage & Flatpak
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'packages-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install macOS dependencies
+        run: |
+          set -e
+          python -m pip install --upgrade pip
+          pip install pywebview pyobjc-core pyobjc-framework-Cocoa pyobjc-framework-WebKit psutil certifi pillow pyinstaller
+
+      - name: Build macOS app bundle and DMG
+        run: |
+          set -e
+          python packaging/macos/make_icns.py
+          python -m PyInstaller packaging/macos/FurnaceHosting_macOS.spec --noconfirm
+          test -d "dist/Furnace Hosting.app"
+          codesign --force --deep --sign - "dist/Furnace Hosting.app"
+          rm -rf dmg_stage
+          mkdir -p dmg_stage
+          cp -R "dist/Furnace Hosting.app" dmg_stage/
+          ln -s /Applications dmg_stage/Applications
+          hdiutil create -volname "Furnace Hosting" -srcfolder dmg_stage -ov -format UDZO FurnaceHosting_macOS.dmg
+          hdiutil verify FurnaceHosting_macOS.dmg
+          ls -lh FurnaceHosting_macOS.dmg
+
+      - name: Upload macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: furnace-hosting-macos-dmg
+          path: FurnaceHosting_macOS.dmg
+          if-no-files-found: error
+
+  build-linux-packages:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Linux packaging and Qt dependencies
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgl1 libegl1 libgbm1 libnss3 libnspr4 libasound2 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 \
+            libxcomposite1 libxdamage1 libxrandr2 libxtst6 \
+            flatpak flatpak-builder desktop-file-utils file
+          if apt-cache show libxcb-cursor0 >/dev/null 2>&1; then
+            sudo apt-get install -y libxcb-cursor0
+          fi
+
+      - name: Build Linux application bundle with PyInstaller
+        run: |
+          set -e
+          python -m pip install --upgrade pip
+          pip install -r snap/local/requirements-linux.txt pyinstaller
+          python -m PyInstaller packaging/linux/FurnaceHosting_linux.spec --noconfirm
+          test -x dist/furnace-hosting/furnace-hosting
+
+      - name: Build Debian package (.deb)
+        run: |
+          set -e
+          APP_VER="$(python -c "import re; print(re.search(r'APP_VERSION\s*=\s*[\x27\x22]([^\x27\x22]+)', open('extras_manager.py').read()).group(1))")"
+          echo "APP_VER=$APP_VER" >> "$GITHUB_ENV"
+          rm -rf deb_pkg
+          mkdir -p deb_pkg/DEBIAN deb_pkg/opt/furnace-hosting deb_pkg/usr/bin deb_pkg/usr/share/applications deb_pkg/usr/share/icons/hicolor/512x512/apps
+          cp -a dist/furnace-hosting/. deb_pkg/opt/furnace-hosting/
+          cat > deb_pkg/usr/bin/furnace-hosting <<'EOF'
+          #!/bin/sh
+          set -e
+          export PYWEBVIEW_GUI="${PYWEBVIEW_GUI:-qt}"
+          export QT_API="${QT_API:-pyqt6}"
+          export QTWEBENGINE_DISABLE_SANDBOX=1
+          export QTWEBENGINE_CHROMIUM_FLAGS="${QTWEBENGINE_CHROMIUM_FLAGS:---no-sandbox}"
+          exec /opt/furnace-hosting/furnace-hosting "$@"
+          EOF
+          sed -i 's/^          //' deb_pkg/usr/bin/furnace-hosting
+          chmod 755 deb_pkg/usr/bin/furnace-hosting
+          install -Dm644 packaging/linux/furnace-hosting.desktop deb_pkg/usr/share/applications/furnace-hosting.desktop
+          install -Dm644 logo.png deb_pkg/usr/share/icons/hicolor/512x512/apps/furnace-hosting.png
+          cat > deb_pkg/DEBIAN/control <<EOF
+          Package: furnace-hosting
+          Version: ${APP_VER}
+          Section: games
+          Priority: optional
+          Architecture: amd64
+          Maintainer: Trovix <support@furnacehosting.com>
+          Depends: libgl1, libegl1, libnss3, libasound2t64 | libasound2, libxkbcommon-x11-0, xdg-utils
+          Homepage: https://furnacehosting.com
+          Description: Free Minecraft Server Hosting without Port Forwarding
+           Host and manage Minecraft servers locally with built-in portless
+           tunneling, 14 official server cores, automatic Java runtime
+           downloads, smart Mod and Plugin Store, and optional Web Panel.
+          EOF
+          sed -i 's/^          //' deb_pkg/DEBIAN/control
+          dpkg-deb --build --root-owner-group deb_pkg "furnace-hosting_${APP_VER}_amd64.deb"
+          dpkg-deb --info "furnace-hosting_${APP_VER}_amd64.deb"
+          ls -lh "furnace-hosting_${APP_VER}_amd64.deb"
+
+      - name: Build Linux AppImage (.AppImage)
+        run: |
+          set -e
+          rm -rf FurnaceHosting.AppDir
+          mkdir -p FurnaceHosting.AppDir/usr/bin/furnace-hosting
+          cp -a dist/furnace-hosting/. FurnaceHosting.AppDir/usr/bin/furnace-hosting/
+          install -Dm644 packaging/linux/furnace-hosting.desktop FurnaceHosting.AppDir/furnace-hosting.desktop
+          install -Dm644 logo.png FurnaceHosting.AppDir/furnace-hosting.png
+          ln -s furnace-hosting.png FurnaceHosting.AppDir/.DirIcon
+          cat > FurnaceHosting.AppDir/AppRun <<'EOF'
+          #!/bin/sh
+          set -e
+          HERE="$(dirname "$(readlink -f "$0")")"
+          export PYWEBVIEW_GUI="${PYWEBVIEW_GUI:-qt}"
+          export QT_API="${QT_API:-pyqt6}"
+          export QTWEBENGINE_DISABLE_SANDBOX=1
+          export QTWEBENGINE_CHROMIUM_FLAGS="${QTWEBENGINE_CHROMIUM_FLAGS:---no-sandbox}"
+          exec "${HERE}/usr/bin/furnace-hosting/furnace-hosting" "$@"
+          EOF
+          sed -i 's/^          //' FurnaceHosting.AppDir/AppRun
+          chmod 755 FurnaceHosting.AppDir/AppRun
+          curl -fSL -o appimagetool-x86_64.AppImage https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run FurnaceHosting.AppDir FurnaceHosting_x86_64.AppImage
+          chmod +x FurnaceHosting_x86_64.AppImage
+          file FurnaceHosting_x86_64.AppImage
+          ls -lh FurnaceHosting_x86_64.AppImage
+
+      - name: Build Linux Flatpak bundle (.flatpak)
+        run: |
+          set -e
+          chmod +x packaging/flatpak/furnace-hosting-launcher
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+          flatpak-builder --user --force-clean --repo=flatpak-repo flatpak-build packaging/flatpak/com.trovix.FurnaceHosting.yml
+          flatpak build-bundle flatpak-repo FurnaceHosting_x86_64.flatpak com.trovix.FurnaceHosting
+          ls -lh FurnaceHosting_x86_64.flatpak
+
+      - name: Upload DEB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: furnace-hosting-deb
+          path: furnace-hosting_*_amd64.deb
+          if-no-files-found: error
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: furnace-hosting-appimage
+          path: FurnaceHosting_x86_64.AppImage
+          if-no-files-found: error
+
+      - name: Upload Flatpak artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: furnace-hosting-flatpak
+          path: FurnaceHosting_x86_64.flatpak
+          if-no-files-found: error
+
+  publish-release:
+    needs: [build-macos, build-linux-packages]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release_assets
+          merge-multiple: true
+
+      - name: Resolve release tag
+        id: resolve
+        run: |
+          TARGET_TAG="$(printf '%s' "$GITHUB_REF_NAME" | sed 's/^packages-//')"
+          echo "tag=$TARGET_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Upload macOS, DEB, AppImage and Flatpak to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.resolve.outputs.tag }}
+          files: |
+            release_assets/*
+          generate_release_notes: true

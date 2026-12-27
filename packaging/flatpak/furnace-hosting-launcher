@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+export PYWEBVIEW_GUI="${PYWEBVIEW_GUI:-qt}"
+export QT_API="${QT_API:-pyqt6}"
+export QTWEBENGINE_DISABLE_SANDBOX=1
+export QTWEBENGINE_CHROMIUM_FLAGS="${QTWEBENGINE_CHROMIUM_FLAGS:---no-sandbox}"
+exec /app/furnace-hosting/furnace-hosting "$@"
