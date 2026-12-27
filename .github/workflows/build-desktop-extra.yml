@@ -156,6 +156,8 @@ jobs:
           set -e
           rm -rf flatpak-build flatpak-repo FurnaceHosting_x86_64.flatpak
           chmod +x packaging/flatpak/furnace-hosting-launcher
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
           flatpak build-init --arch=x86_64 flatpak-build com.trovix.FurnaceHosting org.freedesktop.Sdk org.freedesktop.Platform 24.08
           mkdir -p flatpak-build/files/furnace-hosting flatpak-build/files/bin flatpak-build/files/share/applications flatpak-build/files/share/icons/hicolor/512x512/apps flatpak-build/files/share/metainfo
           cp -a dist/furnace-hosting/. flatpak-build/files/furnace-hosting/
