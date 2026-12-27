@@ -1,5 +1,11 @@
 {
   "redirects": [
     { "source": "/", "destination": "/site/index.html", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/privacy", "destination": "/site/privacy.html" },
+    { "source": "/privacy.html", "destination": "/site/privacy.html" },
+    { "source": "/site/privacy", "destination": "/site/privacy.html" },
+    { "source": "/logo.jpg", "destination": "/site/logo.jpg" }
   ]
 }
