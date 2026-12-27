@@ -62,6 +62,7 @@ from extras_manager import (
     search_modrinth_modpacks,
     install_modrinth_modpack,
     send_discord_webhook,
+    is_msix_package,
     check_github_update,
     get_autostart_enabled,
     set_autostart_enabled,
@@ -69,8 +70,7 @@ from extras_manager import (
     WindowsTrayIcon,
 )
 
-# Set explicit Windows AppUserModelID so taskbar groups properly and displays application icon
-if os.name == 'nt':
+if os.name == 'nt' and not is_msix_package():
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('FurnaceStudio.FurnaceHosting.App.1.3')
     except Exception:
@@ -112,15 +112,33 @@ def get_resource_path(relative_path):
         return os.path.join(sys._MEIPASS, relative_path)
     return os.path.join(get_base_dir(), relative_path)
 
-DATA_DIR = os.path.join(get_base_dir(), "servers_data")
-SERVERS_JSON = os.path.join(DATA_DIR, "servers.json")
 if sys.platform == "linux":
     LOCAL_APPDATA_SETTINGS_DIR = os.path.join(
         os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"),
         "furnace-hosting",
     )
+    DATA_DIR = os.path.join(get_base_dir(), "servers_data")
 else:
-    LOCAL_APPDATA_SETTINGS_DIR = os.path.join(os.path.expandvars(r"%LOCALAPPDATA%"), "FurnaceHosting")
+    _win_local_app = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+    LOCAL_APPDATA_SETTINGS_DIR = os.path.join(_win_local_app, "FurnaceHosting")
+    _appdata_data_dir = os.path.join(LOCAL_APPDATA_SETTINGS_DIR, "servers_data")
+    _legacy_data_dir = os.path.join(get_base_dir(), "servers_data")
+    if is_msix_package():
+        DATA_DIR = _appdata_data_dir
+    else:
+        _use_legacy = False
+        if os.path.isfile(os.path.join(_legacy_data_dir, "servers.json")) and not os.path.isfile(os.path.join(_appdata_data_dir, "servers.json")):
+            try:
+                os.makedirs(_legacy_data_dir, exist_ok=True)
+                _probe = os.path.join(_legacy_data_dir, ".fh_write_test")
+                with open(_probe, "w", encoding="utf-8") as _pf:
+                    _pf.write("1")
+                os.remove(_probe)
+                _use_legacy = True
+            except Exception:
+                _use_legacy = False
+        DATA_DIR = _legacy_data_dir if _use_legacy else _appdata_data_dir
+SERVERS_JSON = os.path.join(DATA_DIR, "servers.json")
 APPDATA_SETTINGS_JSON = os.path.join(LOCAL_APPDATA_SETTINGS_DIR, "settings.json")
 LOCAL_SETTINGS_JSON = os.path.join(DATA_DIR, "settings.json")
 
@@ -812,8 +830,8 @@ def get_latest_mc_version(force=False):
     return _LATEST_MC_CACHE["version"] or FALLBACK_LATEST_MC
 
 def ensure_data_dirs():
-    if not os.path.exists(DATA_DIR):
-        os.makedirs(DATA_DIR)
+    os.makedirs(LOCAL_APPDATA_SETTINGS_DIR, exist_ok=True)
+    os.makedirs(DATA_DIR, exist_ok=True)
     if not os.path.exists(SERVERS_JSON):
         with open(SERVERS_JSON, "w", encoding="utf-8") as f:
             json.dump([], f, indent=2, ensure_ascii=False)
@@ -3451,6 +3469,7 @@ class Api:
             "minimize_to_tray": bool(APP_SETTINGS.get("minimize_to_tray", False)),
             "autostart": get_autostart_enabled(),
             "supports_tray": os.name == "nt",
+            "is_msix": is_msix_package(),
         }
 
     def save_system_preferences(self, minimize_to_tray=None, autostart=None):
@@ -3484,6 +3503,11 @@ class Api:
 def main():
     if sys.platform == "linux":
         _install_linux_runtime_hooks()
+    webview_data_dir = None
+    if os.name == "nt":
+        webview_data_dir = os.path.join(LOCAL_APPDATA_SETTINGS_DIR, "WebView2")
+        os.makedirs(webview_data_dir, exist_ok=True)
+        os.environ["WEBVIEW2_USER_DATA_FOLDER"] = webview_data_dir
     settings = load_app_settings()
     ensure_data_dirs()
     start_auto_backup_scheduler()
@@ -3619,7 +3643,10 @@ def main():
 
     window.events.closing += on_closing
 
-    webview.start()
+    if os.name == "nt" and webview_data_dir:
+        webview.start(storage_path=webview_data_dir)
+    else:
+        webview.start()
 
 if __name__ == "__main__":
     main()

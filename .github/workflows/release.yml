@@ -26,11 +26,27 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          pip install pillow
 
       - name: Build FurnaceHosting.exe with PyInstaller
         shell: pwsh
         run: |
           python -m PyInstaller FurnaceHosting.spec --noconfirm
+
+      - name: Package FurnaceHosting.msix for Microsoft Store
+        shell: pwsh
+        run: |
+          python msix/build_msix.py --exe dist/FurnaceHosting.exe --out installer_output/FurnaceHosting.msix
+          if (-not (Test-Path "installer_output\FurnaceHosting.msix")) {
+            throw "installer_output\FurnaceHosting.msix was not produced!"
+          }
+
+      - name: Upload MSIX workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: furnace-hosting-msix
+          path: installer_output/FurnaceHosting.msix
+          if-no-files-found: error
 
       - name: Install or locate Inno Setup 6
         shell: pwsh
@@ -57,8 +73,18 @@ jobs:
             throw "installer_output\FurnaceHosting_Setup.exe was not produced!"
           }
 
+      - name: Upload Windows Setup workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: furnace-hosting-windows-setup
+          path: installer_output/FurnaceHosting_Setup.exe
+          if-no-files-found: error
+
       - name: Upload to GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: installer_output/FurnaceHosting_Setup.exe
+          files: |
+            installer_output/FurnaceHosting_Setup.exe
+            installer_output/FurnaceHosting.msix
           generate_release_notes: true

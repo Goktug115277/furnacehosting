@@ -52,6 +52,7 @@ mobile/node_modules/
 mobile/dist/
 *.apk
 *.ipa
+*.msix
 *.keystore
 *.jks
 !mobile/android/gradle/wrapper/gradle-wrapper.jar

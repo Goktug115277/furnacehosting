@@ -731,7 +731,44 @@ def _parse_semver(tag):
     return tuple(nums)
 
 
+def is_msix_package():
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        k32.GetCurrentPackageFullName.argtypes = [ctypes.POINTER(ctypes.c_uint32), ctypes.c_wchar_p]
+        k32.GetCurrentPackageFullName.restype = ctypes.c_long
+        length = ctypes.c_uint32(0)
+        rc = k32.GetCurrentPackageFullName(ctypes.byref(length), None)
+        if rc == 122 and length.value > 0:
+            buf = ctypes.create_unicode_buffer(length.value)
+            rc2 = k32.GetCurrentPackageFullName(ctypes.byref(length), buf)
+            if rc2 == 0 and "furnacehosting" in (buf.value or "").lower():
+                return True
+    except Exception:
+        pass
+    try:
+        if getattr(sys, "frozen", False):
+            exe_path = os.path.abspath(sys.executable or "").lower()
+            if "\\windowsapps\\" in exe_path:
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def check_github_update(open_url_fn):
+    if is_msix_package():
+        return {
+            "success": True,
+            "has_update": False,
+            "update_available": False,
+            "managed_by_store": True,
+            "msix": True,
+            "current_version": APP_VERSION,
+            "current": APP_VERSION,
+        }
     try:
         data = _http_get_json(GITHUB_LATEST_RELEASE_API, open_url_fn, timeout=6)
         tag = str(data.get("tag_name") or "").strip()
