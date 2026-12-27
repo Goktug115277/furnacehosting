@@ -6,7 +6,7 @@
   IgnorableNamespaces="uap rescap">
   <Identity
     Name="Trovix.FurnaceHosting"
-    Publisher="CN=C92667B2-D02F-4B23-BC68-6C7398BFD2F3"
+    Publisher="CN=C92667B2-D02F-4B23-BC68-6C7398FFD2F3"
     Version="1.5.1.0"
     ProcessorArchitecture="x64" />
   <Properties>
