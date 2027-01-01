@@ -1668,6 +1668,38 @@
       text-decoration: underline;
     }
 
+    .recaptcha-wrap {
+      margin: 14px 0 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-height: 20px;
+    }
+
+    .recaptcha-wrap.hidden {
+      display: none;
+    }
+
+    .recaptcha-box {
+      max-width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    .recaptcha-setup-note {
+      width: 100%;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      background: rgba(255, 107, 0, 0.08);
+      border: 1px dashed rgba(255, 107, 0, 0.35);
+      border-radius: 8px;
+      padding: 9px 11px;
+      text-align: center;
+    }
+
     @media (max-width: 860px) {
       .panel-shell {
         flex-direction: column;
@@ -1748,6 +1780,10 @@
             <div class="field">
               <label for="authPassword" data-i18n="labelPassword">Password</label>
               <input type="password" id="authPassword" class="form-control" required minlength="6" autocomplete="current-password" placeholder="••••••••">
+            </div>
+            <div id="recaptchaWrap" class="recaptcha-wrap hidden">
+              <div id="recaptchaWidget" class="recaptcha-box"></div>
+              <div id="recaptchaSetupNote" class="recaptcha-setup-note hidden" data-i18n="captchaNotConfigured">reCAPTCHA v2 keys are not configured in Vercel environment variables yet.</div>
             </div>
             <button type="submit" class="btn-action btn-primary" style="width:100%;" id="authSubmitBtn" data-i18n="btnSignIn">Sign In</button>
           </form>
@@ -2363,6 +2399,11 @@
     let storeLoadedForCode = null;
     let isUploadingJar = false;
     let remoteHybridMode = "mod";
+    let recaptchaEnabled = false;
+    let recaptchaSiteKey = "";
+    let recaptchaWidgetId = null;
+    let recaptchaScriptLoaded = false;
+    let recaptchaRenderedTheme = "";
 
     const i18n = {
       en: {
@@ -2383,6 +2424,10 @@
         labelPassword: "Password",
         btnSignIn: "Sign In",
         btnSignUp: "Create Account",
+        captchaRequired: "Please complete the 'I'm not a robot' reCAPTCHA verification.",
+        captchaFailed: "reCAPTCHA verification failed. Please try again.",
+        captchaLoading: "Loading security verification, please wait...",
+        captchaNotConfigured: "reCAPTCHA v2 is ready — add RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY in Vercel Environment Variables to activate.",
         addServerTitle: "Add Shared Server",
         addServerHint: "Enter the 10-digit code created in Furnace Hosting",
         labelShareCode: "10-Digit Share Code",
@@ -2580,6 +2625,10 @@
         labelPassword: "Şifre",
         btnSignIn: "Giriş Yap",
         btnSignUp: "Hesap Oluştur",
+        captchaRequired: "Lütfen 'Ben robot değilim' reCAPTCHA doğrulamasını tamamlayın.",
+        captchaFailed: "reCAPTCHA doğrulaması başarısız oldu. Lütfen tekrar deneyin.",
+        captchaLoading: "Güvenlik doğrulaması yükleniyor, lütfen bekleyin...",
+        captchaNotConfigured: "reCAPTCHA v2 hazır — aktifleştirmek için Vercel Environment Variables bölümüne RECAPTCHA_SITE_KEY ve RECAPTCHA_SECRET_KEY ekleyin.",
         addServerTitle: "Paylaşılan Sunucu Ekle",
         addServerHint: "Furnace Hosting uygulamasından oluşturulan 10 haneli kodu gir",
         labelShareCode: "10 Haneli Paylaşım Kodu",
@@ -2898,6 +2947,9 @@
       document.body.classList.add("theme-" + currentTheme);
       document.getElementById("themeSelectTop").value = currentTheme;
       document.getElementById("themeSelectSide").value = currentTheme;
+      if (recaptchaEnabled && recaptchaScriptLoaded) {
+        renderRecaptchaWidget();
+      }
       if (activeCode) {
         renderActiveServerDetail();
       }
@@ -3962,15 +4014,84 @@
     document.getElementById("themeSelectTop").addEventListener("change", (e) => applyTheme(e.target.value));
     document.getElementById("themeSelectSide").addEventListener("change", (e) => applyTheme(e.target.value));
 
+    function getRecaptchaTheme() {
+      return currentTheme === "white" ? "light" : "dark";
+    }
+
+    function resetRecaptchaWidget() {
+      try {
+        if (window.grecaptcha && recaptchaWidgetId !== null) {
+          window.grecaptcha.reset(recaptchaWidgetId);
+        }
+      } catch {}
+    }
+
+    function renderRecaptchaWidget() {
+      if (!recaptchaEnabled || !recaptchaSiteKey || !window.grecaptcha || typeof window.grecaptcha.render !== "function") {
+        return;
+      }
+      const targetTheme = getRecaptchaTheme();
+      const hostEl = document.getElementById("recaptchaWidget");
+      if (!hostEl) return;
+      if (recaptchaWidgetId !== null && recaptchaRenderedTheme === targetTheme && hostEl.childElementCount > 0) {
+        return;
+      }
+      hostEl.innerHTML = "";
+      recaptchaWidgetId = window.grecaptcha.render(hostEl, {
+        sitekey: recaptchaSiteKey,
+        theme: targetTheme
+      });
+      recaptchaRenderedTheme = targetTheme;
+    }
+
+    async function initRecaptcha() {
+      const wrap = document.getElementById("recaptchaWrap");
+      const setupNote = document.getElementById("recaptchaSetupNote");
+      if (!wrap) return;
+      try {
+        const res = await fetch("/api/recaptcha-config", { cache: "no-store" });
+        if (!res.ok) return;
+        const cfg = await res.json();
+        if (cfg && cfg.enabled && cfg.siteKey) {
+          recaptchaEnabled = true;
+          recaptchaSiteKey = String(cfg.siteKey).trim();
+          wrap.classList.remove("hidden");
+          if (setupNote) setupNote.classList.add("hidden");
+          window.__fhOnRecaptchaReady = () => {
+            recaptchaScriptLoaded = true;
+            renderRecaptchaWidget();
+          };
+          if (window.grecaptcha && typeof window.grecaptcha.render === "function") {
+            recaptchaScriptLoaded = true;
+            renderRecaptchaWidget();
+          } else if (!document.getElementById("fhRecaptchaScript")) {
+            const s = document.createElement("script");
+            s.id = "fhRecaptchaScript";
+            s.src = "https://www.google.com/recaptcha/api.js?onload=__fhOnRecaptchaReady&render=explicit&hl=" + encodeURIComponent(currentLang === "tr" ? "tr" : "en");
+            s.async = true;
+            s.defer = true;
+            document.head.appendChild(s);
+          }
+        } else {
+          recaptchaEnabled = false;
+          recaptchaSiteKey = "";
+          wrap.classList.remove("hidden");
+          if (setupNote) setupNote.classList.remove("hidden");
+        }
+      } catch {}
+    }
+
     document.getElementById("authTabLogin").addEventListener("click", () => {
       authMode = "login";
       document.getElementById("authErrorBox").classList.add("hidden");
+      resetRecaptchaWidget();
       updateAuthModeUI();
     });
 
     document.getElementById("authTabRegister").addEventListener("click", () => {
       authMode = "register";
       document.getElementById("authErrorBox").classList.add("hidden");
+      resetRecaptchaWidget();
       updateAuthModeUI();
     });
 
@@ -3983,18 +4104,44 @@
       errBox.classList.add("hidden");
       btn.disabled = true;
       try {
+        if (recaptchaEnabled) {
+          if (!window.grecaptcha || recaptchaWidgetId === null) {
+            throw new Error(T("captchaLoading"));
+          }
+          const captchaToken = window.grecaptcha.getResponse(recaptchaWidgetId);
+          if (!captchaToken) {
+            throw new Error(T("captchaRequired"));
+          }
+          const verifyRes = await fetch("/api/verify-recaptcha", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: captchaToken })
+          });
+          let verifyData = null;
+          try {
+            verifyData = await verifyRes.json();
+          } catch {}
+          if (!verifyRes.ok || !verifyData || verifyData.ok !== true) {
+            resetRecaptchaWidget();
+            throw new Error(T("captchaFailed"));
+          }
+        }
         if (authMode === "login") {
           await signInWithEmailAndPassword(auth, email, password);
         } else {
           await createUserWithEmailAndPassword(auth, email, password);
         }
+        resetRecaptchaWidget();
       } catch (err) {
+        resetRecaptchaWidget();
         errBox.textContent = formatAuthError(err);
         errBox.classList.remove("hidden");
       } finally {
         btn.disabled = false;
       }
     });
+
+    initRecaptcha();
 
     document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
     document.getElementById("sideSignOutBtn").addEventListener("click", () => signOut(auth));
