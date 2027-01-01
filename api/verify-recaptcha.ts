@@ -7,15 +7,21 @@ export async function POST(request: Request) {
     }
 
     let token = "";
+    let expectedAction = "";
     try {
       const body = await request.json();
       token = String(body?.token || "").trim();
+      expectedAction = String(body?.action || "").trim().toLowerCase();
     } catch {
       return Response.json({ ok: false, error: "invalid_json" }, { status: 400 });
     }
 
     if (!token || token.length > 4096) {
       return Response.json({ ok: false, error: "missing_token" }, { status: 400 });
+    }
+
+    if (expectedAction && expectedAction !== "login" && expectedAction !== "register") {
+      return Response.json({ ok: false, error: "invalid_action" }, { status: 400 });
     }
 
     const forwarded = request.headers.get("x-forwarded-for") || "";
@@ -62,8 +68,21 @@ export async function POST(request: Request) {
       return Response.json({ ok: false, error: "invalid_hostname" }, { status: 400 });
     }
 
+    const actualAction = String(data.action || "").trim().toLowerCase();
+    if (expectedAction && actualAction && actualAction !== expectedAction) {
+      console.error("verify-recaptcha action mismatch", { expectedAction, actualAction });
+      return Response.json({ ok: false, error: "action_mismatch" }, { status: 400 });
+    }
+
+    const minScoreRaw = Number(process.env.RECAPTCHA_MIN_SCORE);
+    const minScore = Number.isFinite(minScoreRaw) && minScoreRaw >= 0 && minScoreRaw <= 1 ? minScoreRaw : 0.5;
+    if (typeof data.score === "number" && data.score < minScore) {
+      console.error("verify-recaptcha low score", { score: data.score, minScore, action: actualAction });
+      return Response.json({ ok: false, error: "low_score", score: data.score }, { status: 403 });
+    }
+
     return Response.json(
-      { ok: true },
+      { ok: true, score: typeof data.score === "number" ? data.score : null },
       {
         status: 200,
         headers: {
