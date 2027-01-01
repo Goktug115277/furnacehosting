@@ -234,21 +234,27 @@
 
     .btn-primary,
     .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       text-decoration: none;
       font-weight: 600;
-      font-size: 15px;
-      padding: 12px 22px;
+      font-size: 14.5px;
+      padding: 11px 18px;
       border-radius: 8px;
       transition: 0.15s;
+      cursor: pointer;
     }
 
     .btn-primary {
       background: var(--accent);
       color: #fff;
+      border: 1px solid var(--accent);
     }
 
     .btn-primary:hover {
       background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
 
     .btn-secondary {
@@ -259,13 +265,17 @@
 
     .btn-secondary:hover {
       border-color: #4b5563;
+      background: var(--surface-highlight);
     }
 
     .btn-panel {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       text-decoration: none;
       font-weight: 600;
-      font-size: 15px;
-      padding: 12px 22px;
+      font-size: 14.5px;
+      padding: 11px 18px;
       border-radius: 8px;
       transition: 0.15s;
       background: rgba(255, 107, 0, 0.14);
@@ -277,6 +287,102 @@
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
+    }
+
+    .store-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.24);
+      color: #fff;
+    }
+
+    .linux-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .linux-chevron {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.18s ease;
+    }
+
+    .linux-dropdown.open .linux-chevron {
+      transform: rotate(180deg);
+    }
+
+    .linux-dropdown.open .btn-linux-trigger {
+      border-color: var(--accent);
+      color: #fdba74;
+    }
+
+    .linux-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      min-width: 270px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 60;
+    }
+
+    .linux-dropdown.open .linux-menu {
+      display: flex;
+    }
+
+    .linux-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: 7px;
+      text-decoration: none;
+      color: var(--text);
+      transition: background 0.14s, border-color 0.14s;
+      border: 1px solid transparent;
+    }
+
+    .linux-option:hover {
+      background: var(--surface-highlight);
+      border-color: rgba(255, 107, 0, 0.35);
+    }
+
+    .linux-option-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .linux-option-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .linux-option-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .linux-ext-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fdba74;
+      background: rgba(255, 107, 0, 0.14);
+      border: 1px solid rgba(255, 107, 0, 0.32);
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
     }
 
     .note {
@@ -613,12 +719,53 @@
         <span class="ip-badge" data-i18n="ipBadge">Portless & Instant</span>
       </div>
       <div class="buttons">
-        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_Setup.exe" class="btn-primary" data-i18n="dlBtn">
-          Download for Windows
+        <a href="https://apps.microsoft.com/detail/9nnbvw4lhkth" target="_blank" rel="noopener noreferrer" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3h9v9H2V3zm11 0h9v9h-9V3zM2 14h9v7H2v-7zm11 0h9v7h-9v-7z"/></svg>
+          <span data-i18n="dlStoreBtn">Microsoft Store</span>
+          <span class="store-pill" data-i18n="dlStoreBadge">Windows</span>
         </a>
-        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/furnace-hosting_1.5.1_amd64.snap" class="btn-primary" data-i18n="dlLinuxBtn">
-          Download for Linux
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_Setup.exe" class="btn-secondary" data-i18n="dlBtn">
+          Windows Setup (.exe)
         </a>
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_macOS.dmg" class="btn-secondary" data-i18n="dlMacBtn">
+          Download for macOS (.dmg)
+        </a>
+        <div class="linux-dropdown" id="linuxDropdown">
+          <button type="button" class="btn-secondary btn-linux-trigger" id="linuxMenuBtn" aria-expanded="false" aria-haspopup="true" onclick="toggleLinuxMenu(event)">
+            <span data-i18n="dlLinuxBtn">Download for Linux</span>
+            <svg class="linux-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="linux-menu" id="linuxMenu" role="menu">
+            <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/furnace-hosting_1.5.1_amd64.snap" class="linux-option" role="menuitem" onclick="closeLinuxMenu()">
+              <span class="linux-option-info">
+                <span class="linux-option-title">Snap</span>
+                <span class="linux-option-sub" data-i18n="linuxSnapDesc">Ubuntu &amp; Snapcraft distros</span>
+              </span>
+              <span class="linux-ext-badge">.snap</span>
+            </a>
+            <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_x86_64.flatpak" class="linux-option" role="menuitem" onclick="closeLinuxMenu()">
+              <span class="linux-option-info">
+                <span class="linux-option-title">Flatpak</span>
+                <span class="linux-option-sub" data-i18n="linuxFlatpakDesc">Universal Linux Flatpak bundle</span>
+              </span>
+              <span class="linux-ext-badge">.flatpak</span>
+            </a>
+            <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_x86_64.AppImage" class="linux-option" role="menuitem" onclick="closeLinuxMenu()">
+              <span class="linux-option-info">
+                <span class="linux-option-title">AppImage</span>
+                <span class="linux-option-sub" data-i18n="linuxAppImageDesc">Portable single-file app</span>
+              </span>
+              <span class="linux-ext-badge">.AppImage</span>
+            </a>
+            <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/furnace-hosting_1.5.1_amd64.deb" class="linux-option" role="menuitem" onclick="closeLinuxMenu()">
+              <span class="linux-option-info">
+                <span class="linux-option-title">DEB Package</span>
+                <span class="linux-option-sub" data-i18n="linuxDebDesc">Debian, Ubuntu, Mint &amp; Pop!_OS</span>
+              </span>
+              <span class="linux-ext-badge">.deb</span>
+            </a>
+          </div>
+        </div>
         <a href="panel.html" class="btn-panel" data-i18n="heroPanelBtn">
           Web Panel / Server Sharing
         </a>
@@ -628,14 +775,14 @@
       </div>
       <div class="mobile-bar">
         <span class="mobile-bar-label" data-i18n="mobileLabel">Mobile Control App:</span>
-        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_Android.apk" class="btn-mobile" data-i18n="dlAndroidBtn">
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.0/FurnaceHosting_Android.apk" class="btn-mobile" data-i18n="dlAndroidBtn">
           Android (.apk)
         </a>
-        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_iOS.ipa" class="btn-mobile" data-i18n="dlIosBtn">
+        <a href="https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.0/FurnaceHosting_iOS.ipa" class="btn-mobile" data-i18n="dlIosBtn">
           iOS (.ipa)
         </a>
       </div>
-      <div class="note" data-i18n="note">v1.5.1 • Windows 10/11, Linux (Snap), Android (.apk) & iOS (.ipa) • Free, ad-free & open source</div>
+      <div class="note" data-i18n="note">v1.5.1 • Microsoft Store, Windows (.exe), macOS (.dmg), Linux (Snap / Flatpak / AppImage / DEB), Android &amp; iOS • Free &amp; open source</div>
     </section>
 
     <section class="features-section">
@@ -824,13 +971,20 @@
         title: "Host a free Minecraft server with <span>your own custom IP</span>.",
         desc: "No port forwarding, no Playit.gg, and no queues. Run 14 official server cores (Paper, Purpur, Folia, Fabric, Forge, NeoForge, Mohist, Velocity & more) on your own PC with instant portless IP, Bedrock crossplay, Discord alerts, and remote Web Panel control.",
         ipBadge: "Portless & Instant",
-        dlBtn: "Download for Windows",
+        dlStoreBtn: "Microsoft Store",
+        dlStoreBadge: "Windows",
+        dlBtn: "Windows Setup (.exe)",
+        dlMacBtn: "Download for macOS (.dmg)",
         dlLinuxBtn: "Download for Linux",
+        linuxSnapDesc: "Ubuntu & Snapcraft distros",
+        linuxFlatpakDesc: "Universal Linux Flatpak bundle",
+        linuxAppImageDesc: "Portable single-file app",
+        linuxDebDesc: "Debian, Ubuntu, Mint & Pop!_OS",
         mobileLabel: "Mobile Control App:",
         dlAndroidBtn: "Android (.apk)",
         dlIosBtn: "iOS (.ipa)",
         srcBtn: "GitHub Repository",
-        note: "v1.5.1 • Windows 10/11, Linux (Snap), Android (.apk) & iOS (.ipa) • Free, ad-free & open source",
+        note: "v1.5.1 • Microsoft Store, Windows (.exe), macOS (.dmg), Linux (Snap / Flatpak / AppImage / DEB), Android & iOS • Free & open source",
         featuresHeading: "Everything Included in Furnace Hosting",
         bNetwork: "Network",
         bCores: "14 Softwares",
@@ -882,7 +1036,7 @@
         r5Sq: "✗ Closed source",
         r5At: "✗ Closed source",
         r6Label: "OS Support",
-        r6Fh: "✓ Windows, Linux, Android & iOS",
+        r6Fh: "✓ Windows (Store & .exe), macOS, Linux, Android & iOS",
         r6Sq: "⚠ Mainly Windows",
         r6At: "✓ Web Browser",
         r7Label: "Server Cores, Bedrock & Modpacks",
@@ -909,13 +1063,20 @@
         title: "Kendi seçtiğin IP ile <span>ücretsiz Minecraft sunucusu</span> kur.",
         desc: "Port açma yok, Playit.gg yok, sıra beklemek yok. Paper, Purpur, Folia, Fabric, Forge, NeoForge, Mohist ve Velocity dahil 14 resmi sunucu yazılımını kendi bilgisayarında çalıştır; portsuz IP, Bedrock desteği, Discord bildirimleri ve Web Panel ile yönet.",
         ipBadge: "Portsuz & Anında Bağlantı",
-        dlBtn: "Windows İçin İndir",
+        dlStoreBtn: "Microsoft Store'dan İndir",
+        dlStoreBadge: "Önerilen",
+        dlBtn: "Windows Kurulum (.exe)",
+        dlMacBtn: "macOS İçin İndir (.dmg)",
         dlLinuxBtn: "Linux İçin İndir",
+        linuxSnapDesc: "Ubuntu ve Snap destekli dağıtımlar",
+        linuxFlatpakDesc: "Evrensel Linux Flatpak paketi",
+        linuxAppImageDesc: "Kurulumsuz taşınabilir paket",
+        linuxDebDesc: "Debian, Ubuntu, Mint ve Pop!_OS",
         mobileLabel: "Mobil Kontrol Uygulaması:",
         dlAndroidBtn: "Android (.apk)",
         dlIosBtn: "iOS (.ipa)",
         srcBtn: "GitHub Deposu",
-        note: "v1.5.1 • Windows 10/11, Linux (Snap), Android (.apk) & iOS (.ipa) • Ücretsiz, reklamsız & açık kaynak",
+        note: "v1.5.1 • Microsoft Store, Windows (.exe), macOS (.dmg), Linux (Snap / Flatpak / AppImage / DEB), Android & iOS • Ücretsiz & açık kaynak",
         featuresHeading: "Furnace Hosting'de Neler Var?",
         bNetwork: "Ağ & Tünel",
         bCores: "14 Yazılım",
@@ -967,7 +1128,7 @@
         r5Sq: "✗ Kapalı kaynak",
         r5At: "✗ Kapalı kaynak",
         r6Label: "İşletim Sistemi Desteği",
-        r6Fh: "✓ Windows, Linux, Android & iOS",
+        r6Fh: "✓ Windows (Store & .exe), macOS, Linux, Android & iOS",
         r6Sq: "⚠ Ağırlıklı Windows",
         r6At: "✓ Web Tarayıcı",
         r7Label: "Sunucu Yazılımı, Bedrock & Modpack",
@@ -1000,9 +1161,30 @@
       }
     }
 
+    function toggleLinuxMenu(e) {
+      e.stopPropagation();
+      const dd = document.getElementById("linuxDropdown");
+      const btn = document.getElementById("linuxMenuBtn");
+      const isOpen = dd.classList.toggle("open");
+      btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    }
+
+    function closeLinuxMenu() {
+      const dd = document.getElementById("linuxDropdown");
+      const btn = document.getElementById("linuxMenuBtn");
+      if (dd) dd.classList.remove("open");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    }
+
+    document.addEventListener("click", e => {
+      const dd = document.getElementById("linuxDropdown");
+      if (dd && !dd.contains(e.target)) closeLinuxMenu();
+    });
+
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
         document.getElementById("lightbox").classList.remove("open");
+        closeLinuxMenu();
       }
     });
 
