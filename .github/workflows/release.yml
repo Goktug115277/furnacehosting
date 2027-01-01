@@ -12,6 +12,9 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -48,6 +51,42 @@ jobs:
           path: installer_output/FurnaceHosting.msix
           if-no-files-found: error
 
+      - name: Upload unsigned FurnaceHosting.exe for SignPath
+        id: upload-unsigned-exe
+        if: env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: furnace-hosting-unsigned-exe
+          path: dist/FurnaceHosting/FurnaceHosting.exe
+          if-no-files-found: error
+
+      - name: Sign FurnaceHosting.exe with SignPath
+        if: env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'furnace-hosting' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-unsigned-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed_exe
+
+      - name: Apply signed FurnaceHosting.exe
+        if: env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $signedExe = Get-ChildItem -Path "signed_exe" -Recurse -Filter "FurnaceHosting.exe" | Select-Object -First 1
+          if (-not $signedExe) {
+            throw "Signed FurnaceHosting.exe not found in signed_exe!"
+          }
+          Copy-Item -Force $signedExe.FullName "dist\FurnaceHosting\FurnaceHosting.exe"
+          $sig = Get-AuthenticodeSignature "dist\FurnaceHosting\FurnaceHosting.exe"
+          Write-Output "FurnaceHosting.exe Signature Status: $($sig.Status)"
+          if ($sig.Status -ne "Valid") {
+            throw "FurnaceHosting.exe signature is not valid: $($sig.Status)"
+          }
+
       - name: Install or locate Inno Setup 6
         shell: pwsh
         run: |
@@ -73,6 +112,49 @@ jobs:
             throw "installer_output\FurnaceHosting_Setup.exe was not produced!"
           }
 
+      - name: Upload Windows Setup workflow artifact
+        id: upload-setup-artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: furnace-hosting-windows-setup
+          path: installer_output/FurnaceHosting_Setup.exe
+          if-no-files-found: error
+
+      - name: Sign FurnaceHosting_Setup.exe with SignPath
+        if: env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'furnace-hosting' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-setup-artifact.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed_setup
+
+      - name: Apply signed FurnaceHosting_Setup.exe
+        if: env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $signedSetup = Get-ChildItem -Path "signed_setup" -Recurse -Filter "FurnaceHosting_Setup.exe" | Select-Object -First 1
+          if (-not $signedSetup) {
+            throw "Signed FurnaceHosting_Setup.exe not found in signed_setup!"
+          }
+          Copy-Item -Force $signedSetup.FullName "installer_output\FurnaceHosting_Setup.exe"
+          $sig = Get-AuthenticodeSignature "installer_output\FurnaceHosting_Setup.exe"
+          Write-Output "FurnaceHosting_Setup.exe Signature Status: $($sig.Status)"
+          if ($sig.Status -ne "Valid") {
+            throw "FurnaceHosting_Setup.exe signature is not valid: $($sig.Status)"
+          }
+
+      - name: Upload signed Windows Setup workflow artifact
+        if: env.SIGNPATH_API_TOKEN != '' && env.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: furnace-hosting-windows-setup-signed
+          path: installer_output/FurnaceHosting_Setup.exe
+          if-no-files-found: error
+
       - name: Scan Windows outputs with Windows Defender
         shell: pwsh
         run: |
@@ -82,13 +164,6 @@ jobs:
             & $mp -Scan -ScanType 3 -File "$PWD\installer_output\FurnaceHosting_Setup.exe"
             & $mp -Scan -ScanType 3 -File "$PWD\installer_output\FurnaceHosting.msix"
           }
-
-      - name: Upload Windows Setup workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: furnace-hosting-windows-setup
-          path: installer_output/FurnaceHosting_Setup.exe
-          if-no-files-found: error
 
       - name: Upload to GitHub Releases
         if: startsWith(github.ref, 'refs/tags/v')
