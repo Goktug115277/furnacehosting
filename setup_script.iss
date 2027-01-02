@@ -1,5 +1,5 @@
 #define MyAppName "Furnace Hosting"
-#define MyAppVersion "1.5.1"
+#define MyAppVersion "1.5.2"
 #define MyAppPublisher "Trovix"
 #define MyAppURL "https://furnacehosting.com"
 #define MyAppExeName "FurnaceHosting.exe"
@@ -12,11 +12,11 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-VersionInfoVersion=1.5.1.0
+VersionInfoVersion=1.5.2.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Installer
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=1.5.1.0
+VersionInfoProductVersion=1.5.2.0
 VersionInfoCopyright=Copyright (c) 2026 Trovix
 DefaultDirName={autopf}\{#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}

@@ -183,6 +183,16 @@ def _set_tcp_nodelay(writer):
         sock = writer.get_extra_info("socket")
         if sock is not None:
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+            if os.name == "nt" and hasattr(socket, "SIO_KEEPALIVE_VALS"):
+                sock.ioctl(socket.SIO_KEEPALIVE_VALS, (1, 25000, 10000))
+            else:
+                if hasattr(socket, "TCP_KEEPIDLE"):
+                    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 25)
+                if hasattr(socket, "TCP_KEEPINTVL"):
+                    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 10)
+                if hasattr(socket, "TCP_KEEPCNT"):
+                    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 3)
     except Exception:
         pass
 
@@ -203,6 +213,7 @@ class _ServerTunnelSession:
         log_cb=None,
         state_cb=None,
         msg_l_fn=None,
+        reregister_fn=None,
     ):
         self.server_id = server_id
         self.subdomain = subdomain
@@ -215,6 +226,9 @@ class _ServerTunnelSession:
         self.log_cb = log_cb
         self.state_cb = state_cb
         self.msg_l = msg_l_fn or (lambda en, tr: en)
+        self.reregister_fn = reregister_fn
+        self._has_logged_connected = False
+        self._rapid_drops = 0
 
         self.status = "starting"  # starting | connected | error | offline
         self.error_message = None
@@ -354,9 +368,20 @@ class _ServerTunnelSession:
 
     async def _control_loop(self):
         backoff = 1.5
+        need_reregister = False
         while not self._stop_flag.is_set():
             reader = writer = None
+            connected_at = None
+            got_relay_err = False
             try:
+                if need_reregister and self.reregister_fn:
+                    need_reregister = False
+                    loop = asyncio.get_running_loop()
+                    reg = await loop.run_in_executor(None, self.reregister_fn, self.subdomain)
+                    if reg and reg.get("success") and reg.get("port"):
+                        self.api_port = int(reg["port"])
+                        self.address = reg.get("address") or self.address
+
                 reader, writer = await asyncio.wait_for(
                     asyncio.open_connection(self.relay_host, self.relay_port),
                     timeout=12.0,
@@ -368,13 +393,16 @@ class _ServerTunnelSession:
                 writer.write(reg_line.encode("utf-8"))
                 await writer.drain()
 
+                connected_at = time.monotonic()
+                prev_status = self.status
                 self.status = "connected"
                 self.error_message = None
-                backoff = 1.5
-                self._log(
-                    f"[Furnace Tunnel] Connected! Public address: {self.address} -> 127.0.0.1:{self.local_port}",
-                    f"[Furnace Tüneli] Bağlandı! Genel adres: {self.address} -> 127.0.0.1:{self.local_port}",
-                )
+                if not self._has_logged_connected or (prev_status != "connected" and self._rapid_drops == 0):
+                    self._has_logged_connected = True
+                    self._log(
+                        f"[Furnace Tunnel] Connected! Public address: {self.address} -> 127.0.0.1:{self.local_port}",
+                        f"[Furnace Tüneli] Bağlandı! Genel adres: {self.address} -> 127.0.0.1:{self.local_port}",
+                    )
                 self._emit_state("tunnel_ready")
 
                 while not self._stop_flag.is_set():
@@ -392,7 +420,6 @@ class _ServerTunnelSession:
 
                     raw_line = read_task.result()
                     if not raw_line:
-                        # Control stream closed by relay server
                         break
 
                     line = raw_line.decode("utf-8", errors="ignore").strip()
@@ -413,6 +440,7 @@ class _ServerTunnelSession:
                         except Exception:
                             break
                     elif line.upper().startswith("ERR"):
+                        got_relay_err = True
                         self.status = "error"
                         self.error_message = line
                         self._log(
@@ -428,10 +456,11 @@ class _ServerTunnelSession:
                 if not self._stop_flag.is_set():
                     self.status = "error"
                     self.error_message = str(e)
-                    self._log(
-                        f"[Furnace Tunnel] Relay connection lost ({e}). Reconnecting...",
-                        f"[Furnace Tüneli] Tünel bağlantısı kesildi ({e}). Yeniden bağlanılıyor...",
-                    )
+                    if self._rapid_drops == 0:
+                        self._log(
+                            f"[Furnace Tunnel] Relay connection lost ({e}). Reconnecting...",
+                            f"[Furnace Tüneli] Tünel bağlantısı kesildi ({e}). Yeniden bağlanılıyor...",
+                        )
                     self._emit_state("tunnel_error")
             finally:
                 if writer is not None:
@@ -445,13 +474,27 @@ class _ServerTunnelSession:
             if self._stop_flag.is_set():
                 break
 
+            uptime = (time.monotonic() - connected_at) if connected_at is not None else 0.0
+            if uptime >= 15.0 and not got_relay_err:
+                backoff = 1.5
+                self._rapid_drops = 0
+                need_reregister = True
+            else:
+                self._rapid_drops += 1
+                need_reregister = True
+                if self._rapid_drops == 2:
+                    self._log(
+                        f"[Furnace Tunnel] Tunnel connection dropped quickly; refreshing registration and retrying in {backoff:.0f}s...",
+                        f"[Furnace Tüneli] Tünel bağlantısı hemen kapandı; kayıt yenilenip {backoff:.0f} sn sonra tekrar deneniyor...",
+                    )
+                backoff = min(15.0, backoff * 1.8)
+
             try:
                 await asyncio.wait_for(self._stop_async_event.wait(), timeout=backoff)
                 break
             except asyncio.TimeoutError:
-                backoff = min(10.0, backoff * 1.5)
+                pass
 
-        # Cancel remaining data forwarding tasks cleanly
         for t in list(self._data_tasks):
             t.cancel()
         if self._data_tasks:
@@ -505,8 +548,9 @@ class FurnaceTunnelManager:
         self.on_state_change = None
 
         self._lock = threading.Lock()
-        self._sessions = {}  # server_id -> _ServerTunnelSession
-        self._last_info = {}  # server_id -> dict (status, address, subdomain, port, error, local_port)
+        self._op_lock = threading.RLock()
+        self._sessions = {}
+        self._last_info = {}
 
     def _post_json(self, path, payload, timeout=10):
         url = f"{self.api_base}{path}"
@@ -616,7 +660,10 @@ class FurnaceTunnelManager:
         )
 
     def start_server_tunnel(self, server_id, subdomain, local_port=25565, log_callback=None):
-        # Stop any previous session for this server first
+        with self._op_lock:
+            return self._start_server_tunnel_locked(server_id, subdomain, local_port, log_callback)
+
+    def _start_server_tunnel_locked(self, server_id, subdomain, local_port=25565, log_callback=None):
         self.stop_server_tunnel(server_id, unregister=True)
 
         ok, clean_sub, err_en, err_tr = validate_subdomain(subdomain)
@@ -719,6 +766,7 @@ class FurnaceTunnelManager:
             log_cb=log_callback,
             state_cb=_on_session_state,
             msg_l_fn=self.msg_l,
+            reregister_fn=self.register_subdomain,
         )
 
         with self._lock:
@@ -741,39 +789,47 @@ class FurnaceTunnelManager:
             "address": address,
         }
 
-    def stop_server_tunnel(self, server_id, unregister=True):
-        session = None
+    def get_active_session(self, server_id):
         with self._lock:
-            session = self._sessions.pop(server_id, None)
-            prev_info = self._last_info.get(server_id)
-            if prev_info:
-                prev_info["status"] = "offline"
-                prev_info["active_connections"] = 0
+            return self._sessions.get(server_id)
 
-        if session is not None:
-            try:
-                session.stop(timeout=3.0)
-            except Exception:
-                pass
-            if unregister and session.subdomain:
+    def stop_server_tunnel(self, server_id, unregister=True, expected_session=None):
+        with self._op_lock:
+            session = None
+            with self._lock:
+                cur = self._sessions.get(server_id)
+                if expected_session is not None and cur is not expected_session:
+                    return {"success": True, "skipped": True}
+                session = self._sessions.pop(server_id, None)
+                prev_info = self._last_info.get(server_id)
+                if prev_info:
+                    prev_info["status"] = "offline"
+                    prev_info["active_connections"] = 0
+
+            if session is not None:
                 try:
-                    self.unregister_subdomain(session.subdomain)
+                    session.stop(timeout=3.0)
                 except Exception:
                     pass
-            if self.on_state_change:
-                try:
-                    self.on_state_change(
-                        "tunnel_stopped",
-                        {
-                            "event": "tunnel_stopped",
-                            "server_id": server_id,
-                            "subdomain": session.subdomain,
-                            "status": "offline",
-                        },
-                    )
-                except Exception:
-                    pass
-        return {"success": True}
+                if unregister and session.subdomain:
+                    try:
+                        self.unregister_subdomain(session.subdomain)
+                    except Exception:
+                        pass
+                if self.on_state_change:
+                    try:
+                        self.on_state_change(
+                            "tunnel_stopped",
+                            {
+                                "event": "tunnel_stopped",
+                                "server_id": server_id,
+                                "subdomain": session.subdomain,
+                                "status": "offline",
+                            },
+                        )
+                    except Exception:
+                        pass
+            return {"success": True}
 
     def stop_all(self):
         with self._lock:

@@ -14,7 +14,7 @@ import zipfile
 from datetime import datetime
 
 
-APP_VERSION = "1.5.1"
+APP_VERSION = "1.5.2"
 GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/Goktug115277/furnacehosting/releases/latest"
 GITHUB_RELEASES_PAGE = "https://github.com/Goktug115277/furnacehosting/releases/latest"
 

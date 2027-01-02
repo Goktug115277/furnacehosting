@@ -6,19 +6,19 @@ A lightweight, self-hosted **Minecraft Server Control Panel** for Windows, macOS
 
 ### Windows
 - **[Get it from Microsoft Store (Recommended — Official Microsoft Signed)](https://apps.microsoft.com/detail/9nnbvw4lhkth)**
-- **[Download FurnaceHosting_Setup.exe (Windows 10/11 64-bit)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_Setup.exe)**
+- **[Download FurnaceHosting_Setup.exe (Windows 10/11 64-bit)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.2/FurnaceHosting_Setup.exe)**
 
 ### macOS
-- **[Download FurnaceHosting_macOS.dmg](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_macOS.dmg)**
+- **[Download FurnaceHosting_macOS.dmg](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.2/FurnaceHosting_macOS.dmg)**
 
 ### Linux
-- **[Snap Package (.snap)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/furnace-hosting_1.5.1_amd64.snap)**
-- **[Flatpak Bundle (.flatpak)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_x86_64.flatpak)**
-- **[AppImage (.AppImage)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/FurnaceHosting_x86_64.AppImage)**
-- **[Debian / Ubuntu Package (.deb)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.1/furnace-hosting_1.5.1_amd64.deb)**
+- **[Snap Package (.snap)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.2/furnace-hosting_1.5.2_amd64.snap)**
+- **[Flatpak Bundle (.flatpak)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.2/FurnaceHosting_x86_64.flatpak)**
+- **[AppImage (.AppImage)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.2/FurnaceHosting_x86_64.AppImage)**
+- **[Debian / Ubuntu Package (.deb)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.2/furnace-hosting_1.5.2_amd64.deb)**
 
 ### Mobile Control App & Web
-- **[Android (.apk)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.0/FurnaceHosting_Android.apk)** • **[iOS (.ipa)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.0/FurnaceHosting_iOS.ipa)**
+- **[Android (.apk)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.2/FurnaceHosting_Android.apk)** • **[iOS (.ipa)](https://github.com/Goktug115277/furnacehosting/releases/download/v1.5.2/FurnaceHosting_iOS.ipa)**
 - **Web Panel:** [furnacehosting.com/site/panel.html](https://furnacehosting.com/site/panel.html) • **Live Status:** [furnacehosting.com/site/status.html](https://furnacehosting.com/site/status.html) • **Privacy Policy:** [furnacehosting.com/privacy.html](https://furnacehosting.com/privacy.html)
 
 ---

@@ -1496,14 +1496,17 @@ class ServerProcessManager:
 
                 proc.stdout.close()
                 code = proc.wait()
+                if self.processes.get(server_id) is not proc:
+                    return
                 self.players_online[server_id] = set()
                 self.player_ips[server_id] = {}
                 self.ip_players[server_id] = {}
                 was_stopped = server_id in self._stop_requested
                 self._stop_requested.discard(server_id)
+                active_sess = tunnel_manager.get_active_session(server_id)
                 threading.Thread(
                     target=tunnel_manager.stop_server_tunnel,
-                    args=(server_id, True),
+                    args=(server_id, True, active_sess),
                     daemon=True,
                 ).start()
                 if code == 0 or was_stopped:
@@ -1578,9 +1581,10 @@ class ServerProcessManager:
                 proc.stdin.flush()
             except Exception:
                 pass
+        active_sess = tunnel_manager.get_active_session(server_id)
         threading.Thread(
             target=tunnel_manager.stop_server_tunnel,
-            args=(server_id, True),
+            args=(server_id, True, active_sess),
             daemon=True,
         ).start()
         self.status[server_id] = "offline"
@@ -1595,9 +1599,10 @@ class ServerProcessManager:
                 proc.kill()
             except Exception:
                 pass
+        active_sess = tunnel_manager.get_active_session(server_id)
         threading.Thread(
             target=tunnel_manager.stop_server_tunnel,
-            args=(server_id, True),
+            args=(server_id, True, active_sess),
             daemon=True,
         ).start()
         self.status[server_id] = "offline"
